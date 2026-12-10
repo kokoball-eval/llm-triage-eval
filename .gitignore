@@ -28,3 +28,5 @@ dist/
 설정/bts_매핑.local.toml
 설정/출처.local.toml
 설정/사용자.local.toml
+# 블라인드 라벨을 달기 전의 시나리오 원본(검토자가 라벨을 단 뒤 공개)
+데이터/평가셋/*.local.json

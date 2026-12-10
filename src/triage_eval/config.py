@@ -28,6 +28,10 @@ DEV_LABELS = SETS / "개발용_63건_정답표.json"    # 같은 88건의 정답
 FINAL_SET = SETS / "최종용_60건.json"            # 최종 평가용 60건 — 이미 한 번 사용함, 성능표 근거로만 쓴다
 TEST_V13 = SETS / "시험용_v13.json"              # v1.3 평가셋 — 안전장치·형식 규칙 시험만 읽는다
 GATE_CRITERIA = ROOT / "기준" / "회귀_게이트_기준.toml"
+# v1.6 — 정답이 든 평가셋 파일 하나가 실행 입력도 겸한다(모델은 input 칸만 본다). 기준선(A5)부터 쓴다
+V16_DEV = SETS / "개발용_200건_v16.json"         # 개발용 200건 (기존 63 + 새 137)
+V16_FINAL = SETS / "최종용_100건_v16.json"       # 최종용 100건 — 봉인, D단계에서 한 번만 (--final)
+V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)

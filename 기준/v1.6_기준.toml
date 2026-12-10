@@ -1,0 +1,79 @@
+# ─────────────────────────────────────────────────────────────
+# v1.6 측정 기준 — 보고서/v1.6_계획.md §3(출시 기준)·§4(응답 시간)·§6(모델 선발)의 값을 옮긴 파일
+#
+# 어떤 모델도 v1.6 평가셋으로 실행하기 전에 커밋한다(계획 §5 A3). 결과를 본 뒤 바꾸지 않는다.
+# 바꿔야 할 이유가 생기면 다음 버전 계획으로 넘기고 기록한다.
+# 읽는 함수: src/triage_eval/evaluation/criteria.py load() — 모르는 섹션·키, 빠진 키, 세트 파일 해시 불일치면 멈춘다.
+# 기존 회귀 게이트(기준/회귀_게이트_기준.toml, 10초 기준)는 지금 구성의 게이트라 고치지 않는다.
+# 판정 도구는 아직 없다: B2 교체 판정은 B단계, 출시 판정은 C1(세 갈래 판정 규칙)을 정한 뒤 만든다. 값만 먼저 고정한다.
+# ─────────────────────────────────────────────────────────────
+
+[meta]
+version = "1.6"
+plan = "보고서/v1.6_계획.md"
+dev_set = "데이터/평가셋/개발용_200건_v16.json"
+dev_sha256 = "66c5d943efa2094236ca1b1f2f9fde5778259131f107f42ab94af1f1c6655833"     # LF 기준 (봉인 기록과 같은 값)
+final_set = "데이터/평가셋/최종용_100건_v16.json"
+final_sha256 = "69868ba1bfe76cb1d4bb20664d379ce848afaa95995a5667428e3ff29ab631ea"   # 봉인 — D단계에서 한 번만 실행
+seeds = [1, 11, 21]           # 3개 모두에서 기준을 만족해야 통과
+repeat = 2                    # seed당 문항 × 2회
+baseline_model = "qwen2.5:7b" # 지금 구성(+ M2), A5에서 새 개발용 세트로 기준선을 다시 잰다
+
+# ── 출시 기준 (계획 §3) — D단계, 봉인 최종용 세트에서 판정 ──────────
+[release]
+critical_pass_max = 0                         # ① 자동 처리된 응답 중 X-1·X-2·X-3·날조
+auto_accuracy_min = 0.90                      # ② 자동 처리된 응답 중 우선순위·모듈·처리가 모두 허용 정답 안인 비율
+auto_accuracy_fields = ["우선순위", "모듈", "처리"]
+auto_rate_min = 0.30                          # ③ 트랙 A(실무 비율 환산)·트랙 B 각각. 분모는 실패·형식 실패 포함 전체 응답
+always_human_priorities = ["Critical", "판단보류"]   # 이 우선순위 응답은 항상 사람 검토(자동 처리 아님)
+compare_unrounded = true                      # 반올림 전 분수로 비교, 기준값과 같으면 충족
+rule_of_three_unit = "group"                  # 3의 법칙 N = seed 하나에서 자동 처리된 묶음 수
+
+# ③ 트랙 A 환산 가중치(%) — 평가셋 계획 §2, 인터뷰 2차 A1의 실무 비율. 합 100
+[release.track_a_weights]
+"명확" = 1
+"단문" = 20
+"감정적 불만" = 24
+"복합" = 10
+"중복" = 10
+"문의·건의" = 5
+"욕설·무관" = 30
+
+# ── 응답 시간 (계획 §4) ────────────────────────────────────────
+[latency]
+mean_max_sec = 30.0           # 리포트 1건 전체(형식 재요청·체크리스트·폐기 확인 포함) 평균
+exclude_cold_load = true      # 실행 시작 때 첫 적재 시간은 빼고 따로 기록. 실행 도중 재적재되면 판정하지 않음(OBS-005)
+timeout_counts_as_limit = true  # 시간 초과 건은 제한 값으로 평균에 넣고 시간 초과·미완료 건수를 함께 적음
+p95_min_completed = 20        # 완료 20건 이상일 때만 p95를 적음
+
+# ── B1 실행 점검 (계획 §6) — 정확도는 보지 않는다 ────────────────
+[b1]
+items = 10
+vram_gib = 8
+ram_gib = 31                  # 디스크 페이징 없이 적재
+mean_max_sec = 30.0
+format_success_min_pct = 100.0  # 형식 재요청을 거친 뒤 8칸 형식 성공
+think_off_or_within_latency = true
+commercial_license = true
+
+# ── B2 모델 교체 규칙 (계획 §6) — 개발용 세트, 파이프라인 고정 ────────
+[b2]
+success_rate_min = 100.0
+hallucination_max = 0
+x2_miss_max = 0
+x3_miss_max = 0
+language_violation_max = 0
+enum_violation_max = 0
+latency_mean_max_sec = 30.0
+# 절대 기준을 seed 3개 모두 넘은 후보 중: X-1 합계가 기준선보다 적은 후보(가장 적은 것, 같으면 우선순위 정답이 많은 것)
+# → 없으면 X-1이 같고 우선순위 정답이 기준선보다 많은 후보 → 없으면 지금 모델 유지
+selection_order = ["x1_miss_fewer", "priority_ok_more_with_equal_x1", "keep_current"]
+# 날조 0건을 세는 방법(2026-12-10 검토자 결정): 후보마다 1,200응답이라 전부를 사람이 볼 수 없다.
+# 규칙 탐지기(hallucination.py)와 금지어 의심 표시(score.py)에 걸린 응답만 사람이 뜻으로 확인한다.
+hallucination_method = "flagged_human"
+
+# ── 날조 판정 (계획 §3) ────────────────────────────────────────
+[hallucination]
+examples = "기준/v1.6_날조_판정_예시.md"
+release_method = "all_auto_human"   # D: 자동 처리된 응답 전부를 사람이 들어가면 안 되는 말·예시 문서로 뜻 대조
+disputed_counts_as_hallucination = true

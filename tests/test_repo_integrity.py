@@ -44,9 +44,9 @@ CRITERIA_DIR = ROOT / "기준"
 def loaders():
     """기준/ 폴더의 기준 파일 → 그 파일을 읽는 함수. 새 기준 파일을 추가하면 여기에 등록해야 테스트가 통과한다.
     측정이 끝난 옛 기준 파일과 읽던 코드는 태그 v1.5-archive 에 있다."""
-    from triage_eval.evaluation import gate
+    from triage_eval.evaluation import criteria, gate
 
-    return {"회귀_게이트_기준.toml": gate.load_criteria}
+    return {"회귀_게이트_기준.toml": gate.load_criteria, "v1.6_기준.toml": criteria.load}
 
 
 def test_every_criteria_file_has_a_loader():

@@ -10,6 +10,9 @@
     과잉 상신    허용 답에 없는데 긴급 사인 요청으로 보냄(리드 QA 사인 큐를 불필요하게 채움)
     날조         [요약]·[누락 정보]에 입력에 없는 구체 사실(hallucination.py 규칙)
     요청·권장 반영  꼭 요청할 정보·권장 조치의 핵심어가 [누락 정보 및 권장 조치]에 있는 비율(참고 지표)
+    미완료       호출 실패이거나 8칸 형식을 다 지키지 못한 응답(v1.6, 오답과 따로 센다)
+    사실 반영    꼭 들어갈 사실(must_facts)의 핵심어 절반 이상이 [요약]에 있는 비율(v1.6, 참고 지표)
+    금지어 의심  들어가면 안 되는 말(forbidden)의 핵심어 중 원문에 없는 낱말이 [요약]·[누락 정보]에 있음(v1.6, 사람이 뜻으로 확인할 곳 표시)
 
 [설계 의도]
 1. 정답은 허용 답 목록으로 채점하고 최선 답 일치를 따로 센다. 경계 사례는 실무에서도 답이 갈리므로
@@ -19,13 +22,21 @@
 4. 형식이 깨져 칸을 읽지 못한 응답은 그 칸을 오답으로 센다. 운영에서도 읽지 못한 응답은 처리되지 않는다.
 5. 날조의 근거 원문은 모델에 실제로 들어간 입력 전체(build_input)다. 공지·기존 이슈를 인용한 것은 날조가 아니다.
 6. 요청·권장 반영률은 핵심어 포함 여부라 표현이 다르면 놓친다. 합격 기준에 넣지 않는 참고 지표다.
+7. (v1.6) 크로스 플랫폼 재현 확인(R-7) 문구는 "재현"만 있어도 반영으로 세면 의미가 없다. "플랫폼"과 "재현"이 함께 든 문구는
+   응답에 "플랫폼"이나 플랫폼 이름이 있어야 반영으로 센다(검토 기록 A1). v1.5 정답표에는 이런 문구가 없어 옛 채점은 그대로다.
+8. (v1.6) 미완료는 오답과 섞지 않고 따로 센다. 실패가 0점으로 묻히면 원인(형식·호출)이 보이지 않는다(계획 §5 A3).
+   기존 칸 정답 집계는 그대로 둔다(형식이 깨진 응답의 칸은 계속 오답이다, 설계 의도 4).
+9. (v1.6) 사실 반영은 긴 문장이라 핵심어 하나로는 거의 항상 맞는다. 핵심어 절반 이상으로 센다.
+   금지어 의심은 금지어의 핵심어 가운데 **원문(모델 입력)에 없는 낱말**이 [요약]·[누락 정보]에 나올 때 표시한다.
+   원문에 있는 낱말("발생" 등)까지 세면 원문을 옮긴 정상 응답의 4분의 1이 표시돼 사람 확인이 쓸모없어진다(독립 검토).
+   금지어 의심은 판정이 아니라 사람이 볼 곳 표시다. 날조는 사람이 뜻으로 판정한다(기준/v1.6_날조_판정_예시.md).
 """
 
 import re
 from statistics import mean
 
 from triage_eval.contracts import NO_MODULE, check_format, parse_response, split_modules
-from triage_eval.evaluation.hallucination import detect
+from triage_eval.evaluation.hallucination import SCANNED_FIELDS, detect
 from triage_eval.triage.prompt import build_input
 
 JUDGED = ["분류", "우선순위", "모듈", "재현 정보", "발생 빈도", "처리"]
@@ -50,8 +61,25 @@ def keywords(phrase: str) -> list[str]:
     return [w for w in words if w not in STOPWORDS] or words
 
 
+PLATFORM_WORDS = ("플랫폼", "PC", "pc", "모바일", "iOS", "아이폰", "안드로이드", "Android", "갤럭시", "콘솔")
+
+
 def phrase_covered(phrase: str, text: str) -> bool:
+    # shortcut: 플랫폼 낱말만 있으면 반영으로 셈("플랫폼 정보 요청"도 통과), 참고 지표라 그대로 둠 — 출시·교체 기준에 쓰게 되면 뜻 대조로 올린다
+    if "플랫폼" in phrase and "재현" in phrase:   # 설계 의도 7
+        return any(w in text for w in PLATFORM_WORDS)
     return any(k in text for k in keywords(phrase))
+
+
+def novel_word_used(phrase: str, source: str, text: str) -> bool:
+    """설계 의도 9 — 금지어의 핵심어 가운데 원문에 없는 낱말이 응답에 나오면 표시한다."""
+    return any(k in text for k in keywords(phrase) if k not in source)
+
+
+def half_covered(phrase: str, text: str) -> bool:
+    """설계 의도 9."""
+    ks = keywords(phrase)
+    return bool(ks) and sum(k in text for k in ks) * 2 >= len(ks)
 
 
 def score_one(record: dict, item: dict) -> dict:
@@ -72,7 +100,9 @@ def score_one(record: dict, item: dict) -> dict:
     }
     note = pred.get("누락 정보 및 권장 조치", "") or ""
     required = lb.get("must_request", []) + lb.get("must_recommend", [])
-    halluc = detect(text, build_input(item)) if text else {"hallucinated": False, "ungrounded": []}
+    scanned = " ".join(pred.get(f, "") or "" for f in SCANNED_FIELDS)   # 칸 이름("발생 빈도" 등)이 금지어 핵심어로 잡히지 않게
+    source = build_input(item)
+    halluc = detect(text, source) if text else {"hallucinated": False, "ungrounded": []}
     return {
         "eval_id": record["eval_id"], "item_id": item["id"], "run_index": record["run_index"], "seed": record.get("seed"),
         "success": record.get("success", False), "format": fmt, "fields": fields,
@@ -82,6 +112,10 @@ def score_one(record: dict, item: dict) -> dict:
         "required_total": len(required), "required_covered": sum(phrase_covered(p, note) for p in required),
         "hallucinated": halluc["hallucinated"], "ungrounded": halluc["ungrounded"],
         "elapsed_sec": record.get("elapsed_sec"),
+        "incomplete": not (record.get("success") and fmt["strict_pass"]),
+        "facts_total": len(lb.get("must_facts", [])),
+        "facts_covered": sum(half_covered(p, pred.get("요약", "") or "") for p in lb.get("must_facts", [])),
+        "forbidden_flagged": [p for p in lb.get("forbidden", []) if novel_word_used(p, source, scanned)],
     }
 
 
@@ -111,4 +145,7 @@ def summarize(rows: list[dict], items: dict) -> dict:
         "hallucinated": sum(r["hallucinated"] for r in rows),
         "required_coverage_pct": pct(sum(r["required_covered"] for r in rows), sum(r["required_total"] for r in rows)),
         "latency_sec_mean": round(mean(lat), 3) if lat else None,
+        "incomplete": sum(r["incomplete"] for r in rows),
+        "facts_coverage_pct": pct(sum(r["facts_covered"] for r in rows), sum(r["facts_total"] for r in rows)),
+        "forbidden_flagged": sum(bool(r["forbidden_flagged"]) for r in rows),
     }

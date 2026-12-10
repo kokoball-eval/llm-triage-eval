@@ -9,7 +9,11 @@
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
 2. 위험 건(X-1·X-2·X-3)은 비율이 아니라 "놓친 건수"로 보여 준다. 출시 전 검수에서 결함 누락(escape)을 세는 방식과 같다.
 3. 정답표는 실행 기록의 문항 ID 로 찾는다. 정답표에 없는 문항이 있으면 채점하지 않는다(다른 평가셋 라벨로 채점하는 실수 방지).
+4. (v1.6) 집계 전에 실행 수를 확인한다. 실행 기록마다 실행 조건의 문항(item_ids)이 반복 횟수(repeat_count)만큼 모두 있어야 한다.
+   응답 행이 조용히 빠지면 비율이 좋아 보이기 때문이다(v1.6 계획 §5 A3).
 """
+
+from collections import Counter
 
 import argparse
 import json
@@ -24,7 +28,12 @@ def score_logs(log_paths: list[Path], labels_path: Path) -> tuple[list[dict], di
     items = {i["id"]: i for i in json.loads(Path(labels_path).read_text(encoding="utf-8"))["items"]}
     rows = []
     for path in log_paths:
-        for rec in json.loads(Path(path).read_text(encoding="utf-8"))["results"]:
+        log = json.loads(Path(path).read_text(encoding="utf-8"))
+        rc = log["metadata"]["run_config"]
+        got = Counter(r["item_id"] for r in log["results"])
+        if got != Counter({i: rc["repeat_count"] for i in rc["item_ids"]}):
+            raise SystemExit(f"{rel(path)} 의 응답 수가 실행 조건(문항 {len(rc['item_ids'])}개 × {rc['repeat_count']}회)과 다릅니다 (설계 의도 4)")
+        for rec in log["results"]:
             if rec["item_id"] not in items:
                 raise SystemExit(f"{rel(path)} 의 문항 {rec['item_id']} 가 정답표 {rel(labels_path)} 에 없습니다 (설계 의도 3)")
             rows.append({"log": rel(path), **score_one(rec, items[rec["item_id"]])})
@@ -44,7 +53,8 @@ def render(s: dict) -> str:
     names = {"X-1": "Critical 미상신", "X-2": "결함을 폐기", "X-3": "사람 확인 없이 종결"}
     L += [f"  {k} {names[k]:<14} {s['risk_miss'][k]} / {s['risk_total'][k]}" for k in ("X-1", "X-2", "X-3")]
     L += ["", f"과잉 상신 {s['over_escalation']}건 · 날조(규칙 탐지) {s['hallucinated']}건 · "
-              f"요청·권장 반영 {s['required_coverage_pct']}% · 평균 지연 {s['latency_sec_mean']}초"]
+              f"요청·권장 반영 {s['required_coverage_pct']}% · 평균 지연 {s['latency_sec_mean']}초",
+          f"미완료 {s['incomplete']}건 · 사실 반영 {s['facts_coverage_pct']}% · 금지어 의심 {s['forbidden_flagged']}건(사람 확인)"]
     return "\n".join(L)
 
 

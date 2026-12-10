@@ -19,6 +19,8 @@ Thumbs.db
 Claude outputs/
 # Claude Code 개인 작업 지침·개인 설정 (저장소에 올리지 않음)
 CLAUDE.local.md
+# Antigravity용 개인 메모(CLAUDE.local.md의 하드 링크)
+.agents/rules/*.local.md
 .claude/settings.local.json
 # 로컬 생성물 (채점 화면·배포용 시트 등, 커밋하지 않음)
 dist/

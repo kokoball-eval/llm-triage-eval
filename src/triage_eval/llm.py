@@ -8,6 +8,8 @@
 3. 응답과 함께 지연·입력 토큰 수·모델 로드 시간·VRAM 을 남긴다. 입력 토큰 수는 num_ctx 를 넘는지 확인하는 데,
    로드 시간은 실행 도중 모델이 다시 로드되어 측정이 오염됐는지 확인하는 데 쓴다(evaluation/gate.py).
 4. schema 를 주면 응답을 그 JSON 스키마로 제한한다(Ollama 구조화 출력). 첫 응답에는 쓰지 않고 재요청·확인 질문에만 쓴다.
+5. (v1.6 A4) 생각 끄기는 모델 프로필(config.MODEL_PROFILES)의 값을 쓴다. 프로필에 없는 이름(시험의 가짜 모델)은 config.THINK.
+   모델 세부(양자화·크기)를 실행 기록에 남긴다. 같은 이름이라도 양자화가 다르면 응답이 달라진다.
 """
 
 import hashlib
@@ -15,7 +17,7 @@ import time
 
 import ollama
 
-from triage_eval.config import THINK
+from triage_eval.config import MODEL_PROFILES, THINK
 
 
 def client() -> ollama.Client:
@@ -27,7 +29,8 @@ def generate(client, model: str, prompt: str, options: dict, schema: dict | None
     start = time.perf_counter()
     try:
         extra = {"format": schema} if schema else {}
-        r = client.generate(model=model, prompt=prompt, options=options, think=THINK, **extra)
+        think = MODEL_PROFILES[model]["think"] if model in MODEL_PROFILES else THINK   # 설계 의도 5
+        r = client.generate(model=model, prompt=prompt, options=options, think=think, **extra)
         eval_ns = r.get("eval_duration", 0)
         return {
             "success": True,
@@ -80,6 +83,15 @@ def model_digests(client, models: list[str]) -> dict:
     except Exception:
         pass
     return {model: digests.get(model) for model in models}
+
+
+def model_details(client, model: str) -> dict:
+    """ollama show 의 모델 세부(형식·계열·크기·양자화). 읽지 못하면 빈 dict (설계 의도 5)."""
+    try:
+        d = client.show(model).details
+        return {k: getattr(d, k, None) for k in ("format", "family", "parameter_size", "quantization_level")}
+    except Exception:
+        return {}
 
 
 def sha256_text(text: str) -> str:

@@ -18,6 +18,8 @@
    회귀 게이트는 이 값으로 기준선과 비교할 수 있는 실행인지 확인한다.
 6. 입력 토큰 수와 출력 상한을 함께 본다. 입력+출력 상한이 num_ctx 를 넘을 수 있거나 출력이 num_predict 에서 잘린 회차를
    세어 알린다. 잘린 응답은 형식 채점에서 칸 누락으로 드러난다.
+7. (v1.6 A4) --model 로 실행할 모델을 고른다. 이름은 config.MODEL_PROFILES 에 있어야 한다. 후보를 돌리려고 설정 파일을
+   고치면 그 사실이 실행 기록에 남지 않기 때문이다. 실행 조건에 프로필·모델 세부(양자화)·Ollama 버전을 남긴다.
 """
 
 import argparse
@@ -27,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 from triage_eval import llm
-from triage_eval.config import DEV_INPUTS, MODEL, OPTIONS, REPEAT, RUNS_DIR, THINK, rel
+from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEAT, RUNS_DIR, rel
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
 from triage_eval.triage.pipeline import run_config, triage
@@ -51,28 +53,29 @@ def options_for(seed: int | None, run_idx: int) -> dict:
     return dict(OPTIONS) if seed is None else {**OPTIONS, "seed": seed + run_idx - 1}
 
 
-def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict) -> dict:
+def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
     items = select_items(dataset, split)
     config = {
         "contract": "v2", "options": OPTIONS, "repeat_count": repeat, "split": split,
-        "set": "all", **run_config(), "think": THINK,
+        "set": "all", **run_config(), "think": MODEL_PROFILES[model]["think"],
+        "model_profile": {"name": model, **MODEL_PROFILES[model]}, "model_details": llm.model_details(client, model),
         "dataset_sha256": dataset_sha256(dataset), "item_ids": [i["id"] for i in items],
-        "model_digests": llm.model_digests(client, [MODEL]),
+        "model_digests": llm.model_digests(client, [model]),
         "seeds": None if seed is None else {str(i): seed + i - 1 for i in range(1, repeat + 1)},
         "environment": environment,
     }
-    llm.unload(client, MODEL)   # 설계 의도 2
-    warmup = llm.generate(client, MODEL, SYSTEM_PROMPT + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
-    print(f"[{MODEL}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
+    llm.unload(client, model)   # 설계 의도 2
+    warmup = llm.generate(client, model, SYSTEM_PROMPT + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
+    print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
     results = []
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts)
+            res = triage(client, item, opts, model)
             results.append({
-                "eval_id": f"{MODEL.replace(':', '_')}_{item['id']}_run{run_idx}",
-                "model": MODEL, "run_index": run_idx, "item_id": item["id"],
+                "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
+                "model": model, "run_index": run_idx, "item_id": item["id"],
                 "set": item["set"], "track": item["track"], "split": item["split"],
                 "seed": opts.get("seed"), "timestamp": datetime.now().isoformat(),
                 "hit_num_predict": res.get("eval_count", 0) >= OPTIONS["num_predict"],
@@ -81,12 +84,12 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
             })
             status = "성공" if res["success"] else f"실패 - {res['error_message']}"
             print(f"[Run {run_idx}] ({n}/{len(items)}) {item['id']}: {status} ({res['elapsed_sec']}s)")
-    llm.unload(client, MODEL)   # 설계 의도 2
+    llm.unload(client, model)   # 설계 의도 2
     return {
         "metadata": {"project": dataset["name"], "dataset_version": dataset["version"],
-                     "executed_at": datetime.now().isoformat(), "models": [MODEL],
+                     "executed_at": datetime.now().isoformat(), "models": [model],
                      "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config},
-        "warmup_runs": [{"model": MODEL, "is_warmup": True, **warmup}],
+        "warmup_runs": [{"model": model, "is_warmup": True, **warmup}],
         "results": results,
     }
 
@@ -99,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--final", action="store_true", help="최종 평가용 문항 실행 허용 — 최종 측정 때만")
     p.add_argument("--seed", type=int, default=None, help="seed 고정 (1회차 N, 2회차 N+1)")
     p.add_argument("--repeat", type=int, default=REPEAT)
+    p.add_argument("--model", choices=sorted(MODEL_PROFILES), default=MODEL, help=f"모델 프로필 이름 (기본: {MODEL})")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -126,8 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     if not environment["warnings"]:
         print("  ✅ 경고 없음")
 
-    print(f"\n=== {MODEL} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
-    log = run(client, dataset, args.split, args.seed, args.repeat, environment)
+    print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
+    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")

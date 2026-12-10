@@ -7,6 +7,7 @@
     GPU 점유     nvidia-smi 의 사용 중 VRAM 에서 Ollama 가 올려 둔 모델 분량을 뺀 값
     Ollama 적재  실행 전에 이미 올라가 있는 모델 (참고 기록만)
     전원 연결    노트북 배터리 구동이면 GPU 클럭이 낮아질 수 있음 (Windows 전용)
+    Ollama 버전  실행 도구 버전 (기록만, v1.6 A4 — 버전이 바뀌면 같은 모델·seed 라도 응답이 달라질 수 있다)
 
 [설계 의도]
 1. 점검 결과는 기록만 하고 실행을 막지 않는다. 막고 싶으면 triage-run --strict-env.
@@ -99,6 +100,18 @@ def evaluate(gpu_used: float | None, loaded: list[dict], ac_power: bool | None) 
     }
 
 
+def ollama_version() -> str | None:
+    """`ollama --version` 의 버전 문자열. 측정할 수 없으면 None."""
+    if not shutil.which("ollama"):
+        return None
+    try:
+        out = subprocess.run(["ollama", "--version"], capture_output=True, text=True, timeout=10).stdout
+        # 첫 줄 "ollama version is <서버 버전>" — 클라이언트가 다르면 둘째 줄에 경고가 붙으므로 첫 줄만 읽는다
+        return out.strip().splitlines()[0].split()[-1] if out.strip() else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def snapshot(client) -> dict:
     """실행 전 환경을 한 번에 측정하고 판정한다."""
-    return evaluate(gpu_used_mib(), ollama_loaded(client), on_ac_power())
+    return {**evaluate(gpu_used_mib(), ollama_loaded(client), on_ac_power()), "ollama_version": ollama_version()}

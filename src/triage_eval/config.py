@@ -7,6 +7,10 @@
    Ollama는 넘친 앞부분을 조용히 잘라 내므로, 잘린 채 실행되면 "규칙을 못 지킨 모델"로 잘못 측정된다.
    num_predict 512는 8칸 출력이 잘리지 않는 길이다. temperature 0.2와 seed 고정으로 같은 입력에 같은 응답을 얻는다.
 4. think=False — 생각 과정을 먼저 출력하는 모델은 8칸 형식과 지연이 모두 달라진다. qwen2.5:7b 는 이 인자를 거부하지 않는다.
+5. (v1.6 A4) 모델 프로필 — 모델마다 생각을 끄는 방법이 달라 프로필에 적는다. 생성 옵션은 모든 모델에 OPTIONS 를 그대로 쓴다.
+   모델 선발(B2)은 "파이프라인 고정, 모델만 비교"라 옵션까지 바꾸면 무엇이 결과를 바꿨는지 알 수 없다(2026-12-10 검토자 결정).
+   모델 카드의 권장 옵션은 card_options 에 기록만 한다. 후보는 B1에서 모델 카드를 확인하며 추가한다.
+   think 가 None 이면 think 인자를 보내지 않는다(생각 모드가 없는 모델).
 """
 
 from pathlib import Path
@@ -14,8 +18,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # ── 모델 ──────────────────────────────────────────────
-MODEL = "qwen2.5:7b"
-THINK = False
+MODEL = "qwen2.5:7b"        # 채택 구성의 모델 — 서비스와 기본 실행이 쓴다
+MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 있는 이름만 받는다
+    "qwen2.5:7b": {"think": False, "license": "Apache-2.0", "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
+                   "card_options": "temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.05 (기록만)"},
+}
+THINK = MODEL_PROFILES[MODEL]["think"]
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}
 OUTPUT_LANG = "ko"          # 응답 언어 — BTS를 쓰는 팀이 읽는 언어 (contracts.py R7)
 

@@ -100,3 +100,52 @@ def test_performance_refuses_labels_without_the_item():
 def test_missing_dataset_file_is_reported(capsys):
     assert runner.main(["--dataset", "v14"]) == 2
     assert "평가셋 파일이 없습니다" in capsys.readouterr().out
+
+
+def test_model_must_be_a_profile(run_fake):
+    """설계 의도 7 — 프로필에 없는 모델 이름은 모델을 부르기 전에 거부한다."""
+    with pytest.raises(SystemExit):
+        runner.main(["--model", "없는모델:1b"])
+
+
+def test_run_records_model_profile(run_fake):
+    """설계 의도 7 — 실행 조건에 프로필·생각 끄기·모델 세부가 남는다."""
+    from triage_eval.config import MODEL, MODEL_PROFILES
+    cfg = run_fake(args=("--model", MODEL))[0]["metadata"]["run_config"]
+    assert cfg["model_profile"] == {"name": MODEL, **MODEL_PROFILES[MODEL]}
+    assert cfg["think"] is MODEL_PROFILES[MODEL]["think"] and "model_details" in cfg
+
+
+def test_generate_uses_profile_think(monkeypatch):
+    """llm 설계 의도 5 — 프로필 모델은 프로필의 think, 프로필에 없는 이름은 config.THINK."""
+    from triage_eval import llm
+    sent = []
+
+    class C(FakeClient):
+        def generate(self, model, prompt, options=None, think=None, keep_alive=None, format=None):
+            sent.append((model, think))
+            return super().generate(model, prompt, options, think, keep_alive, format)
+
+    monkeypatch.setitem(llm.MODEL_PROFILES, "생각모델:1b", {"think": None})
+    for m in ("생각모델:1b", "fake"):
+        llm.generate(C(), m, "[리포트]\n입력", {})
+    assert sent == [("생각모델:1b", None), ("fake", llm.THINK)]
+
+
+def test_model_flag_reaches_every_call(run_fake, monkeypatch):
+    """설계 의도 7 — --model 로 고른 모델이 첫 응답·재요청·확인 질문 모든 호출에 간다(독립 검토 지적)."""
+    from triage_eval.config import MODEL_PROFILES
+
+    class C(FakeClient):
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.models = set()
+
+        def generate(self, model, prompt, options=None, think=None, keep_alive=None, format=None):
+            self.models.add(model)
+            return super().generate(model, prompt, options, think, keep_alive, format)
+
+    monkeypatch.setitem(MODEL_PROFILES, "후보:1b", {"think": False})
+    client = C()
+    log, _ = run_fake(client, ("--model", "후보:1b"))
+    assert client.models == {"후보:1b"} and log["metadata"]["models"] == ["후보:1b"]

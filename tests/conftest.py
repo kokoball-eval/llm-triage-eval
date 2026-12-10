@@ -4,11 +4,17 @@
 - 시험은 저장소의 실제 기록을 "읽기만" 한다. 파일이 필요하면 pytest 가 주는 임시 폴더(tmp_path)에 쓴다.
 - 화면을 열 때의 자동 동기화(sync 설계 의도 10)는 기본으로 끈다. 뒤에서 도는 동기화가 시험 도중 DB 를 바꾸면 결과가
   실행마다 달라진다. 자동 동기화 시험(test_auto_sync.py)만 켠다.
+- 시험은 실제 HTTP 를 보내지 않는다(no_real_http). 실수로 실제 Jira·Redmine 에 티켓을 만들거나 Ollama 를 부르지 않게
+  httpx·httpx2 의 실제 전송을 막는다. 소켓이 아니라 전송 단계에서 막는 것은 Windows 의 비동기 처리가 내부적으로
+  127.0.0.1 에 접속하기 때문이다(127.0.0.1 을 열어 두면 로컬 Redmine 도 열린다). 녹화 응답(MockTransport)·화면 시험
+  (TestClient)은 다른 전송이라 그대로 돈다.
 """
 
 import json
 from pathlib import Path
 
+import httpx
+import httpx2
 import pytest
 
 from triage_eval.config import DEV_INPUTS
@@ -21,6 +27,17 @@ def no_auto_sync(monkeypatch):
     from triage_service import config
     monkeypatch.setattr(config, "AUTO_SYNC_MINUTES", None)
     monkeypatch.setattr(config, "USERS_PATH", config.ROOT / "설정" / "시험에서는_없는_사용자.toml")   # 이 PC 의 실제 사용자 파일이 시험에 끼지 않게
+
+
+def _refuse(self, request, *args, **kwargs):
+    raise RuntimeError(f"시험 중 실제 HTTP 금지: {request.method} {request.url}")
+
+
+@pytest.fixture(autouse=True)
+def no_real_http(monkeypatch):
+    for mod in (httpx, httpx2):
+        monkeypatch.setattr(mod.HTTPTransport, "handle_request", _refuse)
+        monkeypatch.setattr(mod.AsyncHTTPTransport, "handle_async_request", _refuse)
 
 
 class FakeClient:

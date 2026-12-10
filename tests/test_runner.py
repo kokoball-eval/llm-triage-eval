@@ -149,3 +149,10 @@ def test_model_flag_reaches_every_call(run_fake, monkeypatch):
     client = C()
     log, _ = run_fake(client, ("--model", "후보:1b"))
     assert client.models == {"후보:1b"} and log["metadata"]["models"] == ["후보:1b"]
+
+
+def test_runs_v16_dev_set(run_fake):
+    """v1.6 새 문항에는 옛 평가셋의 set 칸이 없다 — 실행기가 멈추지 않고 전 문항을 기록한다(A5 실제 실행에서 발견)."""
+    from triage_eval.config import V16_DEV
+    log, _ = run_fake(args=("--dataset", str(V16_DEV)))
+    assert len(log["results"]) == 400 and sum(r["set"] is None for r in log["results"]) == 2 * 137

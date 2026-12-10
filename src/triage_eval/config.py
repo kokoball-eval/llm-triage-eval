@@ -43,6 +43,7 @@ V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)
+V16_BASELINE_DIR = LOGS / "기준선_v16"          # v1.6 기준선 (A5, 개발용 200건 × seed 1·11·21, Ollama 0.40.21) — B2 비교 기준
 FINAL_RUNS_DIR = LOGS / "최종용"                 # 최종 평가용 세트 실행 360응답
 REFERENCE_DIR = DATA / "기준결과"                # 구조 정리 전 도구가 낸 판정·채점 (재현 시험의 정답)
 RUNS_DIR = DATA / "새실행"                       # triage-run 실행 기록

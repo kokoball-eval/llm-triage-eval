@@ -76,7 +76,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],
-                "set": item["set"], "track": item["track"], "split": item["split"],
+                "set": item.get("set"), "track": item["track"], "split": item["split"],
                 "seed": opts.get("seed"), "timestamp": datetime.now().isoformat(),
                 "hit_num_predict": res.get("eval_count", 0) >= OPTIONS["num_predict"],
                 "context_near_limit": (res.get("prompt_eval_count") or 0) + OPTIONS["num_predict"] > OPTIONS["num_ctx"],

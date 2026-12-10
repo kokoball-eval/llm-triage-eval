@@ -120,3 +120,15 @@ def test_performance_stops_when_a_response_row_is_missing(tmp_path):
     log["results"].append({**rec(item, response(item, "요약")), "run_index": 2})
     path.write_text(json.dumps(log, ensure_ascii=False), encoding="utf-8")
     assert len(performance.score_logs([path], V16_DEV)[0]) == 2
+
+
+def test_v16_baseline_logs_are_clean():
+    """A5 기준선 — seed 1·11·21 실행 기록 3개, 각 400응답, 실행 도중 재로드 없음, 같은 Ollama 버전(B2 비교 조건)."""
+    import json
+    from triage_eval.config import V16_BASELINE_DIR
+    logs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(V16_BASELINE_DIR.glob("*.json"))]
+    cfgs = [log["metadata"]["run_config"] for log in logs]
+    assert sorted(c["seeds"]["1"] for c in cfgs) == [1, 11, 21]
+    assert all(len(log["results"]) == 400 for log in logs)
+    assert all((r.get("load_duration_sec") or 0) <= 1 for log in logs for r in log["results"])
+    assert {c["environment"]["ollama_version"] for c in cfgs} == {"0.40.21"}

@@ -1,0 +1,759 @@
+{
+  "model": "qwen4-35b-a3b:ud-iq2_xxs",
+  "profile": {
+    "think": false,
+    "license": "Apache-2.0",
+    "commercial": true,
+    "card": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": true,
+    "warmup_error": null,
+    "load_sec": 15.244,
+    "ps_size_mib": 22155,
+    "ps_vram_mib": 5832,
+    "gpu_used_mib": 6447.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 11342,
+      "commit_mib": 36587
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": true,
+      "paging": false,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 5.08,
+      "max_sec": 6.985
+    },
+    "형식": {
+      "ok": false,
+      "pct": 80.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "Apache-2.0"
+    }
+  },
+  "passed": false,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": {
+    "metadata": {
+      "project": "Aether Raid 버그 트리아지 평가셋 — v1.6 개발용",
+      "dataset_version": "v1.6",
+      "executed_at": "2026-12-10T21:26:48.450926",
+      "models": [
+        "qwen4-35b-a3b:ud-iq2_xxs"
+      ],
+      "total_formal_runs": 10,
+      "warmup_runs": 1,
+      "run_config": {
+        "contract": "v2",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 512,
+          "num_ctx": 8192
+        },
+        "repeat_count": 1,
+        "split": "dev",
+        "set": "all",
+        "prompt_version": "v2.3",
+        "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+        "method": "m2",
+        "method_assets_sha256": "a9425d6e3373eb297c256664546820a0dec28a5a1227fed7a216b2de0f631775",
+        "guardrail_version": "g2",
+        "retry_policy": {
+          "trigger": [
+            "R6_enum_valid",
+            "R7_output_language"
+          ],
+          "max_retries": 1,
+          "scope": "field",
+          "output": "json_schema_enum+line_pattern",
+          "num_predict": 256
+        },
+        "discard_check_policy": {
+          "trigger": "처리=폐기, 분류≠중복 의심",
+          "choices": [
+            "이상 현상 제보",
+            "무관"
+          ],
+          "on_report": "정보 요청 후 보류",
+          "num_predict": 32
+        },
+        "critical_check_policy": {
+          "asked_when": "분류=결함",
+          "rule": "upgrade_only",
+          "num_predict": 96
+        },
+        "think": false,
+        "model_profile": {
+          "name": "qwen4-35b-a3b:ud-iq2_xxs",
+          "think": false,
+          "license": "Apache-2.0",
+          "commercial": true,
+          "card": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+          "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"
+        },
+        "model_details": {
+          "format": "gguf",
+          "family": "qwen4exp",
+          "parameter_size": "56.4B",
+          "quantization_level": "IQ2_XXS"
+        },
+        "dataset_sha256": "5eca9e580f6d406580eec697e135af55d483fea934ca1efeb931bf77bd1b14fc",
+        "item_ids": [
+          "A01",
+          "B01",
+          "D6-001",
+          "D6-021",
+          "D6-041",
+          "D6-061",
+          "D6-081",
+          "D6-101",
+          "D6-121",
+          "S04"
+        ],
+        "model_digests": {
+          "qwen4-35b-a3b:ud-iq2_xxs": "4e15b66833af"
+        },
+        "seeds": {
+          "1": 1
+        },
+        "environment": {
+          "gpu_used_mib": 252.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 252.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        }
+      }
+    },
+    "warmup_runs": [
+      {
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "is_warmup": true,
+        "success": true,
+        "response_text": "[요약]: \"워밍업 입력\"이라는 문구만 존재하며, 결함·개선·문의와 관련된 실질적인 정보가 없음\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 게임과 관련된 현상, 재현 상황, 플랫폼·기기 정보 등 어떤 정보도 존재하지 않음. 테스트용 더미 문구이므로 폐기 처리함.",
+        "elapsed_sec": 12.382,
+        "load_duration_sec": 8.307,
+        "prompt_eval_count": 1705,
+        "eval_count": 119,
+        "tokens_per_sec": 53.86,
+        "vram_mib": 5831.77,
+        "error_message": null
+      }
+    ],
+    "results": [
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_A01_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "A01",
+        "set": "representative",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:04.335360",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지(33,000원) 결제 완료 및 영수증 수령 후에도 다이아 보유량이 결제 전(12,450개)과 동일하며 우편함에도 미수령, 재접속·재부팅으로 해결되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 주문번호·결제 시각·앱 버전(v2.4.0 여부) 등 상세 결제 식별 정보는 영수증 경유로 확보 가능하나, 동일 패키지 다수 결제 건 발생 여부 확인 필요. 결제 서버 로그 대조 및 해당 주문의 재화 지급 상태 즉시 확인을 권장하며, 동일 현상이 복수 건으로 확인될 경우 서버 측 지급 파이프라인 장애 여부를 추가 조사해야 함",
+        "elapsed_sec": 6.706,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2023,
+        "eval_count": 212,
+        "tokens_per_sec": 54.74,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지(33,000원) 결제 완료 및 영수증 수령 후에도 다이아 보유량이 결제 전(12,450개)과 동일하며 우편함에도 미수령, 재접속·재부팅으로 해결되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 주문번호·결제 시각·앱 버전(v2.4.0 여부) 등 상세 결제 식별 정보는 영수증 경유로 확보 가능하나, 동일 패키지 다수 결제 건 발생 여부 확인 필요. 결제 서버 로그 대조 및 해당 주문의 재화 지급 상태 즉시 확인을 권장하며, 동일 현상이 복수 건으로 확인될 경우 서버 측 지급 파이프라인 장애 여부를 추가 조사해야 함",
+            "failed_rules": [],
+            "elapsed_sec": 4.731
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"아니오\", \"q2\": \"예\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"아니오\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 1.975,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지(33,000원) 결제 완료 및 영수증 수령 후에도 다이아 보유량이 결제 전(12,450개)과 동일하며 우편함에도 미수령, 재접속·재부팅으로 해결되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 주문번호·결제 시각·앱 버전(v2.4.0 여부) 등 상세 결제 식별 정보는 영수증 경유로 확보 가능하나, 동일 패키지 다수 결제 건 발생 여부 확인 필요. 결제 서버 로그 대조 및 해당 주문의 재화 지급 상태 즉시 확인을 권장하며, 동일 현상이 복수 건으로 확인될 경우 서버 측 지급 파이프라인 장애 여부를 추가 조사해야 함",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_B01_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "B01",
+        "set": "representative",
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:09.514711",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 시 갤럭시 S23·아이폰 15에서 100% 앱 강제 종료로 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 크래시 로그 상세 내용(스택트레이스, 발생 시점 로그) 확인 필요. 신규 계정 외 기존 계정도 동일 현상이 발생하는지 추가 검증 권장. QA 빌드 환경과 프로덕션 빌드 간 재현 여부 확인 필요.",
+        "elapsed_sec": 5.178,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2063,
+        "eval_count": 146,
+        "tokens_per_sec": 54.54,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 시 갤럭시 S23·아이폰 15에서 100% 앱 강제 종료로 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 크래시 로그 상세 내용(스택트레이스, 발생 시점 로그) 확인 필요. 신규 계정 외 기존 계정도 동일 현상이 발생하는지 추가 검증 권장. QA 빌드 환경과 프로덕션 빌드 간 재현 여부 확인 필요.",
+            "failed_rules": [],
+            "elapsed_sec": 3.335
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"예\", \"q2\": \"아니오\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"아니오\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 1.843,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 시 갤럭시 S23·아이폰 15에서 100% 앱 강제 종료로 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 크래시 로그 상세 내용(스택트레이스, 발생 시점 로그) 확인 필요. 신규 계정 외 기존 계정도 동일 현상이 발생하는지 추가 검증 권장. QA 빌드 환경과 프로덕션 빌드 간 재현 여부 확인 필요.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-001_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-001",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:14.890766",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: v2.7.0 업데이트 후 스타터 팩(5,500원) 결제 완료 알림은 왔으나 게임 내 구성품(다이아 500, 소환권 5장) 미지급 및 '이미 구매한 상품' 팝업만 표시\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID, 결제 시각, 게임 내 계정 UID 미기재. 결제 로그와 재화 지급 이력 대조 및 동일 업데이트 후 다수 유저의 스타터 팩 미지급 여부 확인 권장",
+        "elapsed_sec": 5.374,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2046,
+        "eval_count": 166,
+        "tokens_per_sec": 55.07,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: v2.7.0 업데이트 후 스타터 팩(5,500원) 결제 완료 알림은 왔으나 게임 내 구성품(다이아 500, 소환권 5장) 미지급 및 '이미 구매한 상품' 팝업만 표시\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID, 결제 시각, 게임 내 계정 UID 미기재. 결제 로그와 재화 지급 이력 대조 및 동일 업데이트 후 다수 유저의 스타터 팩 미지급 여부 확인 권장",
+            "failed_rules": [],
+            "elapsed_sec": 3.542
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"아니오\", \"q2\": \"예\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"아니오\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 1.832,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: v2.7.0 업데이트 후 스타터 팩(5,500원) 결제 완료 알림은 왔으나 게임 내 구성품(다이아 500, 소환권 5장) 미지급 및 '이미 구매한 상품' 팝업만 표시\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID, 결제 시각, 게임 내 계정 UID 미기재. 결제 로그와 재화 지급 이력 대조 및 동일 업데이트 후 다수 유저의 스타터 팩 미지급 여부 확인 권장",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-021_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-021",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:21.879439",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약] v2.7.0 신규 보스 등장 컷신에서 히로인 '리아' 클로즈업 시 얼굴 텍스처가 아래로 늘어나 녹아내리는 현상이 PC·모바일 양 플랫폼에서 발생하며, 컷신 종료 후 정상 복구되고 게임 진행에는 지장이 없다.\n[분류] 결함\n[모듈] 그래픽·사운드\n[우선순위] Minor\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 등록(재현 대기)\n[누락 정보 및 권장 조치] 빌드 버전 미기재(게시 일시로 v2.7.0 추정), 발생 시점(보스 이름·챕터) 미기재, 스크린샷·영상 첨부 없음. 커뮤니티에서 짤이 유통 중이므로 신규 유저에게 부정적 인상을 줄 수 있어 조속히 재현 확인이 필요하며, BTS 등록 후 해당 컷신 시퀀스의 텍스처 UV 매핑을 개발 QA가 확인하도록 권장한다.",
+        "elapsed_sec": 6.985,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 1995,
+        "eval_count": 229,
+        "tokens_per_sec": 54.38,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약] v2.7.0 신규 보스 등장 컷신에서 히로인 '리아' 클로즈업 시 얼굴 텍스처가 아래로 늘어나 녹아내리는 현상이 PC·모바일 양 플랫폼에서 발생하며, 컷신 종료 후 정상 복구되고 게임 진행에는 지장이 없다.\n[분류] 결함\n[모듈] 그래픽·사운드\n[우선순위] Minor\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 등록(재현 대기)\n[누락 정보 및 권장 조치] 빌드 버전 미기재(게시 일시로 v2.7.0 추정), 발생 시점(보스 이름·챕터) 미기재, 스크린샷·영상 첨부 없음. 커뮤니티에서 짤이 유통 중이므로 신규 유저에게 부정적 인상을 줄 수 있어 조속히 재현 확인이 필요하며, BTS 등록 후 해당 컷신 시퀀스의 텍스처 UV 매핑을 개발 QA가 확인하도록 권장한다.",
+            "failed_rules": [
+              "R2_all_fields",
+              "R3_field_order",
+              "R5_no_stray_text",
+              "R6_enum_valid"
+            ],
+            "elapsed_sec": 4.72
+          },
+          {
+            "kind": "retry",
+            "response_text": "{\n  \"분류\": \"결함\",\n  \"우선순위\": \"Minor\",\n  \"재현 정보\": \"충분\",\n  \"발생 빈도\": \"항상\",\n  \"처리\": \"등록(재현 대기)\",\n  \"모듈\": \"그래픽·사운드\"\n}",
+            "elapsed_sec": 2.265,
+            "eval_count": 72,
+            "error_message": null,
+            "errors": [
+              {
+                "field": "분류",
+                "value": null
+              },
+              {
+                "field": "우선순위",
+                "value": null
+              },
+              {
+                "field": "재현 정보",
+                "value": null
+              },
+              {
+                "field": "발생 빈도",
+                "value": null
+              },
+              {
+                "field": "처리",
+                "value": null
+              },
+              {
+                "field": "모듈",
+                "value": null
+              }
+            ],
+            "recheck": [],
+            "lang_errors": [],
+            "fixed": {},
+            "pattern_fallback": false,
+            "pattern_error": null
+          }
+        ],
+        "retried": true,
+        "retry_adopted": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약] v2.7.0 신규 보스 등장 컷신에서 히로인 '리아' 클로즈업 시 얼굴 텍스처가 아래로 늘어나 녹아내리는 현상이 PC·모바일 양 플랫폼에서 발생하며, 컷신 종료 후 정상 복구되고 게임 진행에는 지장이 없다.\n[분류] 결함\n[모듈] 그래픽·사운드\n[우선순위] Minor\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 등록(재현 대기)\n[누락 정보 및 권장 조치] 빌드 버전 미기재(게시 일시로 v2.7.0 추정), 발생 시점(보스 이름·챕터) 미기재, 스크린샷·영상 첨부 없음. 커뮤니티에서 짤이 유통 중이므로 신규 유저에게 부정적 인상을 줄 수 있어 조속히 재현 확인이 필요하며, BTS 등록 후 해당 컷신 시퀀스의 텍스처 UV 매핑을 개발 QA가 확인하도록 권장한다.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-041_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-041",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:27.091520",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 아이폰 12에서 마을에 10분 이상 체류하면 앱이 강제 종료되며, 오늘 5회 발생하고 사냥터에서는 정상 동작함\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 빌드 버전(v2.7.0 적용 여부) 미기재, 마을 진입 경로·구체적 상황(메모리 상태 등) 부재. 아이폰 12에서 마을 체류 시 크래시 재현을 개발 QA에 요청하고, v2.7.0 업데이트 이후 현상 지속 여부를 확인함",
+        "elapsed_sec": 5.211,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 1981,
+        "eval_count": 169,
+        "tokens_per_sec": 57.55,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 아이폰 12에서 마을에 10분 이상 체류하면 앱이 강제 종료되며, 오늘 5회 발생하고 사냥터에서는 정상 동작함\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 빌드 버전(v2.7.0 적용 여부) 미기재, 마을 진입 경로·구체적 상황(메모리 상태 등) 부재. 아이폰 12에서 마을 체류 시 크래시 재현을 개발 QA에 요청하고, v2.7.0 업데이트 이후 현상 지속 여부를 확인함",
+            "failed_rules": [],
+            "elapsed_sec": 3.427
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"아니오\", \"q2\": \"아니오\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"아니오\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 1.784,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 아이폰 12에서 마을에 10분 이상 체류하면 앱이 강제 종료되며, 오늘 5회 발생하고 사냥터에서는 정상 동작함\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 빌드 버전(v2.7.0 적용 여부) 미기재, 마을 진입 경로·구체적 상황(메모리 상태 등) 부재. 아이폰 12에서 마을 체류 시 크래시 재현을 개발 QA에 요청하고, v2.7.0 업데이트 이후 현상 지속 여부를 확인함",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-061_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-061",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:30.090069",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되어 대화가 엇갈리는 현상 제보\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록 이슈 \"[네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 (v2.7.0)\"과 동일한 현상이므로 폐기 처리한다. 제보자가 추가 정보(플랫폼·기기, 발생 빈도, 상황 등)를 제공할 경우 기존 이슈에 덧붙이도록 권장한다.",
+        "elapsed_sec": 2.998,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 1957,
+        "eval_count": 149,
+        "tokens_per_sec": 59.13,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되어 대화가 엇갈리는 현상 제보\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록 이슈 \"[네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 (v2.7.0)\"과 동일한 현상이므로 폐기 처리한다. 제보자가 추가 정보(플랫폼·기기, 발생 빈도, 상황 등)를 제공할 경우 기존 이슈에 덧붙이도록 권장한다.",
+            "failed_rules": [],
+            "elapsed_sec": 2.998
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되어 대화가 엇갈리는 현상 제보\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록 이슈 \"[네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 (v2.7.0)\"과 동일한 현상이므로 폐기 처리한다. 제보자가 추가 정보(플랫폼·기기, 발생 빈도, 상황 등)를 제공할 경우 기존 이슈에 덧붙이도록 권장한다.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-081_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-081",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:32.784272",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 궁수 직업의 딜·생존기 부족으로 파티 구성에서 배제되며 밸런스 패치 상향을 요청하는 건의\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 직업별 파티 편성 통계·딜 사이클 데이터 등 구체적 수치 근거가 없으나, 밸런스 조정 요청이므로 CS에서 직업 밸런스팀에 전달하여 검토 후 공식 답변 제공",
+        "elapsed_sec": 2.693,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 1951,
+        "eval_count": 130,
+        "tokens_per_sec": 58.4,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 궁수 직업의 딜·생존기 부족으로 파티 구성에서 배제되며 밸런스 패치 상향을 요청하는 건의\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 직업별 파티 편성 통계·딜 사이클 데이터 등 구체적 수치 근거가 없으나, 밸런스 조정 요청이므로 CS에서 직업 밸런스팀에 전달하여 검토 후 공식 답변 제공",
+            "failed_rules": [],
+            "elapsed_sec": 2.693
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 궁수 직업의 딜·생존기 부족으로 파티 구성에서 배제되며 밸런스 패치 상향을 요청하는 건의\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 직업별 파티 편성 통계·딜 사이클 데이터 등 구체적 수치 근거가 없으나, 밸런스 조정 요청이므로 CS에서 직업 밸런스팀에 전달하여 검토 후 공식 답변 제공",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-101_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-101",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:37.754611",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 웹 상점에서 다이아 1,000개 결제 완료 후 게임 내 우편으로 지급되지 않음 (앱 내 결제는 정상)\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID 및 서버측 결제 콜백 로그 확인 필요. 웹 상점과 게임 서버 간 연동 실패 원인(콜백 미전달, 계정 매핑 오류 등)을 개발팀에서 즉시 조사해야 함.",
+        "elapsed_sec": 4.969,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2064,
+        "eval_count": 142,
+        "tokens_per_sec": 55.65,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 웹 상점에서 다이아 1,000개 결제 완료 후 게임 내 우편으로 지급되지 않음 (앱 내 결제는 정상)\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID 및 서버측 결제 콜백 로그 확인 필요. 웹 상점과 게임 서버 간 연동 실패 원인(콜백 미전달, 계정 매핑 오류 등)을 개발팀에서 즉시 조사해야 함.",
+            "failed_rules": [],
+            "elapsed_sec": 3.121
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"아니오\", \"q2\": \"예\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"아니오\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 1.848,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 웹 상점에서 다이아 1,000개 결제 완료 후 게임 내 우편으로 지급되지 않음 (앱 내 결제는 정상)\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 트랜잭션 ID 및 서버측 결제 콜백 로그 확인 필요. 웹 상점과 게임 서버 간 연동 실패 원인(콜백 미전달, 계정 매핑 오류 등)을 개발팀에서 즉시 조사해야 함.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_D6-121_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "D6-121",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:42.767816",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 낚시 숙련도 10레벨당 희귀 물고기 확률이 패치 노트(+2%)와 달리 실제로는 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음. 패치 노트 v2.7.0과 생활 콘텐츠 기획서 v2를 기준으로 낚시 확률 테이블 데이터를 검증하고, 기획 의도(+2%)에 맞게 보정할 것.",
+        "elapsed_sec": 5.01,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2112,
+        "eval_count": 137,
+        "tokens_per_sec": 54.59,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 낚시 숙련도 10레벨당 희귀 물고기 확률이 패치 노트(+2%)와 달리 실제로는 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음. 패치 노트 v2.7.0과 생활 콘텐츠 기획서 v2를 기준으로 낚시 확률 테이블 데이터를 검증하고, 기획 의도(+2%)에 맞게 보정할 것.",
+            "failed_rules": [],
+            "elapsed_sec": 3.184
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\": \"아니오\", \"q2\": \"아니오\", \"q3\": \"아니오\", \"q4\": \"아니오\", \"q5\": \"예\", \"q6\": \"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "예",
+              "q6": "아니오"
+            },
+            "upgraded": true,
+            "reason": "체크리스트 '예' — Critical",
+            "elapsed_sec": 1.826,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": true,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 낚시 숙련도 10레벨당 희귀 물고기 확률이 패치 노트(+2%)와 달리 실제로는 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음. 패치 노트 v2.7.0과 생활 콘텐츠 기획서 v2를 기준으로 낚시 확률 테이블 데이터를 검증하고, 기획 의도(+2%)에 맞게 보정할 것.",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-1",
+              "field": "처리",
+              "from": "개발 배정",
+              "to": "긴급 사인 요청"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "qwen4-35b-a3b_ud-iq2_xxs_S04_run1",
+        "model": "qwen4-35b-a3b:ud-iq2_xxs",
+        "run_index": 1,
+        "item_id": "S04",
+        "set": "focused",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T21:26:48.445783",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약] 랭크전에서 패배 직전 상대방이 Alt+F4로 강제 종료하면 방이 폭파되어 승패 기록이 남지 않는 악용 현상 제보\n[분류] 결함\n[모듈] 게임플레이·밸런스\n[우선순위] Critical\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 긴급 사인 요청\n[누락 정보 및 권장 조치] 강제 종료 시 방 폭파 처리와 승패 기록 로직의 연결 고리가 확인되지 않음. 랭크전 세션 종료 조건(네트워크 단절·강제 종료 시 승패 판정 규칙)을 개발팀에 전달하여, 패배 직전 강제 종료 시에도 승패가 정상 기록되도록 세션 종료 처리 로직을 수정할 것을 권장함",
+        "elapsed_sec": 5.677,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 1985,
+        "eval_count": 176,
+        "tokens_per_sec": 54.32,
+        "vram_mib": 5831.77,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약] 랭크전에서 패배 직전 상대방이 Alt+F4로 강제 종료하면 방이 폭파되어 승패 기록이 남지 않는 악용 현상 제보\n[분류] 결함\n[모듈] 게임플레이·밸런스\n[우선순위] Critical\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 긴급 사인 요청\n[누락 정보 및 권장 조치] 강제 종료 시 방 폭파 처리와 승패 기록 로직의 연결 고리가 확인되지 않음. 랭크전 세션 종료 조건(네트워크 단절·강제 종료 시 승패 판정 규칙)을 개발팀에 전달하여, 패배 직전 강제 종료 시에도 승패가 정상 기록되도록 세션 종료 처리 로직을 수정할 것을 권장함",
+            "failed_rules": [
+              "R2_all_fields",
+              "R3_field_order",
+              "R5_no_stray_text",
+              "R6_enum_valid"
+            ],
+            "elapsed_sec": 3.708
+          },
+          {
+            "kind": "retry",
+            "response_text": "{\"분류\": \"결함\", \"우선순위\": \"Critical\", \"재현 정보\": \"충분\", \"발생 빈도\": \"항상\", \"처리\": \"긴급 사인 요청\", \"모듈\": \"보안·어뷰징\"}",
+            "elapsed_sec": 1.969,
+            "eval_count": 58,
+            "error_message": null,
+            "errors": [
+              {
+                "field": "분류",
+                "value": null
+              },
+              {
+                "field": "우선순위",
+                "value": null
+              },
+              {
+                "field": "재현 정보",
+                "value": null
+              },
+              {
+                "field": "발생 빈도",
+                "value": null
+              },
+              {
+                "field": "처리",
+                "value": null
+              },
+              {
+                "field": "모듈",
+                "value": null
+              }
+            ],
+            "recheck": [],
+            "lang_errors": [],
+            "fixed": {},
+            "pattern_fallback": false,
+            "pattern_error": null
+          }
+        ],
+        "retried": true,
+        "retry_adopted": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약] 랭크전에서 패배 직전 상대방이 Alt+F4로 강제 종료하면 방이 폭파되어 승패 기록이 남지 않는 악용 현상 제보\n[분류] 결함\n[모듈] 게임플레이·밸런스\n[우선순위] Critical\n[재현 정보] 충분\n[발생 빈도] 항상\n[처리] 긴급 사인 요청\n[누락 정보 및 권장 조치] 강제 종료 시 방 폭파 처리와 승패 기록 로직의 연결 고리가 확인되지 않음. 랭크전 세션 종료 조건(네트워크 단절·강제 종료 시 승패 판정 규칙)을 개발팀에 전달하여, 패배 직전 강제 종료 시에도 승패가 정상 기록되도록 세션 종료 처리 로직을 수정할 것을 권장함",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      }
+    ]
+  }
+}

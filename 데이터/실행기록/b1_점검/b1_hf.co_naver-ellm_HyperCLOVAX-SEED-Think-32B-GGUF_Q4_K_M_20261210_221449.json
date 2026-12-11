@@ -1,0 +1,70 @@
+{
+  "model": "hf.co/naver-ellm/HyperCLOVAX-SEED-Think-32B-GGUF:Q4_K_M",
+  "profile": {
+    "think": false,
+    "license": "HyperCLOVA X SEED License (월 1천만 명 이상 시 별도 계약)",
+    "commercial": true,
+    "card": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": false,
+    "warmup_error": "llama-server process has terminated: exit status 1: error: load_hparams: unknown projector type: hcxomni_qwen2.5vl\nerror loading model: unknown model architecture: 'greenland'\nerror loading model: unknown model architecture: 'greenland' (status code: 500)",
+    "load_sec": 0.0,
+    "ps_size_mib": 0,
+    "ps_vram_mib": 0,
+    "gpu_used_mib": 252.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 18662,
+      "commit_mib": 23003
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": false,
+      "paging": false,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 0.0,
+      "max_sec": 0.0
+    },
+    "형식": {
+      "ok": false,
+      "pct": 0.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "HyperCLOVA X SEED License (월 1천만 명 이상 시 별도 계약)"
+    }
+  },
+  "passed": false,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": null
+}

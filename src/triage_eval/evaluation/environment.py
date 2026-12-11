@@ -14,6 +14,8 @@
    "측정할 수 없음"(nvidia-smi 없음 등)과 "문제 있음"을 구분해, 측정 불가는 경고로 치지 않는다.
 2. 외부 명령·OS 호출과 판정 로직(evaluate)을 나눴다. GPU 없는 CI 에서도 판정 로직을 시험할 수 있다.
 3. VRAM 경고가 났는데 Ollama 에 남은 모델이 있으면, 모델 크기가 실제보다 작게 보고된 탓일 수 있다는 안내를 덧붙인다.
+4. memory_status 는 실제 메모리와 커밋 메모리를 함께 돌려준다. 페이징 판단은 쓰는 쪽이 정한다(v1.6 B1 은 남은 실제 메모리만
+   판정에 쓰고 커밋은 기록만 한다 — 커밋은 페이지 파일에 예약만 된 양까지 세어 실제 페이징이 없어도 실제 메모리를 넘는다).
 """
 
 import ctypes
@@ -98,6 +100,28 @@ def evaluate(gpu_used: float | None, loaded: list[dict], ac_power: bool | None) 
         "warnings": warnings,
         "notes": notes,
     }
+
+
+def memory_status() -> dict | None:
+    """Windows 실제 메모리·남은 실제 메모리·커밋 메모리(MiB, 설계 의도 4). 판별할 수 없으면 None."""
+    if platform.system() != "Windows":
+        return None
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+    try:
+        m = MEMORYSTATUSEX(dwLength=ctypes.sizeof(MEMORYSTATUSEX))
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return None
+        mib = lambda v: round(v / 2**20)   # noqa: E731
+        return {"total_phys_mib": mib(m.ullTotalPhys), "avail_phys_mib": mib(m.ullAvailPhys),
+                "commit_mib": mib(m.ullTotalPageFile - m.ullAvailPageFile)}
+    except Exception:
+        return None
 
 
 def ollama_version() -> str | None:

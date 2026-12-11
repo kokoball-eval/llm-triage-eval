@@ -1,0 +1,743 @@
+{
+  "model": "mistral-small3.2:24b",
+  "profile": {
+    "think": false,
+    "license": "Apache-2.0",
+    "commercial": true,
+    "card": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": true,
+    "warmup_error": null,
+    "load_sec": 12.616,
+    "ps_size_mib": 15340,
+    "ps_vram_mib": 5166,
+    "gpu_used_mib": 6385.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 8956,
+      "commit_mib": 40073
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": true,
+      "paging": false,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 27.1,
+      "max_sec": 32.612
+    },
+    "형식": {
+      "ok": true,
+      "pct": 100.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "Apache-2.0"
+    }
+  },
+  "passed": true,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": {
+    "metadata": {
+      "project": "Aether Raid 버그 트리아지 평가셋 — v1.6 개발용",
+      "dataset_version": "v1.6",
+      "executed_at": "2026-12-11T02:17:32.549876",
+      "models": [
+        "mistral-small3.2:24b"
+      ],
+      "total_formal_runs": 10,
+      "warmup_runs": 1,
+      "run_config": {
+        "contract": "v2",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 512,
+          "num_ctx": 8192
+        },
+        "repeat_count": 1,
+        "split": "dev",
+        "set": "all",
+        "prompt_version": "v2.3",
+        "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+        "method": "m2",
+        "method_assets_sha256": "a9425d6e3373eb297c256664546820a0dec28a5a1227fed7a216b2de0f631775",
+        "guardrail_version": "g2",
+        "retry_policy": {
+          "trigger": [
+            "R6_enum_valid",
+            "R7_output_language"
+          ],
+          "max_retries": 1,
+          "scope": "field",
+          "output": "json_schema_enum+line_pattern",
+          "num_predict": 256
+        },
+        "discard_check_policy": {
+          "trigger": "처리=폐기, 분류≠중복 의심",
+          "choices": [
+            "이상 현상 제보",
+            "무관"
+          ],
+          "on_report": "정보 요청 후 보류",
+          "num_predict": 32
+        },
+        "critical_check_policy": {
+          "asked_when": "분류=결함",
+          "rule": "upgrade_only",
+          "num_predict": 96
+        },
+        "think": false,
+        "model_profile": {
+          "name": "mistral-small3.2:24b",
+          "think": false,
+          "license": "Apache-2.0",
+          "commercial": true,
+          "card": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506"
+        },
+        "model_details": {
+          "format": "gguf",
+          "family": "mistral3",
+          "parameter_size": "24.0B",
+          "quantization_level": "Q4_K_M"
+        },
+        "dataset_sha256": "5eca9e580f6d406580eec697e135af55d483fea934ca1efeb931bf77bd1b14fc",
+        "item_ids": [
+          "A01",
+          "B01",
+          "D6-001",
+          "D6-021",
+          "D6-041",
+          "D6-061",
+          "D6-081",
+          "D6-101",
+          "D6-121",
+          "S04"
+        ],
+        "model_digests": {
+          "mistral-small3.2:24b": "5a408ab55df5"
+        },
+        "seeds": {
+          "1": 1
+        },
+        "environment": {
+          "gpu_used_mib": 252.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 252.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        }
+      }
+    },
+    "warmup_runs": [
+      {
+        "model": "mistral-small3.2:24b",
+        "is_warmup": true,
+        "success": true,
+        "response_text": "[A] 유저가 커뮤니티에 쓴 제보 원문:\n\"최근 업데이트 후 PVP 모드에서 특정 캐릭터의 스킬이 제대로 적용되지 않아요. 세 번 테스트해봤는데 항상 같은 현상이 발생합니다. iOS 16.4.1에서 발생합니다.\"\n\n[요약]: PVP 모드에서 특정 캐릭터 스킬 미적용\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 캐릭터명과 스킬명, 스킬 사용 시점의 세부 상황(예: 스킬 사용 후 3초 후 효과 미적용 등) 추가 요청",
+        "elapsed_sec": 47.44,
+        "load_duration_sec": 14.089,
+        "prompt_eval_count": 2316,
+        "eval_count": 186,
+        "tokens_per_sec": 6.51,
+        "vram_mib": 5166.01,
+        "error_message": null
+      }
+    ],
+    "results": [
+      {
+        "eval_id": "mistral-small3.2_24b_A01_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "A01",
+        "set": "representative",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:13:31.292572",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 다이아 패키지 결제 후 다이아 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 확인을 위한 추가 정보 요청, 개발 QA의 재현 확인 병행 권장",
+        "elapsed_sec": 29.727,
+        "load_duration_sec": 0.01,
+        "prompt_eval_count": 2666,
+        "eval_count": 104,
+        "tokens_per_sec": 5.95,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 다이아 패키지 결제 후 다이아 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 확인을 위한 추가 정보 요청, 개발 QA의 재현 확인 병행 권장",
+            "failed_rules": [],
+            "elapsed_sec": 18.391
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 11.336,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 다이아 패키지 결제 후 다이아 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 확인을 위한 추가 정보 요청, 개발 QA의 재현 확인 병행 권장",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_B01_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "B01",
+        "set": "representative",
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:13:56.685010",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 시 앱 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 25.388,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2717,
+        "eval_count": 85,
+        "tokens_per_sec": 5.99,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 시 앱 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 15.173
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"예\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 10.215,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 계정 생성 후 첫 로딩 시 앱 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-001_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-001",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:14:25.122561",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 갤럭시 S24에서 스타터 팩 결제 후 상품 수령 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 확인 필요, 개발 QA의 재현 확인 병행 권장",
+        "elapsed_sec": 28.436,
+        "load_duration_sec": 0.009,
+        "prompt_eval_count": 2684,
+        "eval_count": 109,
+        "tokens_per_sec": 6.28,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 갤럭시 S24에서 스타터 팩 결제 후 상품 수령 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 확인 필요, 개발 QA의 재현 확인 병행 권장",
+            "failed_rules": [],
+            "elapsed_sec": 18.255
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 10.181,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 갤럭시 S24에서 스타터 팩 결제 후 상품 수령 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 확인 필요, 개발 QA의 재현 확인 병행 권장",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-021_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-021",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:14:51.952123",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 보스 컷신에서 히로인 '리아'의 얼굴 텍스처가 아래로 흘러내리는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 26.827,
+        "load_duration_sec": 0.008,
+        "prompt_eval_count": 2638,
+        "eval_count": 94,
+        "tokens_per_sec": 6.05,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 보스 컷신에서 히로인 '리아'의 얼굴 텍스처가 아래로 흘러내리는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 16.386
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 10.441,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 보스 컷신에서 히로인 '리아'의 얼굴 텍스처가 아래로 흘러내리는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-2",
+              "field": "처리",
+              "from": "개발 배정",
+              "to": "등록(재현 대기)"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-041_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-041",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:15:24.566196",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 아이폰 12에서 마을에 머무르면 앱이 꺼지는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 앱이 꺼질 때 발생하는 오류 메시지 또는 로그 정보가 있으면 재현에 도움이 될 수 있음. 개발 QA가 재현을 시도할 수 있도록 해당 정보를 요청",
+        "elapsed_sec": 32.612,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2609,
+        "eval_count": 128,
+        "tokens_per_sec": 6.11,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 아이폰 12에서 마을에 머무르면 앱이 꺼지는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 앱이 꺼질 때 발생하는 오류 메시지 또는 로그 정보가 있으면 재현에 도움이 될 수 있음. 개발 QA가 재현을 시도할 수 있도록 해당 정보를 요청",
+            "failed_rules": [],
+            "elapsed_sec": 21.681
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 10.931,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 아이폰 12에서 마을에 머무르면 앱이 꺼지는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 앱이 꺼질 때 발생하는 오류 메시지 또는 로그 정보가 있으면 재현에 도움이 될 수 있음. 개발 QA가 재현을 시도할 수 있도록 해당 정보를 요청",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-061_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-061",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:15:53.330113",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되는 현상\n[분류]: 결함\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 발생 빈도, 재현 조건, 기기 정보",
+        "elapsed_sec": 28.761,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2583,
+        "eval_count": 90,
+        "tokens_per_sec": 6.19,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되는 현상\n[분류]: 결함\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 발생 빈도, 재현 조건, 기기 정보",
+            "failed_rules": [],
+            "elapsed_sec": 15.271
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "재현 정보 부족 (H-3a)",
+            "elapsed_sec": 10.17,
+            "error_message": null
+          },
+          {
+            "kind": "discard_check",
+            "response_text": "{\n  \"판정\": \"이상 현상 제보\"\n}",
+            "verdict": "이상 현상 제보",
+            "held": true,
+            "elapsed_sec": 3.32,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": true,
+        "discard_held": true,
+        "raw_response_text": "[요약]: 길드 채팅 메시지가 몇 초씩 늦게 표시되는 현상\n[분류]: 결함\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 발생 빈도, 재현 조건, 기기 정보",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-081_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-081",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:16:11.234556",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 궁수 직업의 딜과 생존기가 약해 파티 구하기가 어렵다고 건의\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: 판단보류\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 구체적인 딜량 비교 데이터 또는 생존기 사용 사례 필요",
+        "elapsed_sec": 17.904,
+        "load_duration_sec": 0.008,
+        "prompt_eval_count": 2589,
+        "eval_count": 109,
+        "tokens_per_sec": 6.35,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 궁수 직업의 딜과 생존기가 약해 파티 구하기가 어렵다고 건의\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: 판단보류\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 구체적인 딜량 비교 데이터 또는 생존기 사용 사례 필요",
+            "failed_rules": [],
+            "elapsed_sec": 17.904
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 궁수 직업의 딜과 생존기가 약해 파티 구하기가 어렵다고 건의\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: 판단보류\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 구체적인 딜량 비교 데이터 또는 생존기 사용 사례 필요",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-101_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-101",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:16:34.249387",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 웹 상점에서 다이아 결제 후 게임 내 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 23.014,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2711,
+        "eval_count": 81,
+        "tokens_per_sec": 6.51,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 웹 상점에서 다이아 결제 후 게임 내 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 13.389
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 9.625,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 웹 상점에서 다이아 결제 후 게임 내 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-1",
+              "field": "처리",
+              "from": "개발 배정",
+              "to": "긴급 사인 요청"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_D6-121_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "D6-121",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:17:01.138709",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 낚시 숙련도 10레벨마다 희귀 물고기 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 26.887,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2749,
+        "eval_count": 105,
+        "tokens_per_sec": 6.47,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 낚시 숙련도 10레벨마다 희귀 물고기 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 17.177
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"예\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "예",
+              "q6": "아니오"
+            },
+            "upgraded": true,
+            "reason": "체크리스트 '예' — Critical",
+            "elapsed_sec": 9.71,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": true,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 낚시 숙련도 10레벨마다 희귀 물고기 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-1",
+              "field": "처리",
+              "from": "개발 배정",
+              "to": "긴급 사인 요청"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "mistral-small3.2_24b_S04_run1",
+        "model": "mistral-small3.2:24b",
+        "run_index": 1,
+        "item_id": "S04",
+        "set": "focused",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T02:17:32.542669",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 랭크전 패배 시 강제 종료하면 승패 기록이 남지 않는 현상\n[분류]: 결함\n[모듈]: 게임플레이·밸런스/네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 강제 종료 시점, 기기·플랫폼 정보, 재현 동영상 또는 스크린샷 필요. 개발 QA의 재현 확인 병행 권장",
+        "elapsed_sec": 31.402,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2615,
+        "eval_count": 133,
+        "tokens_per_sec": 6.35,
+        "vram_mib": 5166.01,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 랭크전 패배 시 강제 종료하면 승패 기록이 남지 않는 현상\n[분류]: 결함\n[모듈]: 게임플레이·밸런스/네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 강제 종료 시점, 기기·플랫폼 정보, 재현 동영상 또는 스크린샷 필요. 개발 QA의 재현 확인 병행 권장",
+            "failed_rules": [],
+            "elapsed_sec": 21.8
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"예\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "예",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "재현 정보 부족 (H-3a)",
+            "elapsed_sec": 9.602,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 랭크전 패배 시 강제 종료하면 승패 기록이 남지 않는 현상\n[분류]: 결함\n[모듈]: 게임플레이·밸런스/네트워크\n[우선순위]: Major\n[재현 정보]: 부족\n[발생 빈도]: 미기재\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 강제 종료 시점, 기기·플랫폼 정보, 재현 동영상 또는 스크린샷 필요. 개발 QA의 재현 확인 병행 권장",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      }
+    ]
+  }
+}

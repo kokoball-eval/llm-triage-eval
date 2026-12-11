@@ -20,6 +20,7 @@ dependencies = [
 triage-user = "triage_service.auth:main"                 # 사용자 파일의 비밀번호 해시 만들기
 triage-run = "triage_eval.evaluation.runner:main"         # 평가셋 실행 → 실행 기록
 triage-eval = "triage_eval.evaluation.performance:main"   # 실행 기록 채점 → 성능표
+triage-b1 = "triage_eval.evaluation.b1:main"              # 후보 모델 실행 점검(v1.6 B1)
 triage-gate = "triage_eval.evaluation.gate:main"          # 후보 3건 vs 기준선 → 회귀 판정
 triage-serve = "triage_service.cli:main"                  # 작업 페이지 (http://127.0.0.1:8000)
 

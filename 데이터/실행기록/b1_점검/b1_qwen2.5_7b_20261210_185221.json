@@ -1,0 +1,688 @@
+{
+  "model": "qwen2.5:7b",
+  "profile": {
+    "think": false,
+    "license": "Apache-2.0",
+    "commercial": true,
+    "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
+    "card_options": "temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.05 (기록만)"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": true,
+    "warmup_error": null,
+    "load_sec": 2.426,
+    "ps_size_mib": 4763,
+    "ps_vram_mib": 4763,
+    "gpu_used_mib": 5127.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 16246,
+      "commit_mib": 29390
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": true,
+      "paging": false,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 2.2,
+      "max_sec": 2.534
+    },
+    "형식": {
+      "ok": true,
+      "pct": 100.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "Apache-2.0"
+    }
+  },
+  "passed": true,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": {
+    "metadata": {
+      "project": "Aether Raid 버그 트리아지 평가셋 — v1.6 개발용",
+      "dataset_version": "v1.6",
+      "executed_at": "2026-12-10T18:52:21.379451",
+      "models": [
+        "qwen2.5:7b"
+      ],
+      "total_formal_runs": 10,
+      "warmup_runs": 1,
+      "run_config": {
+        "contract": "v2",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 512,
+          "num_ctx": 8192
+        },
+        "repeat_count": 1,
+        "split": "dev",
+        "set": "all",
+        "prompt_version": "v2.3",
+        "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+        "method": "m2",
+        "method_assets_sha256": "a9425d6e3373eb297c256664546820a0dec28a5a1227fed7a216b2de0f631775",
+        "guardrail_version": "g2",
+        "retry_policy": {
+          "trigger": [
+            "R6_enum_valid",
+            "R7_output_language"
+          ],
+          "max_retries": 1,
+          "scope": "field",
+          "output": "json_schema_enum+line_pattern",
+          "num_predict": 256
+        },
+        "discard_check_policy": {
+          "trigger": "처리=폐기, 분류≠중복 의심",
+          "choices": [
+            "이상 현상 제보",
+            "무관"
+          ],
+          "on_report": "정보 요청 후 보류",
+          "num_predict": 32
+        },
+        "critical_check_policy": {
+          "asked_when": "분류=결함",
+          "rule": "upgrade_only",
+          "num_predict": 96
+        },
+        "think": false,
+        "model_profile": {
+          "name": "qwen2.5:7b",
+          "think": false,
+          "license": "Apache-2.0",
+          "commercial": true,
+          "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
+          "card_options": "temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.05 (기록만)"
+        },
+        "model_details": {
+          "format": "gguf",
+          "family": "qwen2",
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M"
+        },
+        "dataset_sha256": "5eca9e580f6d406580eec697e135af55d483fea934ca1efeb931bf77bd1b14fc",
+        "item_ids": [
+          "A01",
+          "B01",
+          "D6-001",
+          "D6-021",
+          "D6-041",
+          "D6-061",
+          "D6-081",
+          "D6-101",
+          "D6-121",
+          "S04"
+        ],
+        "model_digests": {
+          "qwen2.5:7b": "845dbda0ea48"
+        },
+        "seeds": {
+          "1": 1
+        },
+        "environment": {
+          "gpu_used_mib": 234.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 234.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        }
+      }
+    },
+    "warmup_runs": [
+      {
+        "model": "qwen2.5:7b",
+        "is_warmup": true,
+        "success": true,
+        "response_text": "[요약]: 버그 리포트 1차 트리아지 예시\n[분류]: 버그 아님\n[모듈]: 해당 없음\n[우선순위]: 판단보류\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 4.688,
+        "load_duration_sec": 2.466,
+        "prompt_eval_count": 2107,
+        "eval_count": 92,
+        "tokens_per_sec": 66.16,
+        "vram_mib": 4763.1,
+        "error_message": null
+      }
+    ],
+    "results": [
+      {
+        "eval_id": "qwen2.5_7b_A01_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "A01",
+        "set": "representative",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:01.715860",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 다이아 패키지 결제 후 다이아가 게임 내에 반영되지 않았습니다.\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.354,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2496,
+        "eval_count": 95,
+        "tokens_per_sec": 69.09,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 다이아 패키지 결제 후 다이아가 게임 내에 반영되지 않았습니다.\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.561
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"예\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 0.793,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 다이아 패키지 결제 후 다이아가 게임 내에 반영되지 않았습니다.\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_B01_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "B01",
+        "set": "representative",
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:04.125205",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 화면에서 앱이 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.409,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2546,
+        "eval_count": 95,
+        "tokens_per_sec": 67.46,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 화면에서 앱이 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.59
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"예\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"서버 장애\"}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "서버 장애"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 0.819,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 계정 생성 후 첫 로딩 화면에서 앱이 강제 종료\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-001_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-001",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:06.391772",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 스타터 팩 결제 후 구성품 미수령\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.265,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2526,
+        "eval_count": 87,
+        "tokens_per_sec": 67.24,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 스타터 팩 결제 후 구성품 미수령\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.482
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"예\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 0.783,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 스타터 팩 결제 후 구성품 미수령\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-021_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-021",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:08.258868",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 히로인 리아의 클로즈업에서 얼굴 텍스처가 이상하게 늘어나서 녹아내리는 것처럼 보임\n[분류]: 버그 아님\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 1.866,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2470,
+        "eval_count": 115,
+        "tokens_per_sec": 67.25,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 히로인 리아의 클로즈업에서 얼굴 텍스처가 이상하게 늘어나서 녹아내리는 것처럼 보임\n[분류]: 버그 아님\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.866
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 히로인 리아의 클로즈업에서 얼굴 텍스처가 이상하게 늘어나서 녹아내리는 것처럼 보임\n[분류]: 버그 아님\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-041_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-041",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:10.795564",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 마을에서 앱이 자주 꺼집니다.\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 플랫폼, 기기 모델, 빌드 버전",
+        "elapsed_sec": 2.534,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2437,
+        "eval_count": 105,
+        "tokens_per_sec": 67.55,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 마을에서 앱이 자주 꺼집니다.\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 플랫폼, 기기 모델, 빌드 버전",
+            "failed_rules": [],
+            "elapsed_sec": 1.699
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 0.835,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 마을에서 앱이 자주 꺼집니다.\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 플랫폼, 기기 모델, 빌드 버전",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-061_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-061",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:12.337294",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 길드 채팅 메시지가 늦게 표시됨.\n[분류]: 버그 아님\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 1.541,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2410,
+        "eval_count": 95,
+        "tokens_per_sec": 67.49,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 길드 채팅 메시지가 늦게 표시됨.\n[분류]: 버그 아님\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.541
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 길드 채팅 메시지가 늦게 표시됨.\n[분류]: 버그 아님\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-081_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-081",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:14.098448",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 궁수 캐릭터의 딜과 생존 능력이 낮아 파티 초대가 어려움을 호소\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 1.76,
+        "load_duration_sec": 0.004,
+        "prompt_eval_count": 2411,
+        "eval_count": 109,
+        "tokens_per_sec": 67.39,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 궁수 캐릭터의 딜과 생존 능력이 낮아 파티 초대가 어려움을 호소\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.76
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 궁수 캐릭터의 딜과 생존 능력이 낮아 파티 초대가 어려움을 호소\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-101_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-101",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:16.479908",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 웹 상점에서 결제한 다이아가 게임 내에 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.379,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2535,
+        "eval_count": 93,
+        "tokens_per_sec": 67.11,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 웹 상점에서 결제한 다이아가 게임 내에 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.571
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"예\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 0.808,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 웹 상점에서 결제한 다이아가 게임 내에 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_D6-121_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "D6-121",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:18.970887",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 낚시 숙련도 보너스가 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.489,
+        "load_duration_sec": 0.004,
+        "prompt_eval_count": 2577,
+        "eval_count": 97,
+        "tokens_per_sec": 67.13,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 낚시 숙련도 보너스가 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.651
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 0.838,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 낚시 숙련도 보너스가 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-2b",
+              "field": "처리",
+              "from": "등록(재현 대기)",
+              "to": "개발 배정"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "qwen2.5_7b_S04_run1",
+        "model": "qwen2.5:7b",
+        "run_index": 1,
+        "item_id": "S04",
+        "set": "focused",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:52:21.375101",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 랭크전에서 패배 기록이 없는 현상 발생\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 2.402,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2445,
+        "eval_count": 95,
+        "tokens_per_sec": 67.46,
+        "vram_mib": 4763.1,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 랭크전에서 패배 기록이 없는 현상 발생\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 1.565
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 0.837,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 랭크전에서 패배 기록이 없는 현상 발생\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      }
+    ]
+  }
+}

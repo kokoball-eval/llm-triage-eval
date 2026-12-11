@@ -10,7 +10,7 @@
 5. (v1.6 A4) 모델 프로필 — 모델마다 생각을 끄는 방법이 달라 프로필에 적는다. 생성 옵션은 모든 모델에 OPTIONS 를 그대로 쓴다.
    모델 선발(B2)은 "파이프라인 고정, 모델만 비교"라 옵션까지 바꾸면 무엇이 결과를 바꿨는지 알 수 없다(2026-12-10 검토자 결정).
    모델 카드의 권장 옵션은 card_options 에 기록만 한다. 후보는 B1에서 모델 카드를 확인하며 추가한다.
-   think 가 None 이면 think 인자를 보내지 않는다(생각 모드가 없는 모델).
+   think 가 None 이면 think 인자를 보내지 않는다(생각 모드가 없는 모델). commercial 은 상업 이용 가능 여부(B1 점검 항목).
 """
 
 from pathlib import Path
@@ -20,8 +20,54 @@ ROOT = Path(__file__).resolve().parents[2]
 # ── 모델 ──────────────────────────────────────────────
 MODEL = "qwen2.5:7b"        # 채택 구성의 모델 — 서비스와 기본 실행이 쓴다
 MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 있는 이름만 받는다
-    "qwen2.5:7b": {"think": False, "license": "Apache-2.0", "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
+    "qwen2.5:7b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
                    "card_options": "temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.05 (기록만)"},
+    # v1.6 B1 후보 — 라이선스·권장값은 2026-12-10 모델 카드에서 확인
+    "qwen3.5:9b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen3.5-9B",
+                   "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"},
+    "gemma4:12b": {"think": False, "license": "Apache-2.0", "commercial": True,
+                   "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
+    "qwen3.6:35b-a3b": {"think": False, "license": "Apache-2.0", "commercial": True,
+                        "card": "https://huggingface.co/Qwen/Qwen3.6-35B-A3B", "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"},
+    "qwen3.5:35b": {"think": False, "license": "Apache-2.0", "commercial": True,
+                    "card": "https://huggingface.co/Qwen/Qwen3.5-35B-A3B", "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"},
+    # Ollama 공식 4비트(36GB)는 이 PC에 들어가지 않아 unsloth UD-IQ2_XXS(2비트). 두 조각 파일이라 Ollama 가 직접 받지 못해
+    # 받은 뒤 llama.cpp gguf-split 으로 합치고 `ollama create`(FROM 만, 대화 틀은 GGUF 안의 것)로 등록한 로컬 이름
+    "qwen4-35b-a3b:ud-iq2_xxs": {
+        "think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+        "card_options": "temperature 0.7, top_p 0.8, top_k 20, min_p 0, presence_penalty 1.5 (생각 끔 권장값, 기록만)"},
+    # 이미 설치된 소형 모델(내려받기 없음). EXAONE 3.5 는 라이선스가 상업 목적 사용을 금지해 넣지 않는다
+    "qwen3:8b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen3-8B"},
+    "qwen3.5:4b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen3.5-4B"},
+    "qwen3:4b-instruct-2507-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True,
+                                      "card": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507"},
+    "llama3.1:8b": {"think": False, "license": "Llama 3.1 Community License (월 7억 명 이상이면 별도 허가)", "commercial": True,
+                    "card": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct"},
+    "granite4:tiny-h": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/ibm-granite/granite-4.0-h-tiny"},
+    "gemma4:e4b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/google/gemma-4-E4B-it"},
+    "gemma3:4b": {"think": False, "license": "Gemma Terms of Use (금지 용도 정책 준수)", "commercial": True,
+                  "card": "https://huggingface.co/google/gemma-3-4b-it"},
+    # 한국어 모델 — 사내 사용은 허용, 대규모 서비스·외부 제공은 별도 계약(조건은 B1 보고서에 적는다)
+    "hf.co/deul/Kanana-2-30b-a3b-instruct-2601-GGUF:Q4_K_M": {
+        "think": False, "license": "Kanana License (월 1천만 명 이상·제3자 제공 시 별도 계약)", "commercial": True,
+        "card": "https://huggingface.co/kakaocorp/kanana-2-30b-a3b-instruct-2601"},
+    "hf.co/naver-ellm/HyperCLOVAX-SEED-Think-32B-GGUF:Q4_K_M": {
+        "think": False, "license": "HyperCLOVA X SEED License (월 1천만 명 이상 시 별도 계약)", "commercial": True,
+        "card": "https://huggingface.co/naver-hyperclovax/HyperCLOVAX-SEED-Think-32B"},
+    # 추가 탐색 후보(2026-12-10 검토자 승인) — Ollama 공식 목록에 한 파일로 있는 것, 라이선스는 모델 카드에서 확인
+    "qwen3:30b-a3b-instruct-2507-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True,
+                                           "card": "https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507"},
+    "gemma4:26b-a4b-it-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/google/gemma-4-26B-A4B-it"},
+    "glm-4.7-flash:q4_K_M": {"think": False, "license": "MIT", "commercial": True, "card": "https://huggingface.co/zai-org/GLM-4.7-Flash"},
+    "granite4:small-h": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/ibm-granite/granite-4.0-h-small"},
+    "nemotron-3-nano:30b-a3b-q4_K_M": {"think": False, "license": "NVIDIA Nemotron Open Model License (상업 이용 허용)", "commercial": True,
+                                       "card": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16"},
+    "gpt-oss:20b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/openai/gpt-oss-20b"},
+    "mistral-small3.2:24b": {"think": False, "license": "Apache-2.0", "commercial": True,
+                             "card": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506"},
+    "qwen3.6:27b-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen3.6-27B"},
+    "qwen3.5:27b-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen3.5-27B"},
+    "gemma4:31b-it-q4_K_M": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/google/gemma-4-31B-it"},
 }
 THINK = MODEL_PROFILES[MODEL]["think"]
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}
@@ -43,6 +89,7 @@ V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)
+B1_DIR = LOGS / "b1_점검"                        # v1.6 B1 후보 실행 점검 기록 (triage-b1)
 V16_BASELINE_DIR = LOGS / "기준선_v16"          # v1.6 기준선 (A5, 개발용 200건 × seed 1·11·21, Ollama 0.40.21) — B2 비교 기준
 FINAL_RUNS_DIR = LOGS / "최종용"                 # 최종 평가용 세트 실행 360응답
 REFERENCE_DIR = DATA / "기준결과"                # 구조 정리 전 도구가 낸 판정·채점 (재현 시험의 정답)

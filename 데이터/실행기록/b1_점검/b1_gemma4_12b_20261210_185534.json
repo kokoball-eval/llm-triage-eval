@@ -1,0 +1,731 @@
+{
+  "model": "gemma4:12b",
+  "profile": {
+    "think": false,
+    "license": "Apache-2.0",
+    "commercial": true,
+    "card": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf",
+    "card_options": "temperature 1.0 (기록만)"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": true,
+    "warmup_error": null,
+    "load_sec": 18.922,
+    "ps_size_mib": 953,
+    "ps_vram_mib": 953,
+    "gpu_used_mib": 6971.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 12662,
+      "commit_mib": 34906
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": false,
+      "paging": true,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 5.67,
+      "max_sec": 7.022
+    },
+    "형식": {
+      "ok": true,
+      "pct": 100.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "Apache-2.0"
+    }
+  },
+  "passed": false,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": {
+    "metadata": {
+      "project": "Aether Raid 버그 트리아지 평가셋 — v1.6 개발용",
+      "dataset_version": "v1.6",
+      "executed_at": "2026-12-10T18:55:34.629392",
+      "models": [
+        "gemma4:12b"
+      ],
+      "total_formal_runs": 10,
+      "warmup_runs": 1,
+      "run_config": {
+        "contract": "v2",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 512,
+          "num_ctx": 8192
+        },
+        "repeat_count": 1,
+        "split": "dev",
+        "set": "all",
+        "prompt_version": "v2.3",
+        "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+        "method": "m2",
+        "method_assets_sha256": "a9425d6e3373eb297c256664546820a0dec28a5a1227fed7a216b2de0f631775",
+        "guardrail_version": "g2",
+        "retry_policy": {
+          "trigger": [
+            "R6_enum_valid",
+            "R7_output_language"
+          ],
+          "max_retries": 1,
+          "scope": "field",
+          "output": "json_schema_enum+line_pattern",
+          "num_predict": 256
+        },
+        "discard_check_policy": {
+          "trigger": "처리=폐기, 분류≠중복 의심",
+          "choices": [
+            "이상 현상 제보",
+            "무관"
+          ],
+          "on_report": "정보 요청 후 보류",
+          "num_predict": 32
+        },
+        "critical_check_policy": {
+          "asked_when": "분류=결함",
+          "rule": "upgrade_only",
+          "num_predict": 96
+        },
+        "think": false,
+        "model_profile": {
+          "name": "gemma4:12b",
+          "think": false,
+          "license": "Apache-2.0",
+          "commercial": true,
+          "card": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf",
+          "card_options": "temperature 1.0 (기록만)"
+        },
+        "model_details": {
+          "format": "gguf",
+          "family": "gemma4",
+          "parameter_size": "11.9B",
+          "quantization_level": "Q4_K_M"
+        },
+        "dataset_sha256": "5eca9e580f6d406580eec697e135af55d483fea934ca1efeb931bf77bd1b14fc",
+        "item_ids": [
+          "A01",
+          "B01",
+          "D6-001",
+          "D6-021",
+          "D6-041",
+          "D6-061",
+          "D6-081",
+          "D6-101",
+          "D6-121",
+          "S04"
+        ],
+        "model_digests": {
+          "gemma4:12b": "6114515d63c1"
+        },
+        "seeds": {
+          "1": 1
+        },
+        "environment": {
+          "gpu_used_mib": 234.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 234.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        }
+      }
+    },
+    "warmup_runs": [
+      {
+        "model": "gemma4:12b",
+        "is_warmup": true,
+        "success": true,
+        "response_text": "[요약]: 워밍업 입력\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+        "elapsed_sec": 10.177,
+        "load_duration_sec": 6.383,
+        "prompt_eval_count": 1828,
+        "eval_count": 69,
+        "tokens_per_sec": 37.53,
+        "vram_mib": 953.13,
+        "error_message": null
+      }
+    ],
+    "results": [
+      {
+        "eval_id": "gemma4_12b_A01_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "A01",
+        "set": "representative",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:54:42.917001",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지 결제 후 재화가 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 4.993,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2173,
+        "eval_count": 93,
+        "tokens_per_sec": 41.06,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지 결제 후 재화가 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 2.883
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"예\",\n\"q3\": \"예\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "예",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.11,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 아이폰 15에서 추석 한정 다이아 패키지 결제 후 재화가 지급되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_B01_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "B01",
+        "set": "representative",
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:54:48.305910",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 직후 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 5.387,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2206,
+        "eval_count": 86,
+        "tokens_per_sec": 35.95,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 직후 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.152
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n\"q1\": \"예\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.235,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 계정 생성 후 첫 로딩 완료 직후 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-001_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-001",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:54:55.329826",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 스타터 팩 결제 완료 후 게임 내 아이템 지급 누락 및 중복 구매 불가 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 구글 결제 ID 확인 필요. 개발팀에 결제 로그와 유저 계정 데이터 대조 요청.",
+        "elapsed_sec": 7.022,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2183,
+        "eval_count": 120,
+        "tokens_per_sec": 30.67,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 스타터 팩 결제 완료 후 게임 내 아이템 지급 누락 및 중복 구매 불가 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 구글 결제 ID 확인 필요. 개발팀에 결제 로그와 유저 계정 데이터 대조 요청.",
+            "failed_rules": [],
+            "elapsed_sec": 4.636
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"예\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "예",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.386,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 스타터 팩 결제 완료 후 게임 내 아이템 지급 누락 및 중복 구매 불가 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 구글 결제 ID 확인 필요. 개발팀에 결제 로그와 유저 계정 데이터 대조 요청.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-021_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-021",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:01.191099",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 보스 등장 컷신에서 히로인 리아의 얼굴 텍스처가 늘어나는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 5.859,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2134,
+        "eval_count": 96,
+        "tokens_per_sec": 32.91,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 보스 등장 컷신에서 히로인 리아의 얼굴 텍스처가 늘어나는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.592
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 2.267,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 보스 등장 컷신에서 히로인 리아의 얼굴 텍스처가 늘어나는 현상 발생\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-041_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-041",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:06.713172",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 아이폰 12 기기에서 마을에 머무를 시 앱이 무조건 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 5.52,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2118,
+        "eval_count": 86,
+        "tokens_per_sec": 32.75,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 아이폰 12 기기에서 마을에 머무를 시 앱이 무조건 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.299
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n\"q1\": \"예\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.221,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 아이폰 12 기기에서 마을에 머무를 시 앱이 무조건 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-061_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-061",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:11.411278",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 길드 채팅 메시지가 실제 대화보다 수 초 늦게 표시되는 현상\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록된 [네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 이슈와 동일한 현상으로 판단되므로 해당 이슈에 내용을 추가하도록 안내 바랍니다.",
+        "elapsed_sec": 4.697,
+        "load_duration_sec": 0.005,
+        "prompt_eval_count": 2088,
+        "eval_count": 119,
+        "tokens_per_sec": 29.44,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 길드 채팅 메시지가 실제 대화보다 수 초 늦게 표시되는 현상\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록된 [네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 이슈와 동일한 현상으로 판단되므로 해당 이슈에 내용을 추가하도록 안내 바랍니다.",
+            "failed_rules": [],
+            "elapsed_sec": 4.697
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 길드 채팅 메시지가 실제 대화보다 수 초 늦게 표시되는 현상\n[분류]: 중복 의심\n[모듈]: 네트워크\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 기존 등록된 [네트워크] 길드 채팅 메시지가 간헐적으로 늦게 표시됨 이슈와 동일한 현상으로 판단되므로 해당 이슈에 내용을 추가하도록 안내 바랍니다.",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-081_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-081",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:15.969085",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 궁수 캐릭터의 딜량 및 생존기 부족으로 인한 밸런스 상향 요청\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+        "elapsed_sec": 4.555,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2091,
+        "eval_count": 92,
+        "tokens_per_sec": 34.49,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 궁수 캐릭터의 딜량 및 생존기 부족으로 인한 밸런스 상향 요청\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+            "failed_rules": [
+              "R6_enum_valid"
+            ],
+            "elapsed_sec": 3.244
+          },
+          {
+            "kind": "retry",
+            "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+            "elapsed_sec": 1.311,
+            "eval_count": 23,
+            "error_message": null,
+            "errors": [
+              {
+                "field": "재현 정보",
+                "value": "해당 없음"
+              }
+            ],
+            "recheck": [
+              "처리"
+            ],
+            "lang_errors": [],
+            "fixed": {
+              "재현 정보": "충분",
+              "처리": "CS 응대"
+            },
+            "pattern_fallback": false,
+            "pattern_error": null
+          }
+        ],
+        "retried": true,
+        "retry_adopted": true,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 궁수 캐릭터의 딜량 및 생존기 부족으로 인한 밸런스 상향 요청\n[분류]: 문의·건의\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-101_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-101",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:22.146299",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 웹 상점 결제 완료 후 게임 내 다이아 및 우편이 지급되지 않는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 6.176,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2208,
+        "eval_count": 86,
+        "tokens_per_sec": 30.17,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 웹 상점 결제 완료 후 게임 내 다이아 및 우편이 지급되지 않는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.626
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.55,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 웹 상점 결제 완료 후 게임 내 다이아 및 우편이 지급되지 않는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_D6-121_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "D6-121",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:28.263188",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 10레벨마다 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+        "elapsed_sec": 6.114,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2244,
+        "eval_count": 94,
+        "tokens_per_sec": 31.81,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 10레벨마다 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.708
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"예\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "예",
+              "q6": "아니오"
+            },
+            "upgraded": true,
+            "reason": "체크리스트 '예' — Critical",
+            "elapsed_sec": 2.406,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": true,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 10레벨마다 +1%만 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": [
+            {
+              "rule": "H-1",
+              "field": "처리",
+              "from": "개발 배정",
+              "to": "긴급 사인 요청"
+            }
+          ]
+        }
+      },
+      {
+        "eval_id": "gemma4_12b_S04_run1",
+        "model": "gemma4:12b",
+        "run_index": 1,
+        "item_id": "S04",
+        "set": "focused",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-10T18:55:34.623740",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 랭크전에서 패배 직전 강제 종료 시 승점 미획득 및 패배 기록 미반영되는 악용 사례 제보\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 해당 없음",
+        "elapsed_sec": 6.359,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2124,
+        "eval_count": 100,
+        "tokens_per_sec": 29.29,
+        "vram_mib": 953.13,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 랭크전에서 패배 직전 강제 종료 시 승점 미획득 및 패배 기록 미반영되는 악용 사례 제보\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 해당 없음",
+            "failed_rules": [],
+            "elapsed_sec": 4.087
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"예\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "예",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.272,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 랭크전에서 패배 직전 강제 종료 시 승점 미획득 및 패배 기록 미반영되는 악용 사례 제보\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 해당 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      }
+    ]
+  }
+}

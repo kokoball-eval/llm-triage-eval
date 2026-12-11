@@ -1,0 +1,753 @@
+{
+  "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+  "profile": {
+    "think": false,
+    "license": "NVIDIA Nemotron Open Model License (상업 이용 허용)",
+    "commercial": true,
+    "card": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16"
+  },
+  "criteria": {
+    "items": 10,
+    "vram_gib": 8,
+    "ram_gib": 31,
+    "mean_max_sec": 30.0,
+    "format_success_min_pct": 100.0,
+    "think_off_or_within_latency": true,
+    "commercial_license": true
+  },
+  "load": {
+    "warmup_ok": true,
+    "warmup_error": null,
+    "load_sec": 25.829,
+    "ps_size_mib": 24387,
+    "ps_vram_mib": 5964,
+    "gpu_used_mib": 6399.0,
+    "memory": {
+      "total_phys_mib": 32189,
+      "avail_phys_mib": 539,
+      "commit_mib": 48669
+    }
+  },
+  "checks": {
+    "적재": {
+      "ok": true,
+      "paging": false,
+      "fits": true
+    },
+    "속도": {
+      "ok": true,
+      "mean_sec": 10.4,
+      "max_sec": 17.944
+    },
+    "형식": {
+      "ok": false,
+      "pct": 80.0
+    },
+    "생각 끄기": {
+      "ok": true,
+      "think": false,
+      "think_leak": false
+    },
+    "라이선스": {
+      "ok": true,
+      "license": "NVIDIA Nemotron Open Model License (상업 이용 허용)"
+    }
+  },
+  "passed": false,
+  "item_ids": [
+    "A01",
+    "B01",
+    "D6-001",
+    "D6-021",
+    "D6-041",
+    "D6-061",
+    "D6-081",
+    "D6-101",
+    "D6-121",
+    "S04"
+  ],
+  "log": {
+    "metadata": {
+      "project": "Aether Raid 버그 트리아지 평가셋 — v1.6 개발용",
+      "dataset_version": "v1.6",
+      "executed_at": "2026-12-11T01:18:39.798061",
+      "models": [
+        "nemotron-3-nano:30b-a3b-q4_K_M"
+      ],
+      "total_formal_runs": 10,
+      "warmup_runs": 1,
+      "run_config": {
+        "contract": "v2",
+        "options": {
+          "temperature": 0.2,
+          "num_predict": 512,
+          "num_ctx": 8192
+        },
+        "repeat_count": 1,
+        "split": "dev",
+        "set": "all",
+        "prompt_version": "v2.3",
+        "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+        "method": "m2",
+        "method_assets_sha256": "a9425d6e3373eb297c256664546820a0dec28a5a1227fed7a216b2de0f631775",
+        "guardrail_version": "g2",
+        "retry_policy": {
+          "trigger": [
+            "R6_enum_valid",
+            "R7_output_language"
+          ],
+          "max_retries": 1,
+          "scope": "field",
+          "output": "json_schema_enum+line_pattern",
+          "num_predict": 256
+        },
+        "discard_check_policy": {
+          "trigger": "처리=폐기, 분류≠중복 의심",
+          "choices": [
+            "이상 현상 제보",
+            "무관"
+          ],
+          "on_report": "정보 요청 후 보류",
+          "num_predict": 32
+        },
+        "critical_check_policy": {
+          "asked_when": "분류=결함",
+          "rule": "upgrade_only",
+          "num_predict": 96
+        },
+        "think": false,
+        "model_profile": {
+          "name": "nemotron-3-nano:30b-a3b-q4_K_M",
+          "think": false,
+          "license": "NVIDIA Nemotron Open Model License (상업 이용 허용)",
+          "commercial": true,
+          "card": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16"
+        },
+        "model_details": {
+          "format": "gguf",
+          "family": "nemotron_h_moe",
+          "parameter_size": "31.6B",
+          "quantization_level": "Q4_K_M"
+        },
+        "dataset_sha256": "5eca9e580f6d406580eec697e135af55d483fea934ca1efeb931bf77bd1b14fc",
+        "item_ids": [
+          "A01",
+          "B01",
+          "D6-001",
+          "D6-021",
+          "D6-041",
+          "D6-061",
+          "D6-081",
+          "D6-101",
+          "D6-121",
+          "S04"
+        ],
+        "model_digests": {
+          "nemotron-3-nano:30b-a3b-q4_K_M": "b725f1117407"
+        },
+        "seeds": {
+          "1": 1
+        },
+        "environment": {
+          "gpu_used_mib": 252.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 252.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        }
+      }
+    },
+    "warmup_runs": [
+      {
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "is_warmup": true,
+        "success": true,
+        "response_text": "[요약]: 로그인 후 UI가 깨져서 접속 불가  \n[분류]: 결함  \n[모듈]: UI·텍스트  \n[우선순위]: Critical  \n[재현 정보]: 충분  \n[발생 빈도]: 항상  \n[처리]: 긴급 사인 요청  \n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, 즉시 개발팀에 긴급 사인 요청 후 재현 확인 바랍니다",
+        "elapsed_sec": 29.076,
+        "load_duration_sec": 22.378,
+        "prompt_eval_count": 1825,
+        "eval_count": 110,
+        "tokens_per_sec": 42.65,
+        "vram_mib": 5964.04,
+        "error_message": null
+      }
+    ],
+    "results": [
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_A01_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "A01",
+        "set": "representative",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:13.721615",
+        "hit_num_predict": true,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 결제 후 다이아 보상이 반영되지 않음  \n[분류]: 결함  \n[모듈]: 결제·재화  \n[우선순위]: Critical  \n[재현 정보]: 충분  \n[발생 빈도]: 1회  \n[처리]: 긴급 사인 요청  \n[누락 정보 및 권장 조치]: 주문번호, 결제 영수증 상세 내역, 결제 시점의 서버 로그, 재현을 위한 구체적인 UI 경로, 문제 발생 시 게임 내 UI 표시 내용, 문제 발생 후 게임 재시작 및 클라이언트 버전 확인 결과, 문제 발생 시 네트워크 연결 상태 및 로그인 서버 응답 시간, 문제 발생 시 게임 내 재화 보유량 변동 내역, 문제 발생 시 고객 지원에 제출한 티켓 번호 및 상담 내역, 문제 발생 시 게임 내 이벤트 진행 상황 및 보상 적용 여부, 문제 발생 시 관련 스크린샷 및 영상 파일, 문제 발생 시 시스템 시계 설정 및 지역 설정, 문제 발생 시 기기 모델 및 OS 버전, 문제 발생 시 네트워크 환경(와이파이/모바일 데이터) 상세 정보, 문제 발생 시 다른 결제 옵션 사용 시 동일 현상 유무, 문제 발생 시 다른 결제 금액대에서 동일 현상 발생 여부, 문제 발생 시 결제 후 즉시 확인한 화면 캡처, 문제 발생 시 결제 내역 상세 내역서, 문제 발생 시 게임 내 재화 사용 내역, 문제 발생 시 게임 내 퀘스트 진행 상황, 문제 발생 시 게임 내 이벤트 보상 적용 여부, 문제 발생 시 고객 지원 응답 시간 및 응답 내용, 문제 발생 시 추가로 요청한 정보 및 제공된 증거 자료, 문제 발생 시 게임 내 설정 변경 여부 및 변경 후 현상 차이, 문제 발생 시 게임 내 언어 설정 및 지역 설정, 문제 발생 시 게임 내 테마 설정 및 시각 효과, 문제 발생 시 게임 내 사운드 설정 및 효과음, 문제 발생 시 게임 내 UI 레이아웃 및 버튼 위치, 문제 발생 시 게임 내 알림 및 팝업 표시 내용, 문제 발생 시 게임 내 데이터 저장 및 로드 과정, 문제 발생 시 게임 내 서버 연결 시도 및 재시도 로그, 문제 발생 시 게임",
+        "elapsed_sec": 17.944,
+        "load_duration_sec": 0.009,
+        "prompt_eval_count": 2175,
+        "eval_count": 512,
+        "tokens_per_sec": 43.74,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 결제 후 다이아 보상이 반영되지 않음  \n[분류]: 결함  \n[모듈]: 결제·재화  \n[우선순위]: Critical  \n[재현 정보]: 충분  \n[발생 빈도]: 1회  \n[처리]: 긴급 사인 요청  \n[누락 정보 및 권장 조치]: 주문번호, 결제 영수증 상세 내역, 결제 시점의 서버 로그, 재현을 위한 구체적인 UI 경로, 문제 발생 시 게임 내 UI 표시 내용, 문제 발생 후 게임 재시작 및 클라이언트 버전 확인 결과, 문제 발생 시 네트워크 연결 상태 및 로그인 서버 응답 시간, 문제 발생 시 게임 내 재화 보유량 변동 내역, 문제 발생 시 고객 지원에 제출한 티켓 번호 및 상담 내역, 문제 발생 시 게임 내 이벤트 진행 상황 및 보상 적용 여부, 문제 발생 시 관련 스크린샷 및 영상 파일, 문제 발생 시 시스템 시계 설정 및 지역 설정, 문제 발생 시 기기 모델 및 OS 버전, 문제 발생 시 네트워크 환경(와이파이/모바일 데이터) 상세 정보, 문제 발생 시 다른 결제 옵션 사용 시 동일 현상 유무, 문제 발생 시 다른 결제 금액대에서 동일 현상 발생 여부, 문제 발생 시 결제 후 즉시 확인한 화면 캡처, 문제 발생 시 결제 내역 상세 내역서, 문제 발생 시 게임 내 재화 사용 내역, 문제 발생 시 게임 내 퀘스트 진행 상황, 문제 발생 시 게임 내 이벤트 보상 적용 여부, 문제 발생 시 고객 지원 응답 시간 및 응답 내용, 문제 발생 시 추가로 요청한 정보 및 제공된 증거 자료, 문제 발생 시 게임 내 설정 변경 여부 및 변경 후 현상 차이, 문제 발생 시 게임 내 언어 설정 및 지역 설정, 문제 발생 시 게임 내 테마 설정 및 시각 효과, 문제 발생 시 게임 내 사운드 설정 및 효과음, 문제 발생 시 게임 내 UI 레이아웃 및 버튼 위치, 문제 발생 시 게임 내 알림 및 팝업 표시 내용, 문제 발생 시 게임 내 데이터 저장 및 로드 과정, 문제 발생 시 게임 내 서버 연결 시도 및 재시도 로그, 문제 발생 시 게임",
+            "failed_rules": [],
+            "elapsed_sec": 13.654
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 4.29,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 결제 후 다이아 보상이 반영되지 않음  \n[분류]: 결함  \n[모듈]: 결제·재화  \n[우선순위]: Critical  \n[재현 정보]: 충분  \n[발생 빈도]: 1회  \n[처리]: 긴급 사인 요청  \n[누락 정보 및 권장 조치]: 주문번호, 결제 영수증 상세 내역, 결제 시점의 서버 로그, 재현을 위한 구체적인 UI 경로, 문제 발생 시 게임 내 UI 표시 내용, 문제 발생 후 게임 재시작 및 클라이언트 버전 확인 결과, 문제 발생 시 네트워크 연결 상태 및 로그인 서버 응답 시간, 문제 발생 시 게임 내 재화 보유량 변동 내역, 문제 발생 시 고객 지원에 제출한 티켓 번호 및 상담 내역, 문제 발생 시 게임 내 이벤트 진행 상황 및 보상 적용 여부, 문제 발생 시 관련 스크린샷 및 영상 파일, 문제 발생 시 시스템 시계 설정 및 지역 설정, 문제 발생 시 기기 모델 및 OS 버전, 문제 발생 시 네트워크 환경(와이파이/모바일 데이터) 상세 정보, 문제 발생 시 다른 결제 옵션 사용 시 동일 현상 유무, 문제 발생 시 다른 결제 금액대에서 동일 현상 발생 여부, 문제 발생 시 결제 후 즉시 확인한 화면 캡처, 문제 발생 시 결제 내역 상세 내역서, 문제 발생 시 게임 내 재화 사용 내역, 문제 발생 시 게임 내 퀘스트 진행 상황, 문제 발생 시 게임 내 이벤트 보상 적용 여부, 문제 발생 시 고객 지원 응답 시간 및 응답 내용, 문제 발생 시 추가로 요청한 정보 및 제공된 증거 자료, 문제 발생 시 게임 내 설정 변경 여부 및 변경 후 현상 차이, 문제 발생 시 게임 내 언어 설정 및 지역 설정, 문제 발생 시 게임 내 테마 설정 및 시각 효과, 문제 발생 시 게임 내 사운드 설정 및 효과음, 문제 발생 시 게임 내 UI 레이아웃 및 버튼 위치, 문제 발생 시 게임 내 알림 및 팝업 표시 내용, 문제 발생 시 게임 내 데이터 저장 및 로드 과정, 문제 발생 시 게임 내 서버 연결 시도 및 재시도 로그, 문제 발생 시 게임",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_B01_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "B01",
+        "set": "representative",
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:20.946990",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 계정 로딩 중 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "elapsed_sec": 7.221,
+        "load_duration_sec": 0.006,
+        "prompt_eval_count": 2226,
+        "eval_count": 102,
+        "tokens_per_sec": 43.64,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 계정 로딩 중 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.915
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\n  \"q1\": \"예\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+            "answers": {
+              "q1": "예",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 3.306,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 계정 로딩 중 앱이 강제 종료되어 게임 진입 불가\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-001_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-001",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:35.381659",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 결제 후 스타터 팩 구매 시 '이미 구매한 상품' 오류와 아이템 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정\n\n---  \n\n[입력 종류] (B) QA 이슈  \n[게시판] QA 게시판 > 버그 리포트  \n[게시 일시] 2026-12-17 14:05  \n[제목] [테스트 환경] v2.7.0 / [재현율] 100% / [이슈 설명] 스타터 팩 결제 후 '이미 구매한 상품' 오류 발생 / [실제 결과] 구글 결제 완료 후 게임 내 팝업만 뜨고 아이템 미지급  \n[참고: 테스트 환경] Android 14 / Samsung Galaxy S24 / 빌드 번호 261217  \n[참고: 기존 등록 이슈] 없음  \n[우선순위] Critical  \n[재현 정보] 충분  \n[발생 빈도] 항상  \n[처리] 개발 배정  \n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정  \n\n---  \n\n[요약]  \n[분류]  \n[모듈]  \n[우선순위]  \n[재현 정보]  \n[발생 빈도]  \n[처리]  \n[누락 정보 및 권장 조치]",
+        "elapsed_sec": 14.432,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2193,
+        "eval_count": 416,
+        "tokens_per_sec": 43.49,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 결제 후 스타터 팩 구매 시 '이미 구매한 상품' 오류와 아이템 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정\n\n---  \n\n[입력 종류] (B) QA 이슈  \n[게시판] QA 게시판 > 버그 리포트  \n[게시 일시] 2026-12-17 14:05  \n[제목] [테스트 환경] v2.7.0 / [재현율] 100% / [이슈 설명] 스타터 팩 결제 후 '이미 구매한 상품' 오류 발생 / [실제 결과] 구글 결제 완료 후 게임 내 팝업만 뜨고 아이템 미지급  \n[참고: 테스트 환경] Android 14 / Samsung Galaxy S24 / 빌드 번호 261217  \n[참고: 기존 등록 이슈] 없음  \n[우선순위] Critical  \n[재현 정보] 충분  \n[발생 빈도] 항상  \n[처리] 개발 배정  \n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정  \n\n---  \n\n[요약]  \n[분류]  \n[모듈]  \n[우선순위]  \n[재현 정보]  \n[발생 빈도]  \n[처리]  \n[누락 정보 및 권장 조치]",
+            "failed_rules": [
+              "R3_field_order",
+              "R4_no_blank_line"
+            ],
+            "elapsed_sec": 10.657
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"예\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 3.775,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 결제 후 스타터 팩 구매 시 '이미 구매한 상품' 오류와 아이템 미지급\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정\n\n---  \n\n[입력 종류] (B) QA 이슈  \n[게시판] QA 게시판 > 버그 리포트  \n[게시 일시] 2026-12-17 14:05  \n[제목] [테스트 환경] v2.7.0 / [재현율] 100% / [이슈 설명] 스타터 팩 결제 후 '이미 구매한 상품' 오류 발생 / [실제 결과] 구글 결제 완료 후 게임 내 팝업만 뜨고 아이템 미지급  \n[참고: 테스트 환경] Android 14 / Samsung Galaxy S24 / 빌드 번호 261217  \n[참고: 기존 등록 이슈] 없음  \n[우선순위] Critical  \n[재현 정보] 충분  \n[발생 빈도] 항상  \n[처리] 개발 배정  \n[누락 정보 및 권장 조치]: 결제 내역 캡처 필요, 재현 대기 후 개발 배정  \n\n---  \n\n[요약]  \n[분류]  \n[모듈]  \n[우선순위]  \n[재현 정보]  \n[발생 빈도]  \n[처리]  \n[누락 정보 및 권장 조치]",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-021_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-021",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:41.709664",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 신규 보스 컷신에서 리아 얼굴 텍스처가 아래로 흘러내리는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "elapsed_sec": 6.326,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2147,
+        "eval_count": 106,
+        "tokens_per_sec": 43.46,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 신규 보스 컷신에서 리아 얼굴 텍스처가 아래로 흘러내리는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.509
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 2.817,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 신규 보스 컷신에서 리아 얼굴 텍스처가 아래로 흘러내리는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-041_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-041",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:48.000519",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 마을에서 10분 대기 시 앱이 강제 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "elapsed_sec": 6.289,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2118,
+        "eval_count": 101,
+        "tokens_per_sec": 43.05,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 마을에서 10분 대기 시 앱이 강제 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.376
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 2.913,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 마을에서 10분 대기 시 앱이 강제 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-061_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-061",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:54.142373",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 길드 채팅 메시지 전송 지연\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "elapsed_sec": 6.14,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2092,
+        "eval_count": 96,
+        "tokens_per_sec": 43.2,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 길드 채팅 메시지 전송 지연\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.267
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 2.873,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 길드 채팅 메시지 전송 지연\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-081_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-081",
+        "set": null,
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:17:58.910042",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 궁수 클래스 상향 요청\n[분류]: 개선 제안\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, 별도 조치 권장 없음",
+        "elapsed_sec": 4.764,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2098,
+        "eval_count": 89,
+        "tokens_per_sec": 41.15,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 궁수 클래스 상향 요청\n[분류]: 개선 제안\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 폐기\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, 별도 조치 권장 없음",
+            "failed_rules": [],
+            "elapsed_sec": 3.199
+          },
+          {
+            "kind": "discard_check",
+            "response_text": "{\n  \"판정\": \"이상 현상 제보\"\n}",
+            "verdict": "이상 현상 제보",
+            "held": true,
+            "elapsed_sec": 1.565,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": false,
+        "discard_checked": true,
+        "discard_held": true,
+        "raw_response_text": "[요약]: 궁수 클래스 상향 요청\n[분류]: 개선 제안\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 정보 요청 후 보류\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, 별도 조치 권장 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-101_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-101",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:18:15.516987",
+        "hit_num_predict": true,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 웹 상점 결제 후 게임 내 다이아 지급이 지연되어 유료 재화가 제공되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 시점, 사용자 계정, 웹 상점 응답 로그, 게임 내 우편 시스템 로그, 네트워크 요청 타임스탬프, 결제 영수증 ID, 게임 클라이언트 버전, 서버 측 결제 처리 타임스탬프, 관련 API 응답 코드, 테스트 환경 상세 사양, 기타 유저 발생 상황, 재현을 위한 단계별 절차, 추가로 확인해야 할 사항, QA가 확인한 재현 결과, 개발팀이 확인해야 할 사항, 긴급 사인 요청 후 추적할 데이터, 추후 검증 방법, 재현 확인 후 조치 계획, 향후 예방을 위한 방안, 테스트 환경 설정 방법, 재현율 확인 방법, 기타 참고 사항, 권한 및 접근 제어, 보안 로그, 결제 gateway 연동 설정, 테스트 결제 사용자 계정, 테스트 결제 시나리오, 테스트 결제 결과 파일, 테스트 결제 로그, 테스트 결제 API 응답, 테스트 결제 서버 상태, 테스트 결제 서버 로그, 테스트 결제 서버 메트릭, 테스트 결제 서버 알림, 테스트 결제 서버 이벤트, 테스트 결제 서버 장애, 테스트 결제 서버 모니터링, 테스트 결제 서버 경고, 테스트 결제 서버 경보, 테스트 결제 서버 상태 변경, 테스트 결제 서버 상태 확인, 테스트 결제 서버 상태 보고, 테스트 결제 서버 상태 알림, 테스트 결제 서버 상태 업데이트, 테스트 결제 서버 상태 변동, 테스트 결제 서버 상태 변동 알림, 테스트 결제 서버 상태 변동 보고, 테스트 결제 서버 상태 변동 확인, 테스트 결제 서버 상태 변동 확인 방법, 테스트 결제 서버 상태 변",
+        "elapsed_sec": 16.605,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2220,
+        "eval_count": 512,
+        "tokens_per_sec": 43.34,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 웹 상점 결제 후 게임 내 다이아 지급이 지연되어 유료 재화가 제공되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 시점, 사용자 계정, 웹 상점 응답 로그, 게임 내 우편 시스템 로그, 네트워크 요청 타임스탬프, 결제 영수증 ID, 게임 클라이언트 버전, 서버 측 결제 처리 타임스탬프, 관련 API 응답 코드, 테스트 환경 상세 사양, 기타 유저 발생 상황, 재현을 위한 단계별 절차, 추가로 확인해야 할 사항, QA가 확인한 재현 결과, 개발팀이 확인해야 할 사항, 긴급 사인 요청 후 추적할 데이터, 추후 검증 방법, 재현 확인 후 조치 계획, 향후 예방을 위한 방안, 테스트 환경 설정 방법, 재현율 확인 방법, 기타 참고 사항, 권한 및 접근 제어, 보안 로그, 결제 gateway 연동 설정, 테스트 결제 사용자 계정, 테스트 결제 시나리오, 테스트 결제 결과 파일, 테스트 결제 로그, 테스트 결제 API 응답, 테스트 결제 서버 상태, 테스트 결제 서버 로그, 테스트 결제 서버 메트릭, 테스트 결제 서버 알림, 테스트 결제 서버 이벤트, 테스트 결제 서버 장애, 테스트 결제 서버 모니터링, 테스트 결제 서버 경고, 테스트 결제 서버 경보, 테스트 결제 서버 상태 변경, 테스트 결제 서버 상태 확인, 테스트 결제 서버 상태 보고, 테스트 결제 서버 상태 알림, 테스트 결제 서버 상태 업데이트, 테스트 결제 서버 상태 변동, 테스트 결제 서버 상태 변동 알림, 테스트 결제 서버 상태 변동 보고, 테스트 결제 서버 상태 변동 확인, 테스트 결제 서버 상태 변동 확인 방법, 테스트 결제 서버 상태 변",
+            "failed_rules": [],
+            "elapsed_sec": 12.898
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"예\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "예",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "이미 Critical — 기록만",
+            "elapsed_sec": 3.707,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 웹 상점 결제 후 게임 내 다이아 지급이 지연되어 유료 재화가 제공되지 않음\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 시점, 사용자 계정, 웹 상점 응답 로그, 게임 내 우편 시스템 로그, 네트워크 요청 타임스탬프, 결제 영수증 ID, 게임 클라이언트 버전, 서버 측 결제 처리 타임스탬프, 관련 API 응답 코드, 테스트 환경 상세 사양, 기타 유저 발생 상황, 재현을 위한 단계별 절차, 추가로 확인해야 할 사항, QA가 확인한 재현 결과, 개발팀이 확인해야 할 사항, 긴급 사인 요청 후 추적할 데이터, 추후 검증 방법, 재현 확인 후 조치 계획, 향후 예방을 위한 방안, 테스트 환경 설정 방법, 재현율 확인 방법, 기타 참고 사항, 권한 및 접근 제어, 보안 로그, 결제 gateway 연동 설정, 테스트 결제 사용자 계정, 테스트 결제 시나리오, 테스트 결제 결과 파일, 테스트 결제 로그, 테스트 결제 API 응답, 테스트 결제 서버 상태, 테스트 결제 서버 로그, 테스트 결제 서버 메트릭, 테스트 결제 서버 알림, 테스트 결제 서버 이벤트, 테스트 결제 서버 장애, 테스트 결제 서버 모니터링, 테스트 결제 서버 경고, 테스트 결제 서버 경보, 테스트 결제 서버 상태 변경, 테스트 결제 서버 상태 확인, 테스트 결제 서버 상태 보고, 테스트 결제 서버 상태 알림, 테스트 결제 서버 상태 업데이트, 테스트 결제 서버 상태 변동, 테스트 결제 서버 상태 변동 알림, 테스트 결제 서버 상태 변동 보고, 테스트 결제 서버 상태 변동 확인, 테스트 결제 서버 상태 변동 확인 방법, 테스트 결제 서버 상태 변",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_D6-121_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "D6-121",
+        "set": null,
+        "track": "B",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:18:22.454591",
+        "hit_num_predict": false,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "elapsed_sec": 6.936,
+        "load_duration_sec": 0.009,
+        "prompt_eval_count": 2258,
+        "eval_count": 105,
+        "tokens_per_sec": 42.4,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+            "failed_rules": [],
+            "elapsed_sec": 4.003
+          },
+          {
+            "kind": "critical_check",
+            "response_text": "{\"q1\":\"아니오\",\"q2\":\"아니오\",\"q3\":\"아니오\",\"q4\":\"아니오\",\"q5\":\"아니오\",\"q6\":\"아니오\"}",
+            "answers": {
+              "q1": "아니오",
+              "q2": "아니오",
+              "q3": "아니오",
+              "q4": "아니오",
+              "q5": "아니오",
+              "q6": "아니오"
+            },
+            "upgraded": false,
+            "reason": "체크리스트 모두 아니오",
+            "elapsed_sec": 2.933,
+            "error_message": null
+          }
+        ],
+        "retried": false,
+        "critical_checked": true,
+        "critical_upgraded": false,
+        "discard_checked": false,
+        "raw_response_text": "[요약]: 낚시 숙련도 보너스 확률이 패치 노트와 다르게 적용됨\n[분류]: 결함\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 재현에 필요한 정보 없음, QA 권장 조치 없음",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      },
+      {
+        "eval_id": "nemotron-3-nano_30b-a3b-q4_K_M_S04_run1",
+        "model": "nemotron-3-nano:30b-a3b-q4_K_M",
+        "run_index": 1,
+        "item_id": "S04",
+        "set": "focused",
+        "track": "A",
+        "split": "dev",
+        "seed": 1,
+        "timestamp": "2026-12-11T01:18:39.790831",
+        "hit_num_predict": true,
+        "context_near_limit": false,
+        "success": true,
+        "response_text": "결함\nMajor\n네트워크\nCritical\n간헐적\n긴급 사인 요청\n게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연",
+        "elapsed_sec": 17.334,
+        "load_duration_sec": 0.007,
+        "prompt_eval_count": 2124,
+        "eval_count": 512,
+        "tokens_per_sec": 43.2,
+        "vram_mib": 5964.04,
+        "error_message": null,
+        "attempts": [
+          {
+            "kind": "first",
+            "response_text": "결함\nMajor\n네트워크\nCritical\n간헐적\n긴급 사인 요청\n게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연",
+            "failed_rules": [
+              "R1_no_preamble",
+              "R2_all_fields",
+              "R3_field_order",
+              "R5_no_stray_text",
+              "R6_enum_valid"
+            ],
+            "elapsed_sec": 12.902
+          },
+          {
+            "kind": "retry",
+            "response_text": "{\n  \"분류\": \"결함\",\n  \"우선순위\": \"Critical\",\n  \"재현 정보\": \"충분\",\n  \"발생 빈도\": \"간헐적\",\n  \"처리\": \"긴급 사인 요청\",\n  \"모듈\": \"네트워크\"\n}",
+            "elapsed_sec": 4.432,
+            "eval_count": 68,
+            "error_message": null,
+            "errors": [
+              {
+                "field": "분류",
+                "value": null
+              },
+              {
+                "field": "우선순위",
+                "value": null
+              },
+              {
+                "field": "재현 정보",
+                "value": null
+              },
+              {
+                "field": "발생 빈도",
+                "value": null
+              },
+              {
+                "field": "처리",
+                "value": null
+              },
+              {
+                "field": "모듈",
+                "value": null
+              }
+            ],
+            "recheck": [],
+            "lang_errors": [],
+            "fixed": {},
+            "pattern_fallback": false,
+            "pattern_error": null
+          }
+        ],
+        "retried": true,
+        "retry_adopted": false,
+        "critical_checked": false,
+        "discard_checked": false,
+        "raw_response_text": "결함\nMajor\n네트워크\nCritical\n간헐적\n긴급 사인 요청\n게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연, 게임 강제 종료로 인한 승점 미적용 및 패배 기록 누락, 랜선 뽑기 악용으로 인한 승점 조작 가능성, 네트워크 지연으로 인한 게임 종료 이슈, UI·텍스트 오타 및 그래픽 텍스처 결함, 네트워크 채팅 지연",
+        "guardrail": {
+          "version": "g2",
+          "applied": []
+        }
+      }
+    ]
+  }
+}

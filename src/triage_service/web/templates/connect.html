@@ -6,8 +6,8 @@
 <div class="grid">
 {% for url, qr, kind in urls %}
   <div class="card">
-    <span class="badge" style="{{ 'background:var(--accent);color:#fff' if kind == 'phone' else '' }}">{{ kinds[kind].split(' — ')[0] }}</span>
-    <div style="max-width:220px;margin-top:8px">{{ qr }}</div>
+    <span class="badge" style="{{ 'background:var(--accent);color:var(--on-accent)' if kind == 'phone' else '' }}">{{ kinds[kind].split(' — ')[0] }}</span>
+    <div class="qr" style="max-width:220px;margin-top:8px">{{ qr }}</div>
     <p class="big" style="word-break:break-all;font-size:18px;margin:8px 0 4px">{{ url }}</p>
     <p class="muted" style="margin:0">{{ kinds[kind].split(' — ')[1] }}</p>
   </div>

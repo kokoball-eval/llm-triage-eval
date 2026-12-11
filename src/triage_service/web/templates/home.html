@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_charts.html" as chart %}
 {% block body %}
 <h1>홈 <span class="muted" style="font-size:15px;font-weight:400">QA 업무 현황</span></h1>
 <form method="post" action="/qa/sync" class="row" style="margin-top:0;align-items:center">
@@ -16,44 +17,45 @@
 
 {% if summary %}
 {% set s = summary %}
-<div class="grid" style="margin-top:16px">
-  <section class="card">
+{# 이번 스프린트를 먼저 크게(매주 챙기는 단위), 마일스톤은 그 아래 한 줄 — 2026-12-11 경민 요청 (문서/서비스_설계.md §11.4) #}
+<section class="card sprint-card" style="margin-top:16px">
+  <h2>이번 스프린트 <span class="muted">{{ sprint_label(sp.name) }}</span></h2>
+  {% if sp.total %}
+  {% set sp_rows = [] %}{% for st, n in sp.left %}{% set _ = sp_rows.append((st, n, STATUS_TONES.get(st, "line-strong"))) %}{% endfor %}{% set _ = sp_rows.append(("Closed", sp.closed, "ok")) %}
+  <div class="split-num">
+    {{ chart.donut({"pct": sp.rate, "n": sp.closed, "d": sp.total}, "완료", "ok") }}
+    <div>{{ chart.stack(sp_rows) }}{% if sp.carried_in %}<p class="muted" style="margin:8px 0 0">지난 업데이트에서 넘어온 이슈 {{ sp.carried_in }}건</p>{% endif %}</div>
+  </div>
+  {% else %}<p class="muted">이번 업데이트를 목표로 단 이슈가 없습니다.</p>{% endif %}
+</section>
+{# 마일스톤 줄 — 고르는 단추는 늘 같은 순서로 모두 보이고(지금 것만 채움), 상태 범례도 다섯 개를 늘 같은 자리에 둬서 마일스톤을 바꿔도 줄이 움직이지 않는다 (2026-12-11 경민 요청) #}
+<section class="card milestone-row">
+  <div class="ms-head">
     <h2>마일스톤 {{ s.name }} <span class="muted">{% if s.released %}출시함{% elif s.d_day is not none %}{% if s.d_day >= 0 %}D-{{ s.d_day }}{% else %}출시일 {{ -s.d_day }}일 지남{% endif %}{% endif %}</span></h2>
-    {% if s.total %}
-    <p><span class="big">{{ s.rate }}%</span> <span class="muted">완료 ({{ s.closed }} / {{ s.total }}건 Closed)</span></p>
-    <table class="bars">{% for st, n in s.left.items() %}
-      <tr><th>{{ st }}</th><td><span class="bar" style="width: {{ (n / s.total * 100) | round(1) }}%"></span></td><td class="num">{{ n }}</td></tr>
-    {% endfor %}</table>
-    {% if s.other %}<p class="muted" style="color:var(--warn)">다섯 상태 밖: {% for st, n in s.other.items() %}{{ st }} {{ n }}건{% if not loop.last %}, {% endif %}{% endfor %} — BTS 워크플로를 확인하세요</p>{% endif %}
-    {% else %}<p class="muted">이 마일스톤에 티켓이 없습니다.</p>{% endif %}
-    {% if milestones | length > 1 %}<p class="muted">다른 마일스톤: {% for m in milestones if m.name != s.name %}<a href="/?milestone={{ m.name | urlencode }}">{{ m.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-  </section>
-  <section class="card">
-    <h2>스프린트 <span class="muted">{{ sprint_label(sp.name) }}</span></h2>
-    {% if sp.total %}
-    <p><span class="big">{{ sp.rate }}%</span> <span class="muted">완료 ({{ sp.closed }} / {{ sp.total }}건)</span></p>
-    <table class="bars">{% for st, n in sp.left %}
-      <tr><th>{{ st }}</th><td><span class="bar" style="width: {{ (n / sp.total * 100) | round(1) }}%"></span></td><td class="num">{{ n }}</td></tr>
-    {% endfor %}</table>
-    {% if sp.carried_in %}<p class="muted">지난 업데이트에서 넘어온 이슈 {{ sp.carried_in }}건</p>{% endif %}
-    {% else %}<p class="muted">이번 업데이트를 목표로 단 이슈가 없습니다.</p>{% endif %}
-  </section>
-</div>
+    {% if milestones | length > 1 %}<nav class="seg" aria-label="마일스톤 고르기">{% for m in milestones %}<a href="/?milestone={{ m.name | urlencode }}" class="{{ 'on' if m.name == s.name else 'off' }}"{% if m.name == s.name %} aria-current="true"{% endif %}>{{ m.name }}</a>{% endfor %}</nav>{% endif %}
+  </div>
+  {% if s.total %}
+  {% set ms_rows = [] %}{% for st in ["QA Review", "In Dev", "Resolve", "Check"] %}{% set _ = ms_rows.append((st, s.left.get(st, 0), STATUS_TONES[st])) %}{% endfor %}{% set _ = ms_rows.append(("Closed", s.closed, "ok")) %}
+  <div class="ms-body"><span class="ms-rate"><strong>{{ s.rate }}%</strong> <span class="muted">({{ s.closed }} / {{ s.total }}건 Closed)</span></span><div>{{ chart.stack(ms_rows) }}</div></div>
+  {% else %}<p class="muted">이 마일스톤에 티켓이 없습니다.</p>{% endif %}
+  {% if s.other %}<p class="muted" style="color:var(--warn);margin:4px 0 0">다섯 상태 밖: {% for st, n in s.other.items() %}{{ st }} {{ n }}건{% if not loop.last %}, {% endif %}{% endfor %} — BTS 워크플로를 확인하세요</p>{% endif %}
+</section>
 
-<h2>QA Review <span class="muted" style="font-weight:400">— QA가 재현을 확인하는 중인 이슈</span> <span class="badge">{{ review | length }}</span></h2>
+<h2>QA Review <span class="muted" style="font-weight:400">— QA가 재현을 확인하는 중인 이슈(모든 마일스톤)</span> <span class="badge">{{ review | length }}</span></h2>
 {% if review %}
 <table>
-  <tr><th>이슈</th><th>담당자</th><th>머문 기간</th><th>할 일</th></tr>
+  <tr><th>이슈</th><th>마일스톤</th><th>담당자</th><th>머문 기간</th><th>할 일</th></tr>
   {% for r in review %}
   <tr>
-    <td>{% if r.rid %}<a href="/reports/{{ r.rid }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %} <span class="muted">{{ r.key }}</span></td>
+    <td>{% if r.in_sprint %}<span class="tag">이번 스프린트</span> {% endif %}{% if r.rid %}<a href="/reports/{{ r.rid }}">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %} <span class="muted">{{ r.key }}</span></td>
+    <td>{{ r.milestone }}</td>
     <td>{{ r.assignee or "없음" }}</td>
     <td style="white-space:nowrap">{{ r.days }}일{% if r.late %} <span class="late">기준 {{ r.limit }}일 초과</span>{% endif %}</td>
     <td>{{ "긴급 사인 대기 (QA팀장)" if r.urgent else "재현 확인" }}</td>
   </tr>
   {% endfor %}
 </table>
-<p class="muted">오래 머문 순서입니다. 내 이슈를 처리하려면 <a href="/mine">내 업무</a>로 가세요.</p>
+<p class="muted">이번 스프린트가 목표인 이슈가 먼저, 그 안에서 오래 머문 순서입니다. 내 이슈를 처리하려면 <a href="/mine" data-go>내 업무</a>로 가세요.</p>
 {% else %}<p class="muted">재현을 기다리는 이슈가 없습니다.</p>{% endif %}
 {% elif not milestones %}
 <div class="box">마일스톤(BTS 버전)을 아직 읽지 않았습니다. [지금 동기화]를 누르면 QA 업무 현황이 보입니다.</div>

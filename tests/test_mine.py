@@ -94,7 +94,7 @@ def test_web_mine(store):
     key = register(store, tracker)["ticket_key"]                     # 재현 대기 → QA팀 구성원(미해결이 같으면 첫 사람 = 팀장)
     client.post("/qa/sync")
     page = client.get("/mine").text
-    assert "내 업무" in page and key in page and "재현 확인하기" in page and "#qa" in page   # 처리 칸으로 데려가는 버튼
+    assert "내 업무" in page and key in page and "재현 확인하기" in page and "open=" in page and "#drawer" in page   # 처리 패널(푸시 드로어)을 여는 버튼
     tracker.set_status(key, IN_DEV)
     client.post("/qa/sync")
     page = client.get("/mine").text
@@ -110,10 +110,32 @@ def test_web_mine_lists_review_and_failed_reports_and_new_button(store):
     failed = triaged(store, DEV_ITEMS[1])
     store.move(failed, flow.FAILED, error="모델 응답 없음", failed_step="트리아지")
     page = client.get("/mine").text
-    assert f'href="/reports/{rid}#review"' in page and "8칸 확인하고 등록" in page
+    assert f"&amp;open={rid}#drawer" in page and "8칸 확인하고 등록" in page
     assert f'href="/reports/{failed}"' in page and "모델 응답 없음" in page
     assert '<a class="button primary" href="/new">+ 새 리포트</a>' in page   # 접수는 새 리포트 한 곳, 내 업무에는 버튼만
     assert 'action="/fetch"' not in page and 'action="/reports"' not in page
+
+
+
+def test_web_mine_tabs_and_expandable_rows(store):
+    """할 일 종류별 탭(첫 탭 전체)과 줄 펼치기, 접힌 넘긴 이슈 (app 설계 의도 23)."""
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import flow
+    tracker = fake(store)
+    client = web(store, tracker)
+    key = register(store, tracker)["ticket_key"]                      # 재현 확인 차례
+    rid = triaged(store, DEV_ITEMS[2])                                # 검토 대기
+    failed = triaged(store, DEV_ITEMS[3])
+    store.move(failed, flow.FAILED, error="모델 응답 없음", failed_step="트리아지")
+    client.post("/qa/sync")
+    page = client.get("/mine").text
+    assert '<a href="/mine?tab=" class="on" aria-current="true">전체 <span class="count">3</span></a>' in page
+    assert '<details class="item">' in page and '<dl class="kv">' in page and key in page and f"#{rid}" in page
+    review = client.get("/mine?tab=review").text
+    assert f"open={rid}#drawer" in review and key not in review.split("</nav>", 1)[1].split('<details class="more section">')[0]
+    assert "재현 확인하기" in client.get("/mine?tab=repro").text and "이 종류의 처리할 일이 없습니다" in client.get("/mine?tab=retest").text
+    assert client.get("/mine?tab=엉뚱").text.count('class="on" aria-current="true"') == 1   # 모르는 값은 전체
+    assert '<details class="more section">' in page and "내가 넘긴 이슈" in page
 
 
 def test_web_mine_without_rules(store):
@@ -124,3 +146,27 @@ def test_web_mine_without_rules(store):
     app = create_app(store, Worker(store, client_factory=FakeClient), fake(store), start_worker=False,
                      allowed_hosts=("testserver",), sources=[], assign_rules=None)
     assert "자동 배정 설정" in TestClient(app).get("/mine").text
+
+
+def test_web_mine_drawer_processes_in_place_and_opens_next(store):
+    """내 업무 처리 패널(푸시 드로어): 같은 폼·같은 서버 검사, 오류는 패널에 다시, 끝나면 그 탭의 다음 건 (app 설계 의도 26)."""
+    from test_service import DEV_ITEMS, triaged
+    tracker = fake(store)
+    client = web(store, tracker)
+    rid = register(store, tracker)["id"]                              # 재현 확인 차례
+    a, b = triaged(store, DEV_ITEMS[2]), triaged(store, DEV_ITEMS[3])   # 검토 대기 두 건
+    client.post("/qa/sync")
+    page = client.get(f"/mine?tab=review&open={a}").text
+    assert '<aside class="drawer" id="drawer"' in page and f'action="/reports/{a}/register"' in page
+    assert '<input type="hidden" name="back" value="/mine?tab=review">' in page and '<main class="wide">' in page
+    assert 'http-equiv="refresh"' not in page                          # 패널을 연 동안은 자동 새로 고침 없음(쓰던 값 보호)
+    bad = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "", "back": "/mine?tab=repro"})
+    assert bad.status_code == 422 and '<aside class="drawer"' in bad.text and "처리할 수 없습니다" in bad.text   # 코멘트 빠짐 → 패널에 다시
+    done = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "재현 3/3", "back": "/mine?tab=repro"}, follow_redirects=False)
+    assert done.headers["location"] == "/mine?tab=repro&next=1#drawer"
+    form = {k: v for k, v in store.get(a)["model_fields"].items() if k != "모듈"} | {"back": "/mine?tab=review"}
+    gone = client.post(f"/reports/{a}/discard", data=form, follow_redirects=False)
+    assert gone.headers["location"] == "/mine?tab=review&next=1#drawer"
+    assert f'action="/reports/{b}/register"' in client.get(gone.headers["location"]).text   # 다음 검토 대기 건이 열린다
+    evil = client.post(f"/reports/{b}/discard", data={"back": "https://evil.example/mine"}, follow_redirects=False)
+    assert evil.headers["location"] == f"/reports/{b}"                 # 내 업무 밖 주소는 받지 않는다

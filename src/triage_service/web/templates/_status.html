@@ -1,0 +1,2 @@
+{# BTS 상태 이름에 마우스를 올리면 뜻이 뜬다(app.py 설계 의도 28). 점선 밑줄이 "설명이 있다"는 표시 #}
+{% macro st(name) %}{% if name in STATUS_HELP %}<abbr class="st" title="{{ STATUS_HELP[name] }}">{{ name }}</abbr>{% else %}{{ name }}{% endif %}{% endmacro %}

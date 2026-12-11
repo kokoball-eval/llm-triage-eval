@@ -1,0 +1,82 @@
+{# 8칸 검토·등록 폼 — 상세 화면과 내 업무 처리 패널이 함께 쓴다. 칸 이름과 서버 검사는 하나다 (app.py 설계 의도 26) #}
+<h2 id="review">검토 — 확인하고 고친 뒤 등록</h2>
+{% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% endif %}
+{% if rec.result and rec.result.format and not rec.result.format.strict_pass %}
+<div class="box error">모델 응답이 형식 규칙을 지키지 못했습니다({{ rec.result.format.failed_rules | join(", ") }}). 빈 칸이나 허용 값 밖의 값을 고쳐야 등록할 수 있습니다.</div>
+{% endif %}
+<form method="post" action="/reports/{{ rec.id }}/register">
+  {% include "_back.html" %}
+  <div class="fields">
+  {% for f in FIELDS %}
+    {% set changed = rec.model_fields and rec.model_fields.get(f) != values.get(f) %}
+    <div class="{{ 'wide' if f == '모듈' or f not in ENUMS else '' }} {{ 'changed' if changed else '' }}">
+    <label for="f{{ loop.index }}">{{ f }}
+      {% if changed %}<span class="muted">(모델: {{ rec.model_fields.get(f) or "없음" }})</span>{% endif %}</label>
+    {% if f in ENUMS %}
+      <select id="f{{ loop.index }}" name="{{ f }}">
+        {% if values.get(f) not in ENUMS[f] %}<option value="{{ values.get(f) or '' }}" selected>{{ values.get(f) or "(선택)" }} — 허용 값 아님</option>{% endif %}
+        {% for v in ENUMS[f] %}<option {% if values.get(f) == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    {% elif f == "모듈" %}
+      {% set chosen = split_modules(values.get(f) or "") %}
+      <div class="checks">
+        {% for m in MODULES + [NO_MODULE] %}<label><input type="checkbox" name="모듈" value="{{ m }}" {% if m in chosen %}checked{% endif %}> {{ m }}</label>{% endfor %}
+      </div>
+    {% else %}
+      <input type="text" id="f{{ loop.index }}" name="{{ f }}" value="{{ values.get(f) or '' }}">
+    {% endif %}
+    </div>
+  {% endfor %}
+  {% if teams %}
+    <div class="wide">
+    <label for="team">배정 팀 <span class="muted">(규칙: [처리]가 재현·정보 보완·긴급 사인 요청이면 QA, 개발 배정이면 첫 모듈의 팀)</span></label>
+    <select id="team" name="team">
+      <option value="{{ AUTO }}" {% if team == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ suggested or "배정 안 함" }}</option>
+      {% for t in teams %}<option value="{{ t }}" {% if team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      <option value="" {% if team == "" %}selected{% endif %}>배정 안 함</option>
+    </select>
+    </div>
+    <div class="wide">
+    <label for="member">담당자 <span class="muted">(팀 그룹 구성원 중 미해결이 가장 적은 사람)</span></label>
+    {% if values.get("처리") == URGENT %}<p class="muted">{{ suggested }}팀장 — 긴급 사인 요청은 위에서 고른 팀과 관계없이 리드 QA 가 받아 사인한 뒤 개발팀에 넘깁니다(판정 기준서 §0).</p>
+    {% elif cands %}
+    <select id="member" name="member">
+      <option value="{{ AUTO }}" {% if member == AUTO %}selected{% endif %}>{{ AUTO }} — {{ rule_member.name }}</option>
+      {% for m, n in cands %}<option value="{{ m.id }}" {% if member == m.id %}selected{% endif %}>{{ m.name }} (미해결 {{ n }}건)</option>{% endfor %}
+    </select>
+    <p class="muted">{{ suggested }}팀 구성원입니다. 배정 팀을 바꾸면 그 팀에서 규칙대로 정합니다.</p>
+    {% elif cands_error %}<p class="muted">구성원을 읽지 못했습니다. 등록할 때 다시 읽습니다 — {{ cands_error }}</p>
+    {% endif %}
+    </div>
+  {% endif %}
+    <div class="wide">
+    <label for="repro">QA 재현 필요 <span class="muted">([처리]가 CS 응대일 때만 씀 — 필요하면 QA Review·QA팀, 아니면 Check·CS팀. 규칙: [분류]가 결함이면 필요)</span></label>
+    <select id="repro" name="repro">
+      <option value="{{ AUTO }}" {% if repro == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ "필요" if repro_default else "필요 없음" }}</option>
+      {% for k in REPRO_CHOICES %}<option value="{{ k }}" {% if repro == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+    </select>
+    </div>
+  {% if open_milestones %}
+    <div class="wide">
+    <label for="milestone">마일스톤 <span class="muted">(BTS 버전 · 마지막 동기화로 읽은 출시 전 버전)</span></label>
+    <select id="milestone" name="milestone">
+      {% if milestone and milestone not in open_milestones | map(attribute="name") | list %}<option value="{{ milestone }}" selected>{{ milestone }} — 출시 전 마일스톤 아님, 다시 고르세요</option>{% endif %}
+      {% for m in open_milestones %}<option value="{{ m.name }}" {% if milestone == m.name %}selected{% endif %}>{{ m.name }}{% if m.release %} — 출시 {{ m.release }}{% endif %}</option>{% endfor %}
+      <option value="" {% if milestone == "" %}selected{% endif %}>없음</option>
+    </select>
+    </div>
+  {% endif %}
+    <div class="wide">
+    <label for="sprint">목표 스프린트 <span class="muted">(어느 목요일 업데이트에서 고칠지 · 기본값은 받은 날과 우선순위로 정함)</span></label>
+    <select id="sprint" name="sprint">
+      {% if sprint_ and sprint_ not in sprints %}<option value="{{ sprint_ }}" selected>{{ sprint_ }}</option>{% endif %}
+      {% for s in sprints %}<option value="{{ s }}" {% if sprint_ == s %}selected{% endif %}>{{ sprint_label(s) }}</option>{% endfor %}
+      <option value="" {% if sprint_ == "" %}selected{% endif %}>없음</option>
+    </select>
+    </div>
+  </div>
+  <div class="row">
+    <button class="primary" type="submit">BTS 등록</button>
+    <button class="quiet" type="submit" formaction="/reports/{{ rec.id }}/discard" formnovalidate onclick="return confirm('폐기하면 되돌릴 수 없습니다. 폐기할까요?')">폐기 (등록하지 않음)</button>
+  </div>
+</form>

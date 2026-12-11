@@ -331,7 +331,7 @@ def test_web_full_flow(web, store):
     assert r.status_code == 303
     url = r.headers["location"]
     page = web.get(url).text
-    assert "트리아지 중입니다" in page and 'http-equiv="refresh"' in page
+    assert '<div class="loadbar on"' in page and "접수 뒤 " in page and "초째" in page and "%" not in page.split("<main", 1)[1].split("</main>")[0] and 'http-equiv="refresh"' in page
 
     rid = int(url.rsplit("/", 1)[1])
     web.worker.process(rid)
@@ -464,3 +464,14 @@ def test_worker_start_twice_keeps_one_thread(store):
     first = w.thread
     w.start()
     assert w.thread is first and first.is_alive()
+
+
+def test_base_css_comments_and_braces_are_balanced():
+    """base.html 의 디자인 값·규칙 안에 짝 없는 주석 끝(*/)이나 괄호가 있으면 그 뒤 규칙 하나가 통째로 무시된다(2026-12-11 발견)."""
+    import re
+    from pathlib import Path
+    s = (Path(__file__).parents[1] / "src/triage_service/web/templates/base.html").read_text(encoding="utf-8")
+    css = s[s.index("<style>") + 7:s.index("</style>")]
+    assert css.count("/*") == css.count("*/")
+    plain = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    assert plain.count("{") == plain.count("}") and "*/" not in plain

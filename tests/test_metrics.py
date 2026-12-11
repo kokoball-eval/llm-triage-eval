@@ -180,8 +180,8 @@ def test_dashboard_page(scenario):
         page = c.get("/triage?period=all").text
         assert "사람 수정 비율" in page and "<strong>50.0%</strong> <span class=\"muted\">(1 / 2건)</span>" in page
         assert "Critical 로 <strong>올림</strong>: <strong>50.0%</strong>" in page
-        assert "현재 실패 상태: <strong>25.0%</strong> <span class=\"muted\">(1 / 4건)</span>" in page
-        assert "11-19 <span class=\"muted\">(paste 2)</span>" in page          # 일자별 유입의 출처별 건수
+        assert 'aria-label="현재 실패 상태 25.0%"' in page and "현재 실패 상태<br><span class=\"muted\">1 / 4건</span>" in page   # 도넛
+        assert 'title="11-19 2건 (paste 2)"' in page                          # 일자별 유입(세로 막대)의 출처별 건수
         assert c.get("/triage?period=7").status_code == 200
 
 

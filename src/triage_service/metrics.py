@@ -37,6 +37,8 @@
    수다. 두 번 이상 밀린 이슈가 병목이라는 경민의 판단이다.
 13. 홈(QA 업무 현황, 2026-11-26 경민 요청)의 QA Review 표는 마일스톤 티켓 중 QA Review 인 것 전체다(내 것만이 아니라 팀 전체).
    담당자·머문 일수·기준 초과와 할 일(긴급 사인 요청이면 팀장 사인, 아니면 재현 확인)을 보인다.
+   2026-12-11(경민 요청): 고른 마일스톤이 아니라 지금 있는 마일스톤 전체에서 모으고, 이번 스프린트가 목표인 건을 위로 올린다.
+   QA 가 매주 챙기는 단위가 스프린트라서다(홈도 스프린트 카드가 먼저).
 """
 
 import math
@@ -268,9 +270,9 @@ def sprint(tickets: list[dict], name: str, carries: dict | None = None) -> dict:
             "carried_in": sum(1 for t in mine if carries.get(t["key"]) and carries[t["key"]][-1][2] == name), "repeat": repeat}
 
 
-def qa_review(tickets: list[dict], records: list[dict], changes: dict, now: datetime | None = None) -> list[dict]:
+def qa_review(tickets: list[dict], records: list[dict], changes: dict, now: datetime | None = None, sprint: str = "") -> list[dict]:
     """설계 의도 13 — 홈의 QA Review 이슈 전체(누가 들고 있고 얼마나 머물렀나). tickets 는 마일스톤 티켓, records 는 등록한
-    리포트(같은 티켓이면 제목·긴급 여부·상세 화면 번호를 리포트에서 가져온다). 오래 머문 순."""
+    리포트(같은 티켓이면 제목·긴급 여부·상세 화면 번호를 리포트에서 가져온다). sprint 가 목표인 건 먼저, 그 안에서 오래 머문 순."""
     at = (now or datetime.now()).astimezone()
     by_key = {r["ticket_key"]: r for r in records if r["ticket_key"]}
     rows = []
@@ -281,5 +283,6 @@ def qa_review(tickets: list[dict], records: list[dict], changes: dict, now: date
         rows.append({"key": t["key"], "title": r["report"].title if r else t["title"], "assignee": t["assignee"],
                      "days": round(days, 1), "limit": config.BOTTLENECK_DAYS[QA_REVIEW], "late": days > config.BOTTLENECK_DAYS[QA_REVIEW],
                      "urgent": bool(r) and urgent(r),
-                     "rid": r["id"] if r else None})
-    return sorted(rows, key=lambda x: -x["days"])
+                     "rid": r["id"] if r else None, "milestone": t.get("milestone", ""),
+                     "in_sprint": bool(sprint) and t.get("sprint") == sprint})
+    return sorted(rows, key=lambda x: (not x["in_sprint"], -x["days"]))

@@ -235,9 +235,10 @@ def test_web_home_shows_sync_failure_and_keeps_old_values(store):
 def test_web_menu_marks_current_page(store):
     """메뉴는 누를 수 있는 탭이고 지금 있는 메뉴에 표시가 붙는다(문서/서비스_설계.md §11)."""
     client, _ = web_client(store)
-    for path, name in (("/", "홈"), ("/mine", "내 업무"), ("/new", "내 업무"), ("/reports", "리포트"), ("/dashboard", "대시보드"), ("/triage", "트리아지 품질")):
+    for path, name in (("/", "홈"), ("/mine", "내 업무"), ("/new", "내 업무"), ("/reports", "리포트"), ("/dashboard", "대시보드"), ("/triage", "대시보드")):
         page = client.get(path).text
-        assert f'aria-current="page">{name}</a>' in page and page.count('aria-current="page">') == 1, path
+        here = page.split('aria-current="page">', 1)[1].split("</a>", 1)[0] if page.count('aria-current="page">') == 1 else ""
+        assert f"<span>{name}</span>" in here, path                               # 레일 메뉴: 아이콘 + 이름
     assert 'href="/qa"' not in client.get("/").text and '<nav class="menu"' in client.get("/").text
     bad = client.post("/reports", data={"track": "A", "title": "", "body": ""})   # 입력 오류로 새 리포트를 다시 그려도
-    assert bad.status_code == 422 and 'aria-current="page">내 업무</a>' in bad.text   # 메뉴는 내 업무
+    assert bad.status_code == 422 and "<span>내 업무</span>" in bad.text.split('aria-current="page">', 1)[1].split("</a>", 1)[0]   # 메뉴는 내 업무

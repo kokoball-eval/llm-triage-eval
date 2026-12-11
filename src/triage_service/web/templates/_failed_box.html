@@ -1,0 +1,10 @@
+{# 실패 상자 — 상세 화면과 내 업무 처리 패널이 함께 쓴다 #}
+<div class="box error">
+  <strong>실패</strong> — {{ rec.error }}
+  <div class="row">
+    {% if rec.failed_step == "등록" %}
+    <form method="post" action="/reports/{{ rec.id }}/back-to-review">{% include "_back.html" %}<button class="primary" type="submit">검토로 되돌리기 (확정한 8칸 유지)</button></form>
+    {% endif %}
+    <form method="post" action="/reports/{{ rec.id }}/retry">{% include "_back.html" %}<button type="submit">다시 시도 (처음부터 트리아지)</button></form>
+  </div>
+</div>

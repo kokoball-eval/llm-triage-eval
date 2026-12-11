@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}트리아지 품질{% endblock %}
+{% block title %}트리아지 품질 · 대시보드{% endblock %}
+{% import "_charts.html" as chart %}
 {% macro pct(r) %}{% if r.pct is none %}<span class="muted">데이터 없음</span>{% else %}<strong>{{ r.pct }}%</strong> <span class="muted">({{ r.n }} / {{ r.d }}건)</span>{% endif %}{% endmacro %}
 {% macro dur(s, unit) %}{% if s.n %}중앙값 <strong>{{ "%.1f"|format(s.p50) }}{{ unit }}</strong> · p95 <strong>{{ "%.1f"|format(s.p95) }}{{ unit }}</strong> <span class="muted">({{ s.n }}건)</span>{% else %}<span class="muted">데이터 없음</span>{% endif %}{% endmacro %}
 {% macro bars(rows) %}
@@ -13,8 +14,8 @@
   </table>
 {% endmacro %}
 {% block body %}
-<h1>트리아지 품질</h1>
-<p class="muted">모델이 정리한 결과를 사람이 얼마나 고쳤는지, 처리에 얼마나 걸렸는지를 기간별로 봅니다. QA팀 대응 현황은 <a href="/dashboard">대시보드</a>에 있습니다.</p>
+{{ chart.tabs("triage", "트리아지 품질 — 모델이 얼마나 맞히나") }}
+<p class="muted">모델이 정리한 결과를 사람이 얼마나 고쳤는지, 처리에 얼마나 걸렸는지를 기간별로 봅니다.</p>
 <nav class="filter">기간:
   {% for key, name in [("7", "최근 7일"), ("30", "최근 30일"), ("all", "전체")] %}
     {% if m.period == key %}<strong>{{ name }}</strong>{% else %}<a href="/triage?period={{ key }}">{{ name }}</a>{% endif %}
@@ -30,12 +31,15 @@
   <div class="card"><span class="muted">접수 → 등록 (중앙값)</span><br>{% if m.times.total_min.n %}<span class="big">{{ "%.1f"|format(m.times.total_min.p50) }}</span> <span class="muted">분 ({{ m.times.total_min.n }}건)</span>{% else %}<span class="muted">데이터 없음</span>{% endif %}</div>
 </div>
 
-<h2>상태</h2>
-<div class="states">{% for s, n in m.states.items() %}<a class="card" href="/reports?state={{ s }}"><span class="muted">{{ s }}</span><br><span class="big">{{ n }}</span></a>{% endfor %}</div>
+<h2>상태 <span class="muted" style="font-weight:400">— 이 서비스의 처리 단계</span></h2>
+{% set tones = {"접수": "line-strong", "트리아지 중": "accent", "검토 대기": "warn", "등록 완료": "ok", "폐기": "muted", "실패": "bad"} %}
+{% set state_rows = [] %}{% for s, n in m.states.items() %}{% set _ = state_rows.append((s, n, tones.get(s, "line-strong"))) %}{% endfor %}
+<section class="card">{{ chart.stack(state_rows) }}</section>
+<div class="states">{% for s, n in m.states.items() %}<a class="card" href="/reports?state={{ s | urlencode }}"><span class="muted">{{ s }}</span><br><span class="big">{{ n }}</span></a>{% endfor %}</div>
 
 <div class="grid" style="margin-top:16px">
   <div class="card"><h2>사람 수정 비율 (등록한 건 중 한 칸이라도 고침)</h2>
-    <p>{{ pct(m.edited) }}</p>
+    {{ chart.donut(m.edited, "한 칸이라도 고친 등록 건", "warn") }}
     <table class="bars">{% for f, r in m.edited_by_field.items() %}
       <tr><th>{{ f }}</th><td>{% if r.pct is not none %}<span class="bar" style="width: {{ r.pct }}%"></span>{% endif %}</td><td class="num">{{ r.n }}</td></tr>
     {% endfor %}</table>
@@ -54,14 +58,14 @@
     {% if m.times.no_receipt %}<p class="muted">접수 이력이 없는 옛 리포트 {{ m.times.no_receipt }}건은 접수 → 등록 시간에서 뺐습니다.</p>{% endif %}
   </div>
   <div class="card"><h2>자동 처리율 · 실패</h2>
-    <p>자동 처리율: {{ pct(m.auto) }}</p>
+    {{ chart.donut(m.auto, "자동 처리율", "ok") }}
     <p class="muted">라우팅 미채택 — 모든 건 사람 확인(분모: 등록·폐기로 결정된 건)</p>
-    <p>현재 실패 상태: {{ pct(m.failures.rate) }}<br><span class="muted">트리아지 단계 {{ m.failures.now_triage }}건 · 등록 단계 {{ m.failures.now_register }}건{% if m.failures.now_unknown %} · 단계 기록 없음 {{ m.failures.now_unknown }}건{% endif %} · 기간 안에 접수한 리포트에서 실패가 일어난 횟수(다시 시도 포함) {{ m.failures.events }}회</span></p>
+    {{ chart.donut(m.failures.rate, "현재 실패 상태", "bad") }}<p><span class="muted">트리아지 단계 {{ m.failures.now_triage }}건 · 등록 단계 {{ m.failures.now_register }}건{% if m.failures.now_unknown %} · 단계 기록 없음 {{ m.failures.now_unknown }}건{% endif %} · 기간 안에 접수한 리포트에서 실패가 일어난 횟수(다시 시도 포함) {{ m.failures.events }}회</span></p>
   </div>
 </div>
 
 <h2>일자별 유입</h2>
-{{ bars(m.intake_rows) }}
+<section class="card">{{ chart.columns(m.intake_rows) }}</section>
 <p class="muted">출처: {% for s, n in m.sources.items() %}{{ s }} {{ n }}{% if not loop.last %} · {% endif %}{% else %}없음{% endfor %}</p>
 
 <h2>분포 (등록한 {{ m.registered }}건의 확정 8칸)</h2>

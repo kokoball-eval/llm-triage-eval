@@ -1,24 +1,15 @@
 {% extends "base.html" %}
 {% from "_steps.html" import steps %}
+{% from "_original.html" import original %}
 {% set r = rec.report %}
 {% block head %}{% if rec.state in PENDING %}<meta http-equiv="refresh" content="{{ REFRESH }}">{% endif %}{% endblock %}
 {% block title %}#{{ rec.id }} {{ r.title }}{% endblock %}
-{% macro original(r) %}
-<h2>원문</h2>
-<div class="box">
-  <p class="muted">{{ TRACKS[r.track] }} ·
-    {% if r.track == "A" %}{{ r.board }} · {{ r.posted_at }}{% else %}{{ r.reporter }}{% endif %} · 출처 {{ r.source }}{% if r.url %} · <a href="{{ r.url }}" target="_blank" rel="noopener">원문 링크</a>{% endif %}</p>
-  <pre>{{ r.body }}</pre>
-  {% if r.update_note or r.known_issues %}
-  <p class="muted">업데이트 공지: {{ r.update_note or "없음" }}<br>기존 이슈: {{ r.known_issues | join(" / ") or "없음" }}</p>
-  {% endif %}
-</div>
-{% endmacro %}
-{% block body %}
+{% block body %}{% from "_status.html" import st with context %}
+<nav class="crumb" aria-label="위치"><a href="/reports">리포트</a><span aria-hidden="true">›</span><span>#{{ rec.id }} {{ r.title }}</span></nav>
 <p><span class="state {{ rec.state }}">{{ rec.state }}</span>
    {% if rec.ticket_key %} · 티켓 <a href="{{ rec.ticket_url }}" target="_blank" rel="noopener">{{ rec.ticket_key }}</a>
-     · <a href="/reports/{{ rec.id }}/bts-status">BTS 상태 확인</a>{% if bts_status %} <strong>{{ bts_status }}</strong>{% endif %}
-     {% if rec.bts %} · 읽어 둔 BTS 상태 <strong>{{ rec.bts.status }}</strong> <span class="muted">({{ rec.bts.synced_at }} 동기화)</span>{% endif %}{% endif %}
+     · <a href="/reports/{{ rec.id }}/bts-status">BTS 상태 확인</a>{% if bts_status %} <strong>{{ st(bts_status) }}</strong>{% endif %}
+     {% if rec.bts %} · 읽어 둔 BTS 상태 <strong>{{ st(rec.bts.status) }}</strong> <span class="muted">({{ rec.bts.synced_at }} 동기화)</span>{% endif %}{% endif %}
    <span class="muted"> · 접수 {{ rec.created_at }} · 마지막 변경 {{ rec.updated_at }}</span></p>
 <h1>#{{ rec.id }} {{ r.title }}</h1>
 {{ steps(["접수", "8칸 검토", "BTS 등록"], 0 if rec.state in PENDING else 1 if rec.state in (REVIEW, FAILED) else 2 if rec.state == "등록 완료" else -1) }}
@@ -26,151 +17,42 @@
 {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
 
 {% if rec.state in PENDING %}
-<div class="box">트리아지 중입니다. 이 화면은 {{ REFRESH }}초마다 다시 읽습니다.</div>
+{# 진행률은 알 수 없어 퍼센트를 보이지 않는다 — 흐르는 막대와 실제로 지난 시간만 (app.py 설계 의도 27) #}
+<div class="loadbar on" aria-hidden="true"><span></span></div>
+<div class="box" role="status" aria-live="polite" aria-busy="true"><strong>{{ rec.state }}</strong> · 접수 뒤 {{ elapsed }}초째 <span class="muted">(응답 목표 30초 이내 · 이 화면은 {{ REFRESH }}초마다 다시 읽습니다)</span></div>
 {% endif %}
 
-{% if rec.state == FAILED %}
-<div class="box error">
-  <strong>실패</strong> — {{ rec.error }}
-  <div class="row">
-    {% if rec.failed_step == "등록" %}
-    <form method="post" action="/reports/{{ rec.id }}/back-to-review"><button class="primary" type="submit">검토로 되돌리기 (확정한 8칸 유지)</button></form>
-    {% endif %}
-    <form method="post" action="/reports/{{ rec.id }}/retry"><button type="submit">다시 시도 (처음부터 트리아지)</button></form>
-  </div>
-</div>
-{% endif %}
+{% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}
 
 {% if rec.state == REVIEW %}
 <div class="split">
 <div>{{ original(r) }}</div>
 <div>
-<h2 id="review">검토 — 확인하고 고친 뒤 등록</h2>
-{% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% endif %}
-{% if rec.result and rec.result.format and not rec.result.format.strict_pass %}
-<div class="box error">모델 응답이 형식 규칙을 지키지 못했습니다({{ rec.result.format.failed_rules | join(", ") }}). 빈 칸이나 허용 값 밖의 값을 고쳐야 등록할 수 있습니다.</div>
-{% endif %}
-<form method="post" action="/reports/{{ rec.id }}/register">
-  <div class="fields">
-  {% for f in FIELDS %}
-    {% set changed = rec.model_fields and rec.model_fields.get(f) != values.get(f) %}
-    <div class="{{ 'wide' if f == '모듈' or f not in ENUMS else '' }} {{ 'changed' if changed else '' }}">
-    <label for="f{{ loop.index }}">{{ f }}
-      {% if changed %}<span class="muted">(모델: {{ rec.model_fields.get(f) or "없음" }})</span>{% endif %}</label>
-    {% if f in ENUMS %}
-      <select id="f{{ loop.index }}" name="{{ f }}">
-        {% if values.get(f) not in ENUMS[f] %}<option value="{{ values.get(f) or '' }}" selected>{{ values.get(f) or "(선택)" }} — 허용 값 아님</option>{% endif %}
-        {% for v in ENUMS[f] %}<option {% if values.get(f) == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
-      </select>
-    {% elif f == "모듈" %}
-      {% set chosen = split_modules(values.get(f) or "") %}
-      <div class="checks">
-        {% for m in MODULES + [NO_MODULE] %}<label><input type="checkbox" name="모듈" value="{{ m }}" {% if m in chosen %}checked{% endif %}> {{ m }}</label>{% endfor %}
-      </div>
-    {% else %}
-      <input type="text" id="f{{ loop.index }}" name="{{ f }}" value="{{ values.get(f) or '' }}">
-    {% endif %}
-    </div>
-  {% endfor %}
-  {% if teams %}
-    <div class="wide">
-    <label for="team">배정 팀 <span class="muted">(규칙: [처리]가 재현·정보 보완·긴급 사인 요청이면 QA, 개발 배정이면 첫 모듈의 팀)</span></label>
-    <select id="team" name="team">
-      <option value="{{ AUTO }}" {% if team == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ suggested or "배정 안 함" }}</option>
-      {% for t in teams %}<option value="{{ t }}" {% if team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
-      <option value="" {% if team == "" %}selected{% endif %}>배정 안 함</option>
-    </select>
-    </div>
-    <div class="wide">
-    <label for="member">담당자 <span class="muted">(팀 그룹 구성원 중 미해결이 가장 적은 사람)</span></label>
-    {% if values.get("처리") == URGENT %}<p class="muted">{{ suggested }}팀장 — 긴급 사인 요청은 위에서 고른 팀과 관계없이 리드 QA 가 받아 사인한 뒤 개발팀에 넘깁니다(판정 기준서 §0).</p>
-    {% elif cands %}
-    <select id="member" name="member">
-      <option value="{{ AUTO }}" {% if member == AUTO %}selected{% endif %}>{{ AUTO }} — {{ rule_member.name }}</option>
-      {% for m, n in cands %}<option value="{{ m.id }}" {% if member == m.id %}selected{% endif %}>{{ m.name }} (미해결 {{ n }}건)</option>{% endfor %}
-    </select>
-    <p class="muted">{{ suggested }}팀 구성원입니다. 배정 팀을 바꾸면 그 팀에서 규칙대로 정합니다.</p>
-    {% elif cands_error %}<p class="muted">구성원을 읽지 못했습니다. 등록할 때 다시 읽습니다 — {{ cands_error }}</p>
-    {% endif %}
-    </div>
-  {% endif %}
-    <div class="wide">
-    <label for="repro">QA 재현 필요 <span class="muted">([처리]가 CS 응대일 때만 씀 — 필요하면 QA Review·QA팀, 아니면 Check·CS팀. 규칙: [분류]가 결함이면 필요)</span></label>
-    <select id="repro" name="repro">
-      <option value="{{ AUTO }}" {% if repro == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ "필요" if repro_default else "필요 없음" }}</option>
-      {% for k in REPRO_CHOICES %}<option value="{{ k }}" {% if repro == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
-    </select>
-    </div>
-  {% if open_milestones %}
-    <div class="wide">
-    <label for="milestone">마일스톤 <span class="muted">(BTS 버전 · 마지막 동기화로 읽은 출시 전 버전)</span></label>
-    <select id="milestone" name="milestone">
-      {% if milestone and milestone not in open_milestones | map(attribute="name") | list %}<option value="{{ milestone }}" selected>{{ milestone }} — 출시 전 마일스톤 아님, 다시 고르세요</option>{% endif %}
-      {% for m in open_milestones %}<option value="{{ m.name }}" {% if milestone == m.name %}selected{% endif %}>{{ m.name }}{% if m.release %} — 출시 {{ m.release }}{% endif %}</option>{% endfor %}
-      <option value="" {% if milestone == "" %}selected{% endif %}>없음</option>
-    </select>
-    </div>
-  {% endif %}
-    <div class="wide">
-    <label for="sprint">목표 스프린트 <span class="muted">(어느 목요일 업데이트에서 고칠지 · 기본값은 받은 날과 우선순위로 정함)</span></label>
-    <select id="sprint" name="sprint">
-      {% if sprint_ and sprint_ not in sprints %}<option value="{{ sprint_ }}" selected>{{ sprint_ }}</option>{% endif %}
-      {% for s in sprints %}<option value="{{ s }}" {% if sprint_ == s %}selected{% endif %}>{{ sprint_label(s) }}</option>{% endfor %}
-      <option value="" {% if sprint_ == "" %}selected{% endif %}>없음</option>
-    </select>
-    </div>
-  </div>
-  <div class="row">
-    <button class="primary" type="submit">BTS 등록</button>
-    <button class="quiet" type="submit" formaction="/reports/{{ rec.id }}/discard" formnovalidate onclick="return confirm('폐기하면 되돌릴 수 없습니다. 폐기할까요?')">폐기 (등록하지 않음)</button>
-  </div>
-</form>
+{% include "_review_form.html" %}
 </div>
 </div>
 {% else %}
 {{ original(r) }}
 {% if rec.final_fields %}
-<h2>확정한 8칸</h2>
-<table>{% for f in FIELDS %}<tr><th>{{ f }}</th><td>{{ rec.final_fields.get(f) }}</td></tr>{% endfor %}</table>
-{% if rec.assignment %}<p class="muted">배정 팀: {{ rec.assignment.team or "배정 안 함" }}{% if rec.assignment.team != rec.assignment.suggested %} (규칙: {{ rec.assignment.suggested or "배정 안 함" }} → 사람이 바꿈){% endif %}{% if rec.assignment.linked_existing %} — 이미 있던 티켓에 연결해 담당자는 바꾸지 않음{% endif %}</p>{% endif %}
-{% if rec.assignment and rec.assignment.member %}<p class="muted">담당자: {{ rec.assignment.member.name }}{% if rec.assignment.member_rule and rec.assignment.member_rule != rec.assignment.member.id %} (사람이 고름){% endif %}{% if rec.assignment.qa_owner %} · QA 담당: {{ rec.assignment.qa_owner.name }}{% endif %}</p>{% endif %}
-{% if rec.assignment and rec.assignment.by %}<p class="muted">등록한 사람: {{ rec.assignment.by }}</p>{% endif %}
-{% if rec.assignment and rec.assignment.milestone %}<p class="muted">마일스톤: {{ rec.assignment.milestone }}</p>{% endif %}
-{% if rec.assignment and rec.assignment.sprint %}<p class="muted">목표 스프린트: {{ sprint_label(rec.assignment.sprint) }}</p>{% endif %}
-{% if rec.edits %}<p class="muted">사람이 고친 칸: {% for e in rec.edits %}{{ e.field }}({{ e.before or "없음" }} → {{ e.after }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{# 확정 8칸과 등록 정보를 나란히 — 한 줄에 "이름: 값"을 늘어놓지 않고 이름 칸·값 칸 표로 (2026-12-11 경민 요청, 서비스_설계 §11.3) #}
+{% set a = rec.assignment or {} %}
+<div class="split">
+<div><h2>확정한 8칸</h2>
+<table>{% for f in FIELDS %}<tr><th>{{ f }}</th><td>{{ rec.final_fields.get(f) }}</td></tr>{% endfor %}</table></div>
+<div><h2>등록 정보</h2>
+<table class="kv-table">
+  <tr><th>배정 팀</th><td>{{ a.team or "배정 안 함" }}{% if a and a.team != a.suggested %}<br><span class="muted">규칙: {{ a.suggested or "배정 안 함" }} → 사람이 바꿈</span>{% endif %}{% if a.linked_existing %}<br><span class="muted">이미 있던 티켓에 연결해 담당자는 바꾸지 않음</span>{% endif %}</td></tr>
+  {% if a.member %}<tr><th>담당자</th><td>{{ a.member.name }}{% if a.member_rule and a.member_rule != a.member.id %} <span class="tag">사람이 고름</span>{% endif %}</td></tr>{% endif %}
+  {% if a.qa_owner %}<tr><th>QA 담당</th><td>{{ a.qa_owner.name }}</td></tr>{% endif %}
+  {% if a.by %}<tr><th>등록한 사람</th><td>{{ a.by }}</td></tr>{% endif %}
+  {% if a.milestone %}<tr><th>마일스톤</th><td>{{ a.milestone }}</td></tr>{% endif %}
+  {% if a.sprint %}<tr><th>목표 스프린트</th><td>{{ sprint_label(a.sprint) }}</td></tr>{% endif %}
+  {% if rec.edits %}<tr><th>사람이 고친 칸</th><td><ul class="plain">{% for e in rec.edits %}<li><strong>{{ e.field }}</strong> <span class="muted">{{ e.before or "없음" }}</span> → {{ e.after }}</li>{% endfor %}</ul></td></tr>{% endif %}
+</table></div>
+</div>
 {% endif %}
 {% if rec.ticket_key %}
-{% set now_status = bts_status or (rec.bts.status if rec.bts else None) %}
-{% set actions = allowed(now_status, urgent) %}
-<h2 id="qa">QA 동작</h2>
-{% if not now_status %}<p class="muted">BTS 상태를 아직 읽지 않았습니다. 홈의 [지금 동기화]나 위의 [BTS 상태 확인]을 누르면 할 수 있는 동작이 보입니다.</p>
-{% elif not actions %}<p class="muted">BTS 상태 {{ now_status }} 에서는 서비스에서 할 동작이 없습니다.</p>
-{% else %}
-<form method="post" action="/reports/{{ rec.id }}/qa" class="box">
-  <label for="comment">코멘트 <span class="muted">(회귀 테스트 통과 외에는 필수 · BTS 에 "[트리아지 서비스 · 동작]"을 붙여 남깁니다)</span></label>
-  <textarea id="comment" name="comment" rows="3">{{ comment or "" }}</textarea>
-  {% if ("repro" in actions or "sign" in actions) and teams %}
-  <label for="qa-team">{{ "사인 후" if urgent else "재현 확인 시" }} 넘길 팀 <span class="muted">(그 팀 그룹에서 미해결이 가장 적은 사람에게 배정)</span></label>
-  <select id="qa-team" name="team">
-    <option value="{{ AUTO }}">{{ AUTO }} — {{ dev_team or "배정 안 함" }}</option>
-    {% for t in teams %}<option value="{{ t }}" {% if qa_team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
-  </select>
-  {% endif %}
-  <div class="row">{% for a in actions %}<button type="submit" name="action" value="{{ a }}"{% if loop.first %} class="primary"{% endif %}>{{ ACTIONS[a][0] }}{% if ACTIONS[a][2] %} → {{ ACTIONS[a][2] }}{% endif %}</button>{% endfor %}</div>
-  <p class="muted">BTS 상태 {{ now_status }} 기준입니다. 보내기 직전에 BTS 상태를 다시 읽어, 그사이 바뀌었으면 보내지 않습니다.</p>
-</form>
-{% endif %}
-{% if members and now_status in ACTIONS["reassign"][1] %}
-<form method="post" action="/reports/{{ rec.id }}/qa" class="box">
-  <label for="assignee">담당 바꾸기 <span class="muted">(리더 · 팀장 부재나 업무 분배 때. 상태는 그대로 두고 BTS 담당자만 바꿉니다)</span></label>
-  <select id="assignee" name="assignee">
-    {% for p in members %}<option value="{{ p.id }}" {% if rec.bts and rec.bts.assignee == p.name %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
-  </select>
-  <label for="reassign-comment">사유 <span class="muted">(선택)</span></label>
-  <input type="text" id="reassign-comment" name="comment">
-  <div class="row"><button type="submit" name="action" value="reassign">담당 바꾸기</button></div>
-</form>
-{% endif %}
+{% include "_qa_forms.html" %}
 {% if qa_log %}
 <table>
   <tr><th>시각</th><th>동작</th><th>실행</th><th>BTS 상태</th><th>코멘트 · 결과</th></tr>

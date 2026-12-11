@@ -109,12 +109,12 @@ def test_web_detail_offers_default_sprint_and_dashboard_counts_it(store):
     form = {**rec["model_fields"], "처리": "개발 배정", "milestone": "0.0.1", "sprint": now}
     form["모듈"] = rec["model_fields"]["모듈"].split(" / ")
     assert client.post(f"/reports/{rid}/register", data=form, follow_redirects=False).status_code in (302, 303)
-    assert "목표 스프린트: " + sprint.label(now) in client.get(f"/reports/{rid}").text
+    assert "<th>목표 스프린트</th><td>" + sprint.label(now) in client.get(f"/reports/{rid}").text
     tracker.set_status(store.get(rid)["ticket_key"], CLOSED)
     client.post("/qa/sync")
     page = client.get("/dashboard").text
     assert f"<strong>{sprint.label(now)}</strong>" in page and "넘어온 이슈" in page   # 대시보드는 이월 분석
-    assert sprint.label(now) in client.get("/").text and "(1 / 1건)" in client.get("/").text   # 스프린트 완료 현황은 홈
+    assert sprint.label(now) in client.get("/").text and "<span class=\"muted\">1 / 1건</span>" in client.get("/").text   # 스프린트 완료 현황은 홈
     bad = client.post(f"/reports/{triaged(store, DEV_ITEMS[2])}/register", data={**form, "sprint": "다음주"})
     assert bad.status_code == 422 and "업데이트 요일" in bad.text
 

@@ -181,6 +181,17 @@ def test_qa_review_rows_whole_team_oldest_first_with_action():
     assert (a["late"], a["rid"], a["urgent"], a["title"], a["assignee"]) == (False, 7, True, "리포트 A", "박대무")
 
 
+def test_qa_review_puts_this_sprint_first_across_milestones():
+    """홈의 QA Review 는 모든 마일스톤에서 모으고 이번 스프린트 목표 건을 먼저 (metrics 설계 의도 13)."""
+    from datetime import datetime
+    now = datetime.fromisoformat("2026-11-26T12:00:00")
+    t = lambda k, ms, sp, upd: {"key": k, "status": QA_REVIEW, "assignee": "", "updated": upd, "title": k, "team": "", "milestone": ms, "sprint": sp}
+    tickets = [t("OLD", "0.0.1", "", "2026-11-10T00:00:00"), t("NEW", "0.1.0", "2026-11-26", "2026-11-26T11:00:00")]
+    rows = metrics.qa_review(tickets, [], {}, now=now, sprint="2026-11-26")
+    assert [(r["key"], r["milestone"], r["in_sprint"]) for r in rows] == [("NEW", "0.1.0", True), ("OLD", "0.0.1", False)]
+    assert [r["key"] for r in metrics.qa_review(tickets, [], {}, now=now)] == ["OLD", "NEW"]   # 스프린트 없으면 오래 머문 순
+
+
 def test_web_home_lists_qa_review_with_assignee(store):
     tracker = fake(store)
     client = web(store, tracker)
@@ -188,3 +199,16 @@ def test_web_home_lists_qa_review_with_assignee(store):
     client.post("/qa/sync")
     page = client.get("/").text
     assert "QA Review" in page and "QA팀장" in page and "재현 확인" in page and "QA 업무 현황" in page
+
+
+def test_web_report_list_shows_bts_status_after_registering(store):
+    """등록 뒤 리포트 목록은 동기화로 읽은 BTS 상태를 보이고, BTS 상태로 거를 수 있다 (app 설계 의도 24)."""
+    tracker = fake(store)
+    client = web(store, tracker)
+    key = register(store, tracker)["ticket_key"]
+    client.post("/qa/sync")
+    page = client.get("/reports").text
+    assert "BTS 상태 (등록한 건)" in page and "<th>BTS 상태</th>" in page and '<td><abbr class="st" title="QA 재현 확인 중">QA Review</abbr>' in page
+    assert key in client.get("/reports?bts=QA Review").text
+    assert key not in client.get("/reports?bts=Closed").text and "'Closed' 상태인 리포트가 없습니다" in client.get("/reports?bts=Closed").text
+    assert key in client.get("/reports?bts=엉뚱").text                       # 모르는 값은 전체

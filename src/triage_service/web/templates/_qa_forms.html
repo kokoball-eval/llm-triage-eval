@@ -1,0 +1,32 @@
+{# QA 동작 폼(재현 확인·사인·회귀 통과/실패·보류·코멘트·담당 바꾸기) — 상세 화면과 내 업무 처리 패널이 함께 쓴다 #}
+{% set now_status = bts_status or (rec.bts.status if rec.bts else None) %}
+{% set actions = allowed(now_status, urgent) %}
+<h2 id="qa">QA 동작</h2>
+{% if not now_status %}<p class="muted">BTS 상태를 아직 읽지 않았습니다. 홈의 [지금 동기화]나 위의 [BTS 상태 확인]을 누르면 할 수 있는 동작이 보입니다.</p>
+{% elif not actions %}<p class="muted">BTS 상태 {{ now_status }} 에서는 서비스에서 할 동작이 없습니다.</p>
+{% else %}
+<form method="post" action="/reports/{{ rec.id }}/qa" class="box">{% include "_back.html" %}
+  <label for="comment">코멘트 <span class="muted">(회귀 테스트 통과 외에는 필수 · BTS 에 "[트리아지 서비스 · 동작]"을 붙여 남깁니다)</span></label>
+  <textarea id="comment" name="comment" rows="3">{{ comment or "" }}</textarea>
+  {% if ("repro" in actions or "sign" in actions) and teams %}
+  <label for="qa-team">{{ "사인 후" if urgent else "재현 확인 시" }} 넘길 팀 <span class="muted">(그 팀 그룹에서 미해결이 가장 적은 사람에게 배정)</span></label>
+  <select id="qa-team" name="team">
+    <option value="{{ AUTO }}">{{ AUTO }} — {{ dev_team or "배정 안 함" }}</option>
+    {% for t in teams %}<option value="{{ t }}" {% if qa_team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <div class="row">{% for a in actions %}<button type="submit" name="action" value="{{ a }}"{% if loop.first %} class="primary"{% endif %}>{{ ACTIONS[a][0] }}{% if ACTIONS[a][2] %} → {{ ACTIONS[a][2] }}{% endif %}</button>{% endfor %}</div>
+  <p class="muted">BTS 상태 {{ now_status }} 기준입니다. 보내기 직전에 BTS 상태를 다시 읽어, 그사이 바뀌었으면 보내지 않습니다.</p>
+</form>
+{% endif %}
+{% if members and now_status in ACTIONS["reassign"][1] %}
+<form method="post" action="/reports/{{ rec.id }}/qa" class="box">{% include "_back.html" %}
+  <label for="assignee">담당 바꾸기 <span class="muted">(리더 · 팀장 부재나 업무 분배 때. 상태는 그대로 두고 BTS 담당자만 바꿉니다)</span></label>
+  <select id="assignee" name="assignee">
+    {% for p in members %}<option value="{{ p.id }}" {% if rec.bts and rec.bts.assignee == p.name %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>
+  <label for="reassign-comment">사유 <span class="muted">(선택)</span></label>
+  <input type="text" id="reassign-comment" name="comment">
+  <div class="row"><button type="submit" name="action" value="reassign">담당 바꾸기</button></div>
+</form>
+{% endif %}

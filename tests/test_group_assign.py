@@ -181,7 +181,7 @@ def test_web_review_shows_members_and_takes_choice(store):
     assert "서버팀원 (미해결 0건)" in page.text and "규칙대로 — 서버팀장" in page.text
     client.post(f"/reports/{rid}/register", data={**data, "member": "서버팀원"})
     rec = store.get(rid)
-    assert rec["assignment"]["member"]["id"] == "서버팀원" and "담당자: 서버팀원 (사람이 고름)" in client.get(f"/reports/{rid}").text
+    assert rec["assignment"]["member"]["id"] == "서버팀원" and "<th>담당자</th><td>서버팀원 <span class=\"tag\">사람이 고름</span>" in client.get(f"/reports/{rid}").text
 
 
 def test_web_urgent_shows_lead_and_sign_button(store):
@@ -193,7 +193,7 @@ def test_web_urgent_shows_lead_and_sign_button(store):
     client.post(f"/reports/{rid}/register", data=form(store, rid, 처리=assign.URGENT))
     client.post("/qa/sync")   # QA 동작 버튼은 읽어 둔 BTS 상태로 고른다
     page = client.get(f"/reports/{rid}").text
-    assert "사인 후 개발 전달 → In Dev" in page and "재현 확인 → In Dev" not in page and "QA 담당: QA팀장" in page
+    assert "사인 후 개발 전달 → In Dev" in page and "재현 확인 → In Dev" not in page and "<th>QA 담당</th><td>QA팀장</td>" in page
 
 
 def test_web_review_survives_group_read_failure(store):

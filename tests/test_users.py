@@ -87,7 +87,7 @@ def test_this_pc_also_needs_login_with_users(store, tmp_path):
     assert 'name="id"' in page and "로그인 이름" in page
     assert login(here, "lead").status_code == 303
     page = here.get("/").text
-    assert "경민 · 리더" in page and "로그아웃" in page
+    assert '경민 <span class="muted">· 리더</span>' in page and "로그아웃" in page
 
 
 def test_wrong_name_or_password(store, tmp_path):
@@ -107,7 +107,7 @@ def test_mine_is_the_logged_in_person(store, tmp_path):
     assert key in lead.get("/mine").text and "재현 확인하기" in lead.get("/mine").text
     page = mem.get("/mine").text
     assert key not in page and "지금 처리할 일이 없습니다" in page    # 실무자에게는 남의 이슈가 보이지 않는다
-    assert "박대무 · 실무자" in page and "QA팀원 님" in page          # 머리는 로그인한 사람, 제목은 BTS 의 이름
+    assert '박대무 <span class="muted">· 실무자</span>' in page and "님의 업무" not in page   # 내가 누구인지는 머리에만
 
 
 def test_actions_record_who_pressed(store, tmp_path):
@@ -214,7 +214,7 @@ def test_leader_sees_teammate_work_member_cannot(store, tmp_path):
     login(mem, "mem")
     lead.post("/qa/sync")
     page = lead.get("/mine?who=QA팀원").text
-    assert "팀원 업무 보기" in page and key not in page and "QA팀원 님" in page   # 팀원의 일로 바뀐다
+    assert "팀원 업무 보기" in page and key not in page and "QA팀원 님의 업무" in page   # 팀원의 일로 바뀐다(제목에 그 사람)
     assert '<option value="QA팀원" selected>' in page                            # 고른 사람이 선택돼 보인다
     page = mem.get("/mine?who=QA팀장").text
     assert "팀원 업무 보기" not in page and key not in page                     # 실무자는 남의 일을 고를 수 없다

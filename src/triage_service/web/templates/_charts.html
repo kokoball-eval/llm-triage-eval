@@ -1,0 +1,29 @@
+{# 대시보드 두 탭이 함께 쓰는 그림 — CSS 만으로 그린다(외부 파일·스크립트 없이 사내망에서도 같게 보이게, app.py 설계 의도 17) #}
+{% macro donut(r, label, tone="accent") %}
+<figure class="donut-wrap"><span class="donut" style="--p: {{ r.pct or 0 }}; --c: var(--{{ tone }})" role="img" aria-label="{{ label }} {% if r.pct is none %}데이터 없음{% else %}{{ r.pct }}%{% endif %}"><b>{% if r.pct is none %}–{% else %}{{ r.pct }}%{% endif %}</b></span>
+  <figcaption>{{ label }}<br><span class="muted">{% if r.pct is none %}데이터 없음{% else %}{{ r.n }} / {{ r.d }}건{% endif %}</span></figcaption></figure>
+{% endmacro %}
+{# rows: (이름, 건수, 색 이름) — 한 줄 누적 막대와 범례 #}
+{% macro stack(rows, empty="데이터 없음") %}
+{% set total = rows | map(attribute=1) | sum %}
+{% if total %}
+<div class="stack" role="img" aria-label="{% for name, n, tone in rows %}{{ name }} {{ n }}건{% if not loop.last %}, {% endif %}{% endfor %}">{% for name, n, tone in rows if n %}<span style="width: {{ (n / total * 100) | round(2) }}%; background: var(--{{ tone }})" title="{{ name }} {{ n }}건"></span>{% endfor %}</div>
+<ul class="legend">{% for name, n, tone in rows %}<li><i style="background: var(--{{ tone }})"></i>{% if name in STATUS_HELP %}<abbr class="st" title="{{ STATUS_HELP[name] }}">{{ name }}</abbr>{% else %}{{ name }}{% endif %} <strong>{{ n }}</strong></li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ empty }}</p>{% endif %}
+{% endmacro %}
+{# rows: (이름, 건수, …) — 세로 막대 #}
+{% macro columns(rows) %}
+{% set top = rows | map(attribute=1) | max if rows else 0 %}
+{% if top %}
+<div class="cols" role="img" aria-label="{% for row in rows %}{{ row[0] }} {{ row[1] }}건{% if not loop.last %}, {% endif %}{% endfor %}">{% for row in rows %}
+  <div title="{{ row[0] }} {{ row[1] }}건{% if row | length > 2 and row[2] %} ({{ row[2] }}){% endif %}"><small>{{ row[1] }}</small><span class="col" style="height: {{ (row[1] / top * 75) | round(1) }}%"></span><small>{{ row[0] }}</small></div>{% endfor %}
+</div>
+{% else %}<p class="muted">데이터 없음</p>{% endif %}
+{% endmacro %}
+{% macro tabs(here, subtitle) %}
+<h1>대시보드 <span class="muted" style="font-size:15px;font-weight:400">{{ subtitle }}</span></h1>
+<nav class="subtabs" aria-label="대시보드 보기">
+  <a href="/dashboard"{% if here == "qa" %} class="on" aria-current="true"{% endif %}>QA 대응</a>
+  <a href="/triage"{% if here == "triage" %} class="on" aria-current="true"{% endif %}>트리아지 품질</a>
+</nav>
+{% endmacro %}

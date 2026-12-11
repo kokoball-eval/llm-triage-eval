@@ -50,6 +50,9 @@
 17. 대시보드(/dashboard)는 QA팀 대응 현황(마일스톤 진행·스프린트 현황·대응 흐름·팀별·구성원별 부하·회귀 테스트), 트리아지
    품질(/triage)은 모델과 검토 지표(기간별)로 나눈다(S5-5c, metrics 설계 의도 9). 보는 사람과 질문이 다르기 때문이다 — QA 리드는
    "지금 어디서 막혔나", 모델 운영자는 "모델이 얼마나 맞히나"를 본다.
+   2026-12-11(경민 요청): 둘 다 리더가 보는 분석 화면이라 메뉴는 '대시보드' 하나로 합치고, 안에서 탭 두 개(QA 대응 /dashboard,
+   트리아지 품질 /triage)로 나눈다. 주소를 그대로 둬 북마크와 권한 표(auth.LEADER_ONLY)가 바뀌지 않는다. 비율은 도넛, 상태 구성은
+   누적 막대, 일자별 유입은 세로 막대로 그리고(_charts.html), 모두 CSS 만 써서 외부 파일 없이 사내망에서도 같게 보인다.
 18. 검토 화면에서 목표 스프린트(sprint.py)를 고른다. 기본값은 리포트를 받은 날과 우선순위로 정한 규칙의 업데이트이고,
    선택지는 지금 진행 중인 업데이트부터 6주다. 대시보드는 고른 스프린트(기본: 지금 진행 중)의 목표 이슈 완료 현황을 보인다.
    스프린트 표식은 마일스톤 티켓에서 읽으므로 마일스톤이 없는 티켓은 세지 않는다.
@@ -68,12 +71,36 @@
 22. 역할(auth 설계 의도 6): 리더만 대시보드·트리아지 품질을 열고(실무자에게는 메뉴에서 숨기고, 주소로 와도 "권한이 없습니다"),
    내 업무에서 QA팀 구성원을 골라 그 사람의 일을 보고(?who=), 긴급 사인·담당 바꾸기를 한다. 담당 바꾸기의 사람은 동기화로 읽은
    BTS 구성원 표에서만 받는다(화면 입력은 신뢰 경계). 사람별 로그인이 아니면 역할이 없어 예전처럼 모두 열린다.
+23. 내 업무의 지금 처리할 일은 할 일 종류별 탭(?tab=, MINE_TABS)으로 나누고 첫 탭은 전체다(2026-12-11 경민 요청). 줄마다
+   <details> 로 접어 두고 펼치면 원문 앞부분·확정(또는 모델) 8칸 요약·담당·BTS 링크를 보여, 상세 화면에 가기 전에 판단하게 한다.
+   내가 넘긴 이슈도 접힌 구역이다. 모두 자바스크립트 없이 동작하고, 모르는 tab 값은 전체로 간다.
+24. 리포트 목록의 상태는 두 가지다. 등록 전은 이 서비스의 처리 단계(flow.STATES: 접수·트리아지 중·검토 대기·폐기·실패 —
+   BTS 에 아직 티켓이 없어 BTS 상태로 말할 수 없다), 등록한 뒤에는 동기화로 읽은 BTS 상태(QA Review 등 다섯 단계)를 보인다.
+   '등록 완료'에서 멈춰 보여 티켓이 지금 어디 있는지 알 수 없던 문제(2026-12-11 경민 지적)를 고친 것이다. 거르기도 두 줄이다.
+25. 내가 넘긴 이슈는 줄마다 진행 단계(재현 확인 → 개발 대응 → 회귀 테스트 → 완료, Check 는 개발 대응 자리에 '보류')와 상태 알약,
+   "누가 며칠째 대응 중(기준 N일)" 한 줄을 보이고, 구역 제목에 개발 대응 중·보류·기준 초과 건수를 붙인다. 기준 초과가 있으면
+   구역을 펼친 채로 연다. 넘긴 뒤 어떻게 되고 있는지 한눈에 알게 하려는 것이다(2026-12-11 경민 요청). 모두 sync.mine 이 이미 주는 값이다.
+26. 화면 틀은 확장 레일(왼쪽 메뉴, 1440px 이상이면 이름까지 펼침, 좁은 화면은 아래 메뉴 줄) + 내 업무 푸시 드로어다(2026-12-11 경민
+   승인). 내 업무에서 처리 버튼을 누르면 상세 화면으로 가지 않고 ?open=번호 로 오른쪽 처리 패널이 목록 옆에 열린다. 패널의 폼은
+   상세 화면과 같은 부품(_review_form·_qa_forms·_failed_box, 값은 work_ctx)이고 보내는 곳·서버 검사도 같아서, 사람 확인 단계와
+   모델 입력(paste.from_form 검사)이 그대로다. 폼은 back(돌아갈 내 업무 주소)을 함께 보내고, 서버는 /mine 으로 시작하는 주소만
+   받는다(화면 입력은 신뢰 경계 — 열린 리다이렉트 방지). 끝나면 back?next=1 로 돌아가 그 탭의 첫 건(방금 처리한 건은 빠졌으니
+   다음 건)을 열고, 오류면 패널에 오류와 쓴 값을 다시 그린다. 레일의 내 업무 배지는 지금 처리할 일 수(todo_count)다.
+   스크립트 없이 주소와 CSS 만으로 동작한다(HTMX 미사용 결정 유지). 팝업(모달)은 주소가 남지 않고 휴대폰에서 다루기 어려워 쓰지 않았다.
+   패널을 연 동안에는 자동 새로 고침을 끄고(쓰던 코멘트·8칸 보호), 되돌린 건의 사람이 고른 팀은 상세 화면과 같이 보인다(saved_team).
+27. 기다림 표시(2026-12-11 경민 승인): 트리아지 중은 위쪽 흐르는 막대 + 접수 뒤 지난 초(모델 응답 시간은 미리 알 수 없어 퍼센트는
+   보이지 않는다 — 없는 진행률을 지어내지 않기), 보내기 버튼은 누르면 스피너와 함께 잠가 두 번 눌러 BTS 티켓이 두 번 생기는 일을
+   화면에서 먼저 막고(서버의 상태 검사는 그대로), BTS 동기화 중에는 연결 표시의 점이 깜빡인다. 모두 CSS 와 작은 스크립트 하나
+   (base.html)이고 스크립트가 없어도 제출은 그대로 된다. 동작 줄이기(prefers-reduced-motion)를 켠 사람에게는 움직이지 않는다.
+28. 길 찾기 보조(2026-12-11 경민 승인): 상세 화면은 네 곳(리포트·홈·내 업무·새 리포트)에서 들어오므로 맨 위에 "리포트 › #번호 제목"
+   브레드크럼을 둔다. BTS 상태 이름(영어 다섯 개)에는 뜻을 브라우저 기본 툴팁(abbr title)으로 단다(_status.html). 툴팁은 보조
+   설명이라 휴대폰에서 안 보여도 되고, 업무에 꼭 필요한 뜻(대시보드 흐름·내 업무 단계)은 화면에 글로 적혀 있다.
 """
 
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
@@ -87,7 +114,7 @@ from triage_eval.contracts import ENUMS, FIELDS, MODULES, NO_MODULE, split_modul
 from triage_service import assign, auth, config, flow, metrics, qa, review, sync
 from triage_service import sprint as sprint_mod   # 대시보드의 sprint 매개변수와 이름이 겹치지 않게
 from triage_service.bts import make_tracker, settings
-from triage_service.contracts import REPORTERS, TRACKS, Member
+from triage_service.contracts import REPORTERS, STATUSES, TRACKS, Member
 from triage_service import intake
 from triage_service.intake import reception
 from triage_service.intake import settings as intake_settings
@@ -97,8 +124,14 @@ from triage_service.worker import Worker
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals.update(TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
-                             STATES=flow.STATES, PENDING=flow.PENDING, REVIEW=flow.REVIEW, FAILED=flow.FAILED,
+                             STATES=flow.STATES, PENDING=flow.PENDING, REVIEW=flow.REVIEW, FAILED=flow.FAILED, REGISTERED=flow.REGISTERED, STATUSES=STATUSES,
+                             STATUS_TONES={"QA Review": "info", "In Dev": "warn", "Resolve": "violet", "Check": "muted", "Closed": "ok"},   # BTS 상태 색(base.html 토큰)
+                             STATUS_HELP={"QA Review": "QA 재현 확인 중", "In Dev": "개발 대응 중", "Resolve": "수정 완료 — 회귀 테스트 필요",
+                                          "Check": "보류 — 사유 코멘트 필수", "Closed": "완료"},   # 상태 이름 툴팁(설계 의도 28)
                              REFRESH=config.STATUS_REFRESH_SEC, BOTTLENECK_DAYS=config.BOTTLENECK_DAYS, ROLES=auth.ROLES, can=auth.can)
+
+
+MINE_TABS = {"": "전체", "repro": "재현 확인", "retest": "회귀 테스트", "review": "8칸 검토", "failed": "실패"}   # 설계 의도 23
 
 
 def create_app(store: Store | None = None, worker: Worker | None = None, tracker=None,
@@ -148,7 +181,14 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
 
     def page(request: Request, name: str, status_code: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"bts": syncer.status(), "lan": bool(lan_urls), "user": getattr(request.state, "user", None),
-                                                          **ctx}, status_code=status_code)
+                                                          "todo_count": 0 if ctx.get("guest") else todo_count(request),
+                                                          "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name, **ctx}, status_code=status_code)
+
+    def todo_count(request: Request) -> int:
+        """설계 의도 26 — 레일의 내 업무 배지: 지금 처리할 일 수(내 차례 티켓 + 검토 대기 + 실패). 읽어 둔 DB 값만 쓴다."""
+        me = person(request) if assign_rules else None
+        mine_ = sync.mine(sync.targets(store), store.tickets(), store.ticket_changes(), store.qa_log(), me)["mine"] if me else []
+        return len(mine_) + len(store.list(flow.REVIEW)) + len(store.list(flow.FAILED))
 
     def synced_page(request: Request, name: str, **ctx) -> HTMLResponse:
         """설계 의도 15 — 홈·내 업무·대시보드: 때가 됐으면 뒤에서 동기화하고 읽어 둔 값으로 바로 연다."""
@@ -167,11 +207,21 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
 
     def detail_page(request: Request, rec: dict, values: dict, problems: list, status_code: int = 200,
                     team: str = assign.AUTO, repro: str = assign.AUTO, milestone: str | None = None,
-                    member: str = assign.AUTO, sprint_: str | None = None, **ctx) -> HTMLResponse:
+                    member: str = assign.AUTO, sprint_: str | None = None, back: str = "", **ctx) -> HTMLResponse:
+        c = work_ctx(request, rec, values, problems, team, repro, milestone, member, sprint_, **ctx)
+        if back:   # 설계 의도 26 — 내 업무 처리 패널에서 보낸 것이면 오류도 패널에 다시 그린다(쓴 값 그대로)
+            q = parse_qs(urlsplit(back).query)
+            return mine_page(request, q.get("who", [""])[0], q.get("tab", [""])[0], rec["id"], drawer=c, status_code=status_code)
+        return page(request, "detail.html", status_code=status_code, **c)
+
+    def work_ctx(request: Request, rec: dict, values: dict, problems: list, team: str = assign.AUTO, repro: str = assign.AUTO,
+                 milestone: str | None = None, member: str = assign.AUTO, sprint_: str | None = None, **ctx) -> dict:
+        """상세 화면과 내 업무 처리 패널이 함께 쓰는 처리 칸의 값(검토 폼·QA 동작 폼, 설계 의도 26)."""
         repro_now = assign.cs_repro(values, repro)
         suggested = assign.suggest(assign_rules, values, repro_now)
         milestones = store.milestones()   # 설계 의도 13
-        return page(request, "detail.html", status_code=status_code, rec=rec, values=values, problems=problems,
+        elapsed = int((datetime.now() - datetime.fromisoformat(rec["created_at"])).total_seconds()) if rec["state"] in flow.PENDING else None
+        return dict(rec=rec, values=values, problems=problems, elapsed=elapsed,
                     teams=assign.teams(assign_rules), team=team, AUTO=assign.AUTO, repro=repro, REPRO_CHOICES=assign.REPRO_CHOICES,
                     repro_default=assign.cs_repro(values), suggested=suggested, member=member, URGENT=assign.URGENT,
                     urgent=qa.urgent(rec) and bool(assign_rules), **candidates(rec, values, suggested),
@@ -184,14 +234,19 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                     sprint_=sprint_mod.default(date.fromisoformat(rec["created_at"][:10]), values.get("우선순위", ""),
                                            values.get("처리") == assign.URGENT) if sprint_ is None else sprint_, **ctx)
 
+    def back_of(form) -> str:
+        """설계 의도 26 — 처리 뒤 돌아갈 곳. 화면 입력이라 내 업무 주소만 받는다(다른 사이트로 보내는 열린 리다이렉트를 막는다)."""
+        v = _str(form, "back")
+        return v if (v == "/mine" or v.startswith("/mine?")) and not any(c in v for c in "\\\r\n") else ""
+
     def get_or_404(rid: int) -> dict:
         rec = store.get(rid)
         if rec is None:
             raise HTTPException(404, "리포트가 없습니다")
         return rec
 
-    def go(rid: int) -> RedirectResponse:
-        return RedirectResponse(f"/reports/{rid}", status_code=303)
+    def go(rid: int, back: str = "") -> RedirectResponse:   # 설계 의도 26 — 내 업무에서 처리했으면 그 탭의 다음 건을 연다
+        return RedirectResponse(f"{back}{'&' if '?' in back else '?'}next=1#drawer" if back else f"/reports/{rid}", status_code=303)
 
     def counts() -> dict:
         return {s: len(store.list(s)) for s in flow.STATES}
@@ -239,19 +294,25 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         milestones = store.milestones()
         name = shown(milestones, milestone)
         ctx = {}
-        if name:   # 설계 의도 20 — 홈은 QA 업무 현황만: 마일스톤·이번 스프린트·QA Review 이슈
-            everything = store.tickets()
+        if name:   # 설계 의도 20 — 홈은 QA 업무 현황만: 이번 스프린트(먼저)·마일스톤·QA Review 이슈(metrics 설계 의도 13)
+            everything, this_sprint = store.tickets(), sprint_mod.current(date.today()).isoformat()
             ctx = {"summary": metrics.milestone_summary(store, name),
-                   "sp": metrics.sprint(everything, sprint_mod.current(date.today()).isoformat(), store.carries()),
-                   "review": metrics.qa_review(store.tickets(name), sync.targets(store), store.ticket_changes())}
+                   "sp": metrics.sprint(everything, this_sprint, store.carries()),
+                   "review": metrics.qa_review(everything, sync.targets(store), store.ticket_changes(), sprint=this_sprint)}
         return synced_page(request, "home.html", milestones=milestones, sprint_label=sprint_mod.label,
                            result=syncer.last and syncer.last["result"], **ctx)
 
     @app.get("/reports", response_class=HTMLResponse)
-    def index(request: Request, state: str | None = None):
+    def index(request: Request, state: str | None = None, bts: str = ""):   # 설계 의도 24
         if state is not None and state not in flow.STATES:
             state = None
-        return page(request, "list.html", reports=store.list(state), state=state, counts=counts())
+        registered = store.list(flow.REGISTERED)
+        bts_of = lambda r: (r["bts"] or {}).get("status", "")
+        bts_counts = {s: sum(1 for r in registered if bts_of(r) == s) for s in STATUSES}
+        if bts in STATUSES:
+            return page(request, "list.html", reports=[r for r in registered if bts_of(r) == bts],
+                        state=None, bts_filter=bts, counts=counts(), bts_counts=bts_counts)
+        return page(request, "list.html", reports=store.list(state), state=state, bts_filter="", counts=counts(), bts_counts=bts_counts)
 
     def new_page(request: Request, form: dict, status_code: int = 200, error=None, notice=None, existing=None):
         on = sorted({s.name for s in sources})
@@ -263,13 +324,38 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return RedirectResponse("/", status_code=303)
 
     @app.get("/mine", response_class=HTMLResponse)
-    def mine(request: Request, who: str = ""):   # 설계 의도 20·22, sync 설계 의도 13 — 화면은 읽어 둔 값만 보여 준다
-        tickets = store.tickets()
-        team = syncer.groups.get(assign_rules["qa"], []) if assign_rules and auth.can(user_of(request), "team") else []
-        me = next((p for p in team if p.id == who), None) or person(request)   # 리더는 팀원을 골라 본다(설계 의도 22)
-        m = me and sync.mine(sync.targets(store), tickets, store.ticket_changes(), store.qa_log(), me)
-        return synced_page(request, "mine.html", m=m, rules=bool(assign_rules), synced=syncer.last is not None, me_error=syncer.me_error,
-                           review=store.list(flow.REVIEW), failed=store.list(flow.FAILED), team=team, viewing=me.id if me else "")
+    def mine(request: Request, who: str = "", tab: str = "", open: int = 0, next: int = 0):   # 설계 의도 20·22·23·26
+        return mine_page(request, who, tab, open, bool(next))
+
+    def mine_page(request: Request, who: str, tab: str, open_: int = 0, next_: bool = False, drawer: dict | None = None,
+                  status_code: int = 200) -> HTMLResponse:
+        """sync 설계 의도 13 — 화면은 읽어 둔 값만 보여 준다. open_ 이 있으면 그 건의 처리 패널(푸시 드로어)을, next_ 면 지금 탭의
+        첫 건을 연다(방금 처리한 건은 목록에서 빠지므로 그다음 건이 된다, 설계 의도 26)."""
+        tickets, records = store.tickets(), sync.targets(store)
+        people = syncer.groups.get(assign_rules["qa"], []) if assign_rules and auth.can(user_of(request), "team") else []
+        me = next((p for p in people if p.id == who), None) or person(request)   # 리더는 팀원을 골라 본다(설계 의도 22)
+        m = me and sync.mine(records, tickets, store.ticket_changes(), store.qa_log(), me)
+        tab = tab if tab in MINE_TABS else ""
+        review, failed = store.list(flow.REVIEW), store.list(flow.FAILED)
+        rows = m["mine"] if m else []
+        queue = {"repro": [r["rid"] for r in rows if r["action"] != "retest" and r["rid"]],
+                 "retest": [r["rid"] for r in rows if r["action"] == "retest" and r["rid"]],
+                 "review": [r["id"] for r in review], "failed": [r["id"] for r in failed]}
+        queue[""] = queue["repro"] + queue["retest"] + queue["review"] + queue["failed"]
+        if next_ and not open_ and queue[tab]:
+            open_ = queue[tab][0]
+        viewing = me.id if me else ""
+        own = person(request)
+        other = bool(people and me and own and me.id != own.id)   # 리더가 팀원의 일을 보는 중
+        back = "/mine" + ("?" + urlencode(q) if (q := {k: v for k, v in (("tab", tab), ("who", who if people else "")) if v}) else "")
+        if drawer is None and open_ and (rec := store.get(open_)):
+            drawer = work_ctx(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], team=saved_team(rec))
+        ctx = dict(drawer or {}, m=m, rules=bool(assign_rules), synced=syncer.last is not None, me_error=syncer.me_error,
+                   review=review, failed=failed, people=people, viewing=viewing, tab=tab, tabs=MINE_TABS,
+                   recs={r["id"]: r for r in records}, drawer=bool(drawer), open=open_ if drawer else 0, back=back, other=other)
+        if status_code != 200 or drawer:   # 패널을 열었으면 자동 새로 고침을 끈다 — 쓰던 코멘트·8칸이 지워지지 않게
+            return page(request, "mine.html", status_code=status_code, **ctx)
+        return synced_page(request, "mine.html", **ctx)
 
     @app.post("/qa/sync")
     async def qa_sync():   # 결과는 홈이 보인다(syncer.last)
@@ -365,9 +451,12 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     @app.get("/reports/{rid}", response_class=HTMLResponse)
     def detail(request: Request, rid: int):
         rec = get_or_404(rid)
-        a = rec["assignment"]   # 등록 실패 후 검토로 되돌린 건은 사람이 고른 팀을 그대로 보인다 (review 설계 의도 7)
-        team = a["team"] if a and a["team"] != a["suggested"] else assign.AUTO
-        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], team=team)
+        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], team=saved_team(rec))
+
+    def saved_team(rec: dict) -> str:
+        """등록 실패 후 검토로 되돌린 건은 사람이 고른 팀을 그대로 보인다 (review 설계 의도 7) — 상세 화면과 처리 패널이 같이 쓴다."""
+        a = rec["assignment"]
+        return a["team"] if a and a["team"] != a["suggested"] else assign.AUTO
 
     @app.post("/reports/{rid}/register")
     async def register(request: Request, rid: int):
@@ -384,14 +473,15 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             await run_in_threadpool(syncer.hold, review.register, store, tracker, rid, values, assign_rules, team, repro, milestone, member, sprint_,
                                     actor(request)[1])
         except ValueError as e:   # 다시 그릴 때도 구성원을 BTS 에서 읽으므로 스레드에서 (설계 의도 6)
-            return await run_in_threadpool(detail_page, request, store.get(rid), values, e.args[0], 422, team, repro, milestone, member, sprint_)
+            return await run_in_threadpool(detail_page, request, store.get(rid), values, e.args[0], 422, team, repro, milestone, member, sprint_,
+                                           back_of(form))
         except flow.FlowError as e:
-            return refused(request, rid, e)
-        return go(rid)
+            return await run_in_threadpool(refused, request, rid, e, back_of(form))
+        return go(rid, back_of(form))
 
-    def refused(request: Request, rid: int, e: Exception) -> HTMLResponse:
+    def refused(request: Request, rid: int, e: Exception, back: str = "") -> HTMLResponse:
         rec = store.get(rid)
-        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [str(e)], 409)
+        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [str(e)], 409, back=back)
 
     @app.post("/reports/{rid}/qa")
     async def qa_action(request: Request, rid: int):   # 설계 의도 12
@@ -403,40 +493,42 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             return forbidden(request, action)
         picked = next((p for p in reassignable(request, get_or_404(rid)) if p.id == chosen), None) if action == "reassign" else None
         if action == "reassign" and picked is None:   # 화면 입력은 신뢰 경계 — 동기화로 읽은 구성원만
-            return qa_refused(request, rid, ["담당자는 이 이슈의 지금 담당 팀 그룹 구성원 중에서 고르세요(홈에서 동기화하면 목록이 새로 읽힙니다)"], 422, comment, team)
+            return await run_in_threadpool(qa_refused, request, rid, ["담당자는 이 이슈의 지금 담당 팀 그룹 구성원 중에서 고르세요(홈에서 동기화하면 목록이 새로 읽힙니다)"], 422, comment, team, back_of(form))
         try:
             result = await run_in_threadpool(syncer.hold, qa.act, store, tracker, rid, action, comment, team, assign_rules,
                                              *actor(request), auth.is_leader(user),
                                              picked.id if picked else "", picked.name if picked else "")
         except ValueError as e:
-            return qa_refused(request, rid, e.args[0], 422, comment, team)
+            return await run_in_threadpool(qa_refused, request, rid, e.args[0], 422, comment, team, back_of(form))
         except qa.Conflict as e:
-            return qa_refused(request, rid, [str(e)], 409, comment, team)
+            return await run_in_threadpool(qa_refused, request, rid, [str(e)], 409, comment, team, back_of(form))
         if not result["ok"]:
-            return qa_refused(request, rid, [result["error"]], 502, comment, team)
-        return go(rid)
+            return await run_in_threadpool(qa_refused, request, rid, [result["error"]], 502, comment, team, back_of(form))
+        return go(rid, back_of(form))
 
-    def qa_refused(request: Request, rid: int, problems: list, status_code: int, comment: str, team: str) -> HTMLResponse:
+    def qa_refused(request: Request, rid: int, problems: list, status_code: int, comment: str, team: str, back: str = "") -> HTMLResponse:
         rec = store.get(rid)   # 쓴 코멘트와 고른 팀을 그대로 돌려준다
-        return detail_page(request, rec, rec["final_fields"] or {}, problems, status_code, comment=comment, qa_team=team)
+        return detail_page(request, rec, rec["final_fields"] or {}, problems, status_code, comment=comment, qa_team=team, back=back)
 
     @app.post("/reports/{rid}/discard")
-    def discard(request: Request, rid: int):
+    async def discard(request: Request, rid: int):   # 설계 의도 26 — 내 업무 처리 패널에서 보냈으면 그리로 돌아간다
         get_or_404(rid)
+        back = back_of(await request.form())
         try:
-            review.discard(store, rid)
+            await run_in_threadpool(review.discard, store, rid)
         except flow.FlowError as e:
-            return refused(request, rid, e)
-        return go(rid)
+            return await run_in_threadpool(refused, request, rid, e, back)
+        return go(rid, back)
 
     @app.post("/reports/{rid}/back-to-review")
-    def back_to_review(request: Request, rid: int):
+    async def back_to_review(request: Request, rid: int):   # 설계 의도 26 — 내 업무 처리 패널에서 보냈으면 그리로 돌아간다
         get_or_404(rid)
+        back = back_of(await request.form())
         try:
-            review.back_to_review(store, rid)
+            await run_in_threadpool(review.back_to_review, store, rid)
         except flow.FlowError as e:
-            return refused(request, rid, e)
-        return go(rid)
+            return await run_in_threadpool(refused, request, rid, e, back)
+        return go(rid, back)
 
     @app.get("/reports/{rid}/bts-status", response_class=HTMLResponse)
     def bts_status(request: Request, rid: int):
@@ -450,13 +542,14 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return detail_page(request, rec, rec["final_fields"] or {}, problems, bts_status=status)
 
     @app.post("/reports/{rid}/retry")
-    def retry(request: Request, rid: int):
+    async def retry(request: Request, rid: int):   # 설계 의도 26 — 내 업무 처리 패널에서 보냈으면 그리로 돌아간다
         get_or_404(rid)
+        back = back_of(await request.form())
         try:
-            review.retry(store, worker, rid)
+            await run_in_threadpool(review.retry, store, worker, rid)
         except flow.FlowError as e:
-            return refused(request, rid, e)
-        return go(rid)
+            return await run_in_threadpool(refused, request, rid, e, back)
+        return go(rid, back)
 
     @app.get("/fake-bts/{key}", response_class=HTMLResponse)
     def fake_ticket(request: Request, key: str):

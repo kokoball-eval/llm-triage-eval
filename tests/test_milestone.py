@@ -278,7 +278,7 @@ def test_web_review_milestone_select(store):
     assert r.status_code == 422 and "출시 전 마일스톤이 아닙니다" in r.text and '<option value="9.9.9" selected>' in r.text   # 다시 고르게 보인다
     client.post(f"/reports/{rid}/register", data={**data, "milestone": "0.1.0"})
     rec = store.get(rid)
-    assert tracker.get(rec["ticket_key"])["milestone"] == "0.1.0" and "마일스톤: 0.1.0" in client.get(f"/reports/{rid}").text
+    assert tracker.get(rec["ticket_key"])["milestone"] == "0.1.0" and "<th>마일스톤</th><td>0.1.0</td>" in client.get(f"/reports/{rid}").text
 
 
 def test_check_prints_milestones(tmp_path, monkeypatch, capsys):

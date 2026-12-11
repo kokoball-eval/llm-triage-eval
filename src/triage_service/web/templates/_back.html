@@ -1,0 +1,1 @@
+{# 처리 뒤 돌아갈 곳 — 내 업무 처리 패널에서 보낼 때만 (서버가 /mine 만 받는다, app.py 설계 의도 26) #}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}

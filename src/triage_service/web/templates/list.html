@@ -1,28 +1,35 @@
 {% extends "base.html" %}
 {% block title %}리포트{% endblock %}
-{% block body %}
+{% block body %}{% from "_status.html" import st with context %}
 <h1>리포트</h1>
+{# 등록 전은 이 서비스의 처리 단계, 등록 뒤는 동기화로 읽은 BTS 상태 (app.py 설계 의도 24) #}
 <nav class="filter">
-  {% if state %}<a href="/reports">전체</a>{% else %}<strong>전체</strong>{% endif %}
-  {% for s in STATES %}{% if s == state %}<strong>{{ s }} {{ counts[s] }}</strong>{% else %}<a href="/reports?state={{ s }}">{{ s }} {{ counts[s] }}</a>{% endif %}{% endfor %}
+  <span class="muted">처리 단계</span>
+  {% if state or bts_filter %}<a href="/reports">전체</a>{% else %}<strong>전체</strong>{% endif %}
+  {% for s in STATES %}{% if s == state %}<strong>{{ s }} {{ counts[s] }}</strong>{% else %}<a href="/reports?state={{ s | urlencode }}">{{ s }} {{ counts[s] }}</a>{% endif %}{% endfor %}
+</nav>
+<nav class="filter">
+  <span class="muted">BTS 상태 (등록한 건)</span>
+  {% for s in STATUSES %}{% if s == bts_filter %}<strong>{{ s }} {{ bts_counts[s] }}</strong>{% else %}<a href="/reports?bts={{ s | urlencode }}">{{ s }} {{ bts_counts[s] }}</a>{% endif %}{% endfor %}
 </nav>
 {% if reports %}
 <table>
-  <thead><tr><th>#</th><th>상태</th><th>제목</th><th>입력 종류</th><th>접수</th><th>티켓</th></tr></thead>
+  <thead><tr><th class="opt">#</th><th>상태</th><th>BTS 상태</th><th>제목</th><th class="opt">입력 종류</th><th class="opt">접수</th><th>티켓</th></tr></thead>
   <tbody>
   {% for r in reports %}
     <tr>
-      <td>{{ r.id }}</td>
+      <td class="opt">{{ r.id }}</td>
       <td><span class="state {{ r.state }}">{{ r.state }}</span></td>
+      <td>{% if r.bts and r.bts.status %}{{ st(r.bts.status) }}{% if r.bts.assignee %} <span class="muted">{{ r.bts.assignee }}</span>{% endif %}{% elif r.state == REGISTERED %}<span class="muted">동기화 전</span>{% endif %}</td>
       <td><a href="/reports/{{ r.id }}">{{ r.report.title }}</a></td>
-      <td>{{ TRACKS[r.report.track] }}</td>
-      <td class="muted">{{ r.created_at }}</td>
+      <td class="opt">{{ TRACKS[r.report.track] }}</td>
+      <td class="muted opt">{{ r.created_at }}</td>
       <td>{% if r.ticket_key %}<a href="{{ r.ticket_url }}">{{ r.ticket_key }}</a>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="muted">{% if state %}'{{ state }}' 상태인 리포트가 없습니다.{% else %}아직 리포트가 없습니다. <a href="/new">새 리포트</a>를 넣어 보세요.{% endif %}</p>
+<p class="muted">{% if state or bts_filter %}'{{ state or bts_filter }}' 상태인 리포트가 없습니다.{% else %}아직 리포트가 없습니다. <a href="/new">새 리포트</a>를 넣어 보세요.{% endif %}</p>
 {% endif %}
 {% endblock %}

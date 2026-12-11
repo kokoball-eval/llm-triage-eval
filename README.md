@@ -331,3 +331,7 @@ v1.0(모델 선정)부터 v1.5(라벨 일치율, LLM 채점관, 라우팅)까지
 ## 라이선스
 
 본 프로젝트의 소스 코드와 데이터셋은 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)을 따릅니다. 사용 모델 `qwen2.5:7b`의 라이선스(Apache 2.0)는 본 프로젝트 라이선스와 별개입니다.
+
+---
+
+<a href="https://www.mangomarket.ai.kr/service/llm-triage-eval?ref=llm-triage-eval&src=badge" target="_blank" rel="noopener"><img src="https://www.mangomarket.ai.kr/assets/img/bm/badge-light.svg" alt="llm-triage-eval - 검은망고 등록 서비스" width="220" height="48" /></a>

@@ -12,13 +12,14 @@
    milestone 이다.
 6. 팀 그룹은 팀마다 "<팀>팀장"·"<팀>팀원" 두 사람이다(구성원 ID = 이름). 토큰 주인(me)은 QA팀장이다. 미해결 수는 그 사람이
    담당인 Closed 아닌 티켓 수다. 자동 배정(미해결이 적은 사람)과 팀장 사인을 실제 BTS 없이 끝까지 돌려 보는 용도다.
+7. 첫 실행 마법사(setup.py)에는 프로젝트 하나(FAKE, 유형 Bug)와 8칸과 같은 이름의 우선순위를 보인다.
 """
 
 import json
 from dataclasses import asdict
 from pathlib import Path
 
-from triage_service.contracts import CLOSED, QA_REVIEW, BtsState, BtsTicket, Issue, Member, Milestone, Ticket, TrackerError
+from triage_service.contracts import CLOSED, QA_REVIEW, BtsState, BtsTicket, Issue, Member, Milestone, Project, Ticket, TrackerError
 from triage_service.store import connect, now
 
 
@@ -70,6 +71,12 @@ class FakeTracker:
 
     def me(self) -> str:
         return "QA팀장"
+
+    def projects(self) -> list[Project]:   # 설계 의도 7
+        return [Project("FAKE", "가짜 BTS", (("Bug", "Bug"),))]
+
+    def priorities(self) -> list[tuple[str, str, bool]]:
+        return [(p, p, p == "Minor") for p in ("Critical", "Major", "Minor", "Trivial")]
 
     def snapshot(self, keys: list[str]) -> dict[str, BtsState]:
         out = {}

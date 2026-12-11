@@ -340,3 +340,11 @@ def test_web_bad_milestone_is_not_silently_replaced(store):
     data = {f: v for f, v in values.items() if f != "모듈"} | {"모듈": [m.strip() for m in values["모듈"].split("/")], "milestone": "0.9.9"}
     page = client.post(f"/reports/{rid}/register", data=data).text
     assert '<option value="0.9.9" selected>0.9.9 — 출시 전 마일스톤 아님' in page and '<option value="0.0.1" selected>' not in page
+
+
+def test_web_home_after_sync_with_no_versions_says_so(store):
+    """동기화가 됐는데 BTS 에 버전이 없으면 같은 단추를 다시 누르게 하지 않고, 새 리포트로 가는 길을 보인다(첫 실행, 서비스_설계 S8)."""
+    client = web(store, FakeTracker(store.path))
+    client.post("/qa/sync")
+    page = client.get("/").text
+    assert "BTS 에 버전(마일스톤)이 없습니다" in page and "아직 읽지 않았습니다" not in page and 'href="/new" data-go' in page

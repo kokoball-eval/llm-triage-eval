@@ -18,6 +18,10 @@
 7. 사람별 계정 파일(config.USERS_PATH, auth 설계 의도 5)이 있으면 그 사람들로 로그인한다 — 이 PC 에서도, --lan 에서도(공용 시연
    비밀번호는 쓰지 않는다). 파일이 틀리면 시작하지 않는다. --check 는 사람마다 적은 BTS 계정이 자동 배정 팀 그룹의 구성원인지
    본다 — 틀리면 그 사람의 내 업무가 비어 보이기 때문이다.
+8. 계정 파일이 없으면(setup.needed) 평소 작업 페이지 전에 첫 실행 마법사(web/setup_app.py)를 같은 주소로 띄운다. 마법사가 끝나면 그
+   서버를 멈추고 .env·설정을 다시 읽어 평소처럼 시작한다 — 실행 중에 설정을 바꿔 끼우지 않아 시작 검사를 그대로 거친다. --check 와
+   --lan 에서는 띄우지 않는다(--lan 은 지금처럼 공용 시연 비밀번호, 마법사를 망에 열지 않기). Ctrl+C 로 닫으면 시작하지 않고 끝낸다.
+   계정은 있는데 처리 기록(DB)이 없으면 다른 설치에서 옮기다 빠뜨렸을 수 있어 한 줄 경고한다(setup 설계 의도 1).
 """
 
 import os
@@ -29,12 +33,13 @@ import psutil
 import segno
 import uvicorn
 
-from triage_service import assign, auth, config, intake
+from triage_service import assign, auth, config, intake, setup
 from triage_service.contracts import STATUSES
 from triage_service.bts import make_tracker, settings
 from triage_service.intake import settings as intake_settings
 from triage_service.store import Store
 from triage_service.web.app import create_app
+from triage_service.web.setup_app import create_setup_app
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,6 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     sys.stdout.reconfigure(encoding="utf-8")
     config.load_env()
+    if not {"--check", "--lan"} & set(argv) and setup.needed():   # 설계 의도 8
+        if not run_setup():
+            return 0
+        config.load_env()
     try:   # 설계 의도 1
         loaded = settings.load(config.mapping_path())
         loaded_sources = intake_settings.load(config.sources_path(), config.mapping_path())
@@ -49,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     except (settings.SettingsError, auth.UsersError) as e:
         print(e)
         return 2
+    if users and not config.DB_PATH.exists():   # 설계 의도 8
+        print(f"경고: 계정은 있는데 처리 기록({config.DB_PATH.name})이 없습니다 — 다른 설치에서 옮겼다면 그 파일도 복사하세요")
     store = Store(config.DB_PATH)
     if "--check" in argv:
         try:
@@ -115,6 +126,24 @@ def main(argv: list[str] | None = None) -> int:
                      sources_off=loaded_sources["off"], assign_rules=loaded["assign"], allowed_hosts=hosts, login=login, lan_urls=urls)
     uvicorn.run(app, host=host, port=config.PORT, proxy_headers=login is None)   # 로그인이 있으면 X-Forwarded-For 로 이 PC 인 척하는 것을 막는다
     return 0
+
+
+
+def run_setup() -> bool:
+    """설계 의도 8 — 첫 실행 마법사를 띄우고 끝나기를 기다린다. 계정을 만들었거나 둘러보기를 골랐으면 True, Ctrl+C 로 닫으면 False."""
+    result = {}
+
+    def done(finished: bool) -> None:
+        result["done"] = finished
+        server.should_exit = True
+
+    server = uvicorn.Server(uvicorn.Config(create_setup_app(on_done=done), host=config.HOST, port=config.PORT, log_level="warning"))
+    print(f"첫 실행 설정: 브라우저에서 http://{config.HOST}:{config.PORT} 를 여세요 (계정 파일이 아직 없습니다)  (종료: Ctrl+C)")
+    try:
+        server.run()
+    except KeyboardInterrupt:   # uvicorn 은 잡아 둔 Ctrl+C 를 닫은 뒤 다시 일으킨다
+        return False
+    return "done" in result
 
 
 ORDER = {kind: i for i, kind in enumerate(config.KINDS)}   # 휴대폰용을 앞에 둔다

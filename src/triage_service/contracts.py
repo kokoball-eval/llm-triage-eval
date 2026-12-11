@@ -23,6 +23,8 @@
    Jira 는 그룹을 담당자로 둘 수 없어 항상 사람에게 배정한다. 구성원 ID 는 BTS 와 상관없이 글자로 다룬다(Redmine 번호도 글자).
 9. 스프린트(목표 수정 버전, sprint.py)는 이슈에 붙는 업데이트 날짜다(YYYY-MM-DD). 등록할 때 Issue.sprint 를 넣고, 마일스톤 티켓을
    읽을 때 BTSTicket.sprint 로 돌려받는다. BTS 표식은 Jira "스프린트_<날짜>" 라벨, Redmine 사용자 정의 필드다(어댑터가 정한다).
+10. 첫 실행 마법사(setup.py)는 BTS 프로젝트 목록(Project)과 우선순위 목록을 어댑터에서 읽는다. 프로젝트마다 고를 수 있는
+   이슈 유형(types: (설정에 적는 값, 보이는 이름))을 함께 담는다 — Jira 는 유형 이름, Redmine 은 유형(tracker) 번호를 설정에 적는다.
 """
 
 from dataclasses import dataclass
@@ -71,6 +73,14 @@ class Issue:
     milestone: str = ""   # BTS 버전 이름 (설계 의도 6, 빈 문자열이면 넣지 않음)
     assignee: str = ""    # 팀 그룹에서 고른 구성원 ID (설계 의도 8, 빈 문자열이면 담당자를 넣지 않음)
     sprint: str = ""      # 목표 스프린트(업데이트 날짜, 설계 의도 9, 빈 문자열이면 넣지 않음)
+
+
+@dataclass(frozen=True)
+class Project:
+    """BTS 프로젝트 하나 (설계 의도 10). key 는 Jira 프로젝트 키·Redmine 식별자."""
+    key: str
+    name: str
+    types: tuple[tuple[str | int, str], ...]
 
 
 @dataclass(frozen=True)

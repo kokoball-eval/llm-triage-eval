@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_steps.html" import steps %}
+{# 첫 실행 마법사 (setup_app.py) — 시작 → BTS 연결 → 프로젝트 → 계정. 토큰·비밀번호는 다시 채워 보이지 않는다 #}
+{% block head %}{% if step in ("done", "skipped") %}<meta http-equiv="refresh" content="3;url=/">{% endif %}{% endblock %}
+{% block title %}첫 실행 설정{% endblock %}
+{% block body %}
+<span class="brand-mark big">{% include "_icon.svg" %}</span>
+<h1>첫 실행 설정</h1>
+{% set now = {"bts": 0, "project": 1, "account": 2, "done": 3}.get(step, -1) %}
+{% if now >= 0 %}{{ steps(["BTS 연결", "프로젝트", "관리자 계정", "완료"], now) }}{% endif %}
+{% if error %}<div class="box error" role="alert">{{ error }}</div>{% endif %}
+
+{% if step == "start" %}
+<p>계정이 아직 없습니다. 처음 설치했다면 관리자 계정과 BTS 연결을 만듭니다.</p>
+<form method="post" action="/setup/start" class="row">
+  <button class="primary" type="submit" name="choice" value="new">처음 설치했어요</button>
+  <button type="submit" name="choice" value="have">이미 계정이 있어요</button>
+  <button type="submit" name="choice" value="skip">계정 없이 둘러보기</button>
+</form>
+<p class="muted">계정 없이 둘러보면 이 PC 에서만 로그인 없이 씁니다. 계정을 만들기 전까지 실행할 때마다 이 화면이 다시 나옵니다.</p>
+
+{% elif step == "have" %}
+<div class="box">
+  <p><strong>팀 서버가 있다면</strong> 이 PC 에 따로 설치하지 않고 팀 서버 주소로 접속합니다. 사람마다 설치하면 처리 기록이 갈라집니다.</p>
+  <p><strong>다른 PC·이전 설치에서 옮긴다면</strong> 이전 폴더의 네 파일을 같은 위치로 복사한 뒤 다시 실행하세요. 처리 기록(service.db)까지 함께 옮겨야 중복 접수 방지와 티켓 연결이 이어집니다.</p>
+  <ul>{% for f in move_files %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+</div>
+<form method="post" action="/setup/start" class="row"><button type="submit" name="choice" value="new">처음부터 설정하기</button></form>
+
+{% elif step == "bts" %}
+{% if existing %}
+<p>이미 BTS 설정 파일이 있습니다(<code>{{ existing.name }}</code>). 이 설정으로 연결만 확인합니다.</p>
+<form method="post" action="/setup/bts" class="row"><button class="primary" type="submit">연결 확인</button></form>
+{% else %}
+<p>쓰는 BTS 를 고르고 토큰을 넣습니다. 토큰은 <code>.env</code>(git 에 올리지 않는 파일)에만 저장하고 화면에 다시 보이지 않습니다.</p>
+<form method="post" action="/setup/bts" style="max-width:520px">
+  <fieldset class="checks"><legend>BTS 종류</legend>
+  {% for k, label in kinds.items() %}<label><input type="radio" name="kind" value="{{ k }}"{% if (form.kind if form else "jira") == k %} checked{% endif %}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <label for="base_url">사이트 주소 <span class="muted">(가짜 BTS 는 비워 둡니다)</span></label>
+  <input type="text" id="base_url" name="base_url" value="{{ form.base_url if form else '' }}" placeholder="https://your-site.atlassian.net" autocapitalize="off">
+  <label for="email">이메일 <span class="muted">(Jira 만)</span></label>
+  <input type="text" id="email" name="email" value="{{ form.email if form else '' }}" autocomplete="off" autocapitalize="off">
+  <label for="token">API 토큰 <span class="muted">(Jira API 토큰 · Redmine API 키)</span></label>
+  <input type="password" id="token" name="token" autocomplete="off">
+  <div class="row"><button class="primary" type="submit">연결 확인</button></div>
+</form>
+{% endif %}
+
+{% elif step == "project" %}
+<p>연결했습니다 — 토큰 주인(내 BTS 계정) <code>{{ conn.me }}</code>. 트리아지할 프로젝트를 고르세요.</p>
+<form method="post" action="/setup/project">
+  <ul style="list-style:none;padding:0">{% for p in conn.projects %}<li style="margin:6px 0"><button type="submit" name="key" value="{{ p.key }}">{{ p.name }} <span class="muted">{{ p.key }}</span></button></li>{% endfor %}</ul>
+</form>
+
+{% elif step == "account" %}
+{% if chosen %}<p>프로젝트 <strong>{{ chosen.name }}</strong> <span class="muted">{{ chosen.key }}</span> · 내 BTS 계정 <code>{{ conn.me }}</code></p>
+{% elif conn %}<p>기존 BTS 설정({{ kinds[conn.kind] }}) · 내 BTS 계정 <code>{{ conn.me }}</code></p>{% endif %}
+{% if warnings %}<div class="box"><strong>BTS 에서 맞출 것</strong> <span class="muted">(지금 바로 막지는 않지만 등록·QA 동작이 거절될 수 있습니다)</span>
+  <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="/setup/finish" style="max-width:520px">
+  {% if chosen and conn.kind != "fake" %}
+  <label for="issue_type">이슈 유형 <span class="muted">(리포트를 이 유형으로 등록합니다)</span></label>
+  <select id="issue_type" name="issue_type">{% set want = form.issue_type if form else "" %}
+    {% for value, name in chosen.types %}<option value="{{ value }}"{% if (want and want == value|string) or (not want and name in ("Bug", "버그")) %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <label for="id">로그인 이름 <span class="muted">(영문 소문자·숫자 2~32자)</span></label>
+  <input type="text" id="id" name="id" value="{{ form.id if form else '' }}" autocomplete="username" autocapitalize="off" required>
+  <label for="name">표시 이름 <span class="muted">(BTS 코멘트에 남는 이름)</span></label>
+  <input type="text" id="name" name="name" value="{{ form.name if form else '' }}" required>
+  <label for="password">비밀번호 <span class="muted">(8자 이상)</span></label>
+  <input type="password" id="password" name="password" autocomplete="new-password" required>
+  <label for="password2">비밀번호 확인</label>
+  <input type="password" id="password2" name="password2" autocomplete="new-password" required>
+  <p class="muted">관리자는 리더 역할입니다. 팀원 계정은 나중에 <code>설정/사용자.local.toml</code>에 더합니다(<code>uv run triage-user hash</code>).</p>
+  <div class="row"><button class="primary" type="submit">완료</button></div>
+</form>
+
+{% elif step == "done" %}
+<div class="box" role="status">설정을 저장했습니다. 작업 페이지를 다시 시작하는 중입니다 — 잠시 뒤 로그인 화면으로 갑니다.</div>
+<p class="muted">자동 배정(팀·담당자)은 <code>설정/bts_매핑.local.toml</code>에 <code>[assign]</code>을 더해 켭니다(설명은 <code>설정/bts_매핑.toml</code>).</p>
+
+{% elif step == "skipped" %}
+<div class="box" role="status">계정 없이 시작합니다 — 잠시 뒤 홈으로 갑니다.</div>
+{% endif %}
+{% endblock %}

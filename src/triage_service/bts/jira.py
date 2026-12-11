@@ -44,6 +44,8 @@
    날짜로 읽고, 업데이트 요일이 아닌 날짜 라벨은 무시한다.
 15. 스프린트를 바꿀 때(이월, S5-6b)는 이슈의 지금 라벨을 읽어 예전 스프린트 라벨을 모두 지우고 새 라벨을 붙인다. 지울 라벨의 이름을
    어댑터가 알아야 해서 요청이 하나 늘지만, 사람이 둘 이상 붙인 스프린트 라벨도 함께 정리된다.
+16. 첫 실행 마법사(setup.py)용으로 프로젝트 목록(유형 포함)과 우선순위 목록을 읽는다. 하위 작업 유형은 리포트를 담지 않아 뺀다.
+    shortcut: 프로젝트·우선순위는 앞 100개까지만 읽는다 — 그보다 많은 사이트가 생기면 페이지를 넘겨 읽는다.
 """
 
 import httpx2
@@ -52,7 +54,7 @@ from triage_eval.contracts import NO_MODULE, split_modules
 from triage_service import config, sprint
 from triage_service.bts import clients
 from triage_service.bts.common import call, description_lines
-from triage_service.contracts import CLOSED, STATUSES, BtsState, BtsTicket, Issue, Member, Milestone, Ticket, TrackerError
+from triage_service.contracts import CLOSED, STATUSES, BtsState, BtsTicket, Issue, Member, Milestone, Project, Ticket, TrackerError
 
 
 class JiraTracker:
@@ -204,6 +206,15 @@ class JiraTracker:
 
     def me(self) -> str:
         return call(self.http, "GET", "/rest/api/3/myself").json()["accountId"]
+
+    def projects(self) -> list[Project]:   # 설계 의도 16
+        found = call(self.http, "GET", "/rest/api/3/project/search", params={"expand": "issueTypes", "maxResults": 100}).json()
+        return [Project(p["key"], p["name"], tuple((t["name"], t["name"]) for t in p.get("issueTypes", []) if not t.get("subtask")))
+                for p in found.get("values", [])]
+
+    def priorities(self) -> list[tuple[str, str, bool]]:   # 설계 의도 16 — (설정에 적는 값, 이름, 기본값인지)
+        found = call(self.http, "GET", "/rest/api/3/priority/search", params={"maxResults": 100}).json()
+        return [(p["name"], p["name"], bool(p.get("isDefault"))) for p in found.get("values", [])]
 
     def check_assignees(self) -> list[str]:
         """[jira.teams] 의 그룹마다 구성원이 있고 그 구성원이 이 프로젝트의 담당자가 될 수 있는지, 팀장이 그룹 구성원인지 (--check)."""

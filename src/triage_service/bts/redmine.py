@@ -32,6 +32,8 @@
    (Jira 와 같게). 미해결 수는 그 사람이 담당인 열린 일감 수(status_id=open, total_count)다.
 12. 스프린트(contracts 설계 의도 9)는 날짜 형식 사용자 정의 필드에 넣는다. 모듈 필드처럼 관리자가 만들어 번호를 설정
    (sprint_field_id)에 두고, 없으면 넣지도 읽지도 않는다. 목록 응답에 사용자 정의 필드가 들어 있어 읽기 요청이 늘지 않는다.
+13. 첫 실행 마법사(setup.py)용으로 프로젝트 목록(유형 포함)과 우선순위 목록을 읽는다(우선순위는 번호로 설정에 적는다).
+    shortcut: 프로젝트는 앞 100개까지만 읽는다 — 그보다 많은 사이트가 생기면 페이지를 넘겨 읽는다.
 """
 
 import httpx2
@@ -40,7 +42,7 @@ from triage_eval.contracts import NO_MODULE, split_modules
 from triage_service import config, sprint
 from triage_service.bts import clients
 from triage_service.bts.common import call, description_lines, marker_line
-from triage_service.contracts import STATUSES, BtsState, BtsTicket, Issue, Member, Milestone, Ticket, TrackerError
+from triage_service.contracts import STATUSES, BtsState, BtsTicket, Issue, Member, Milestone, Project, Ticket, TrackerError
 
 
 class RedmineTracker:
@@ -174,6 +176,15 @@ class RedmineTracker:
 
     def me(self) -> str:
         return str(call(self.http, "GET", "/users/current.json").json()["user"]["id"])
+
+    def projects(self) -> list[Project]:   # 설계 의도 13
+        found = call(self.http, "GET", "/projects.json", params={"include": "trackers", "limit": 100}).json()
+        return [Project(p["identifier"], p["name"], tuple((t["id"], t["name"]) for t in p.get("trackers", [])))
+                for p in found.get("projects", [])]
+
+    def priorities(self) -> list[tuple[int, str, bool]]:   # 설계 의도 13 — (설정에 적는 번호, 이름, 기본값인지)
+        found = call(self.http, "GET", "/enumerations/issue_priorities.json").json()
+        return [(p["id"], p["name"], bool(p.get("is_default"))) for p in found.get("issue_priorities", [])]
 
     def check_assignees(self) -> list[str]:
         """[redmine.teams] 의 그룹이 이 프로젝트의 구성원이고 사람이 들어 있는지, 팀장이 그룹 구성원인지 (--check, 설계 의도 5·11)."""

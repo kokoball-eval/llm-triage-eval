@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% block title %}리포트{% endblock %}
 {% block body %}
 <h1>리포트</h1>
 <nav class="filter">
-  <a href="/reports">전체</a>
-  {% for s in STATES %}<a href="/reports?state={{ s }}">{{ s }} {{ counts[s] }}</a>{% endfor %}
+  {% if state %}<a href="/reports">전체</a>{% else %}<strong>전체</strong>{% endif %}
+  {% for s in STATES %}{% if s == state %}<strong>{{ s }} {{ counts[s] }}</strong>{% else %}<a href="/reports?state={{ s }}">{{ s }} {{ counts[s] }}</a>{% endif %}{% endfor %}
 </nav>
 {% if reports %}
 <table>

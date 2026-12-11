@@ -116,13 +116,26 @@ ADDED_COLUMNS = ("failed_step", "assignment", "bts")   # 앞 단계 DB 에 붙�
 
 @contextmanager
 def connect(path: Path):
-    """연결을 열고 끝나면 닫는다. 자동 커밋 모드라 문장 하나가 곧 트랜잭션 하나다(여러 문장은 BEGIN 으로 묶는다)."""
+    """연결을 열고 끝나면 닫는다. 자동 커밋 모드라 문장 하나가 곧 트랜잭션 하나다(여러 문장은 transaction 으로 묶는다)."""
     c = sqlite3.connect(path, isolation_level=None)
     c.row_factory = sqlite3.Row
     try:
         yield c
     finally:
         c.close()
+
+
+@contextmanager
+def transaction(path: Path):
+    """BEGIN IMMEDIATE 트랜잭션을 열고 성공 시 COMMIT, 예외 시 ROLLBACK 한다."""
+    with connect(path) as c:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            yield c
+            c.execute("COMMIT")
+        except BaseException:
+            c.execute("ROLLBACK")
+            raise
 
 
 def now() -> str:
@@ -154,17 +167,11 @@ class Store:
 
     def add(self, report: Report) -> int:
         t = now()
-        with connect(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                rid = c.execute("INSERT INTO reports (created_at, updated_at, state, report) VALUES (?, ?, ?, ?)",
-                                (t, t, flow.RECEIVED, json.dumps(asdict(report), ensure_ascii=False))).lastrowid
-                c.execute("INSERT INTO transitions (report_id, at, src, dst) VALUES (?, ?, NULL, ?)",
-                          (rid, t, flow.RECEIVED))
-                c.execute("COMMIT")
-            except BaseException:
-                c.execute("ROLLBACK")
-                raise
+        with transaction(self.path) as c:
+            rid = c.execute("INSERT INTO reports (created_at, updated_at, state, report) VALUES (?, ?, ?, ?)",
+                            (t, t, flow.RECEIVED, json.dumps(asdict(report), ensure_ascii=False))).lastrowid
+            c.execute("INSERT INTO transitions (report_id, at, src, dst) VALUES (?, ?, NULL, ?)",
+                      (rid, t, flow.RECEIVED))
             return rid
 
     def get(self, rid: int) -> dict | None:
@@ -204,16 +211,10 @@ class Store:
 
     def save_milestones(self, milestones, at: str) -> None:
         """BTS 버전 목록을 통째로 바꾼다(BTS 에서 지운 버전은 사라진다, 설계 의도 11)."""
-        with connect(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                c.execute("DELETE FROM bts_milestones")
-                c.executemany("INSERT INTO bts_milestones (name, release, released, synced_at) VALUES (?, ?, ?, ?)",
-                              [(m.name, m.release, int(m.released), at) for m in milestones])
-                c.execute("COMMIT")
-            except BaseException:
-                c.execute("ROLLBACK")
-                raise
+        with transaction(self.path) as c:
+            c.execute("DELETE FROM bts_milestones")
+            c.executemany("INSERT INTO bts_milestones (name, release, released, synced_at) VALUES (?, ?, ?, ?)",
+                          [(m.name, m.release, int(m.released), at) for m in milestones])
 
     def milestones(self):   # list 이름을 이 클래스의 list() 가 가려 타입을 적지 않는다
         """출시일 순(출시일 없는 버전은 뒤로)."""
@@ -223,36 +224,24 @@ class Store:
 
     def save_tickets(self, milestone: str, tickets, at: str) -> None:
         """마일스톤 하나의 BTS 티켓 전체를 저장하고 상태 변화를 남긴다 (설계 의도 11)."""
-        with connect(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                for t in tickets:
-                    self._ticket_status(c, t.key, t.state.status, at)
-                    c.execute("INSERT INTO bts_tickets (key, milestone, title, status, assignee, updated, synced_at, team, sprint) "
-                              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET milestone = excluded.milestone, "
-                              "title = excluded.title, status = excluded.status, assignee = excluded.assignee, "
-                              "updated = excluded.updated, synced_at = excluded.synced_at, team = excluded.team, sprint = excluded.sprint",
-                              (t.key, milestone, t.title, t.state.status, t.state.assignee, t.state.updated, at, t.team, t.sprint))
-                keys = [t.key for t in tickets]
-                c.execute(f"UPDATE bts_tickets SET milestone = '' WHERE milestone = ? AND key NOT IN ({','.join('?' * len(keys))})",
-                          (milestone, *keys))
-                c.execute("COMMIT")
-            except BaseException:
-                c.execute("ROLLBACK")
-                raise
+        with transaction(self.path) as c:
+            for t in tickets:
+                self._ticket_status(c, t.key, t.state.status, at)
+                c.execute("INSERT INTO bts_tickets (key, milestone, title, status, assignee, updated, synced_at, team, sprint) "
+                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET milestone = excluded.milestone, "
+                          "title = excluded.title, status = excluded.status, assignee = excluded.assignee, "
+                          "updated = excluded.updated, synced_at = excluded.synced_at, team = excluded.team, sprint = excluded.sprint",
+                          (t.key, milestone, t.title, t.state.status, t.state.assignee, t.state.updated, at, t.team, t.sprint))
+            keys = [t.key for t in tickets]
+            c.execute(f"UPDATE bts_tickets SET milestone = '' WHERE milestone = ? AND key NOT IN ({','.join('?' * len(keys))})",
+                      (milestone, *keys))
 
     def ticket_status(self, key: str, status: str, at: str) -> None:
         """서비스가 쓴 뒤 읽은 상태를 마일스톤 티켓에도 반영한다(그 티켓이 있을 때만, qa.py)."""
-        with connect(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                if c.execute("SELECT 1 FROM bts_tickets WHERE key = ?", (key,)).fetchone():
-                    self._ticket_status(c, key, status, at)
-                    c.execute("UPDATE bts_tickets SET status = ?, synced_at = ? WHERE key = ?", (status, at, key))
-                c.execute("COMMIT")
-            except BaseException:
-                c.execute("ROLLBACK")
-                raise
+        with transaction(self.path) as c:
+            if c.execute("SELECT 1 FROM bts_tickets WHERE key = ?", (key,)).fetchone():
+                self._ticket_status(c, key, status, at)
+                c.execute("UPDATE bts_tickets SET status = ?, synced_at = ? WHERE key = ?", (status, at, key))
 
     @staticmethod
     def _ticket_status(c, key: str, status: str, at: str) -> None:
@@ -260,13 +249,15 @@ class Store:
         if row is None or row["status"] != status:
             c.execute("INSERT INTO bts_ticket_changes (key, at, src, dst) VALUES (?, ?, ?, ?)", (key, at, row and row["status"], status))
 
-    def tickets(self, milestone: str):
+    def tickets(self, milestone: str | None = None):
+        sql, args = ("SELECT * FROM bts_tickets WHERE milestone = ? ORDER BY key", (milestone,)) if milestone is not None else \
+            ("SELECT * FROM bts_tickets WHERE milestone IN (SELECT name FROM bts_milestones) ORDER BY key", ())   # BTS 에서 지운 버전의 티켓은 빼고
         with connect(self.path) as c:
-            return [dict(r) for r in c.execute("SELECT * FROM bts_tickets WHERE milestone = ? ORDER BY key", (milestone,))]
+            return [dict(r) for r in c.execute(sql, args)]
 
     def save_carry(self, key: str, src: str, dst: str, at: str) -> None:
         """스프린트 이월 한 줄과 저장해 둔 티켓의 스프린트 (sync 설계 의도 15)."""
-        with connect(self.path) as c:
+        with transaction(self.path) as c:
             c.execute("INSERT INTO sprint_carries (key, at, src, dst) VALUES (?, ?, ?, ?)", (key, at, src, dst))
             c.execute("UPDATE bts_tickets SET sprint = ? WHERE key = ?", (dst, key))
 
@@ -293,11 +284,13 @@ class Store:
             c.execute("INSERT INTO qa_actions (report_id, at, action, before, after, team, comment, error, actor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                       (rid, now(), action, before, after, team, comment, error, actor))
 
-    def qa_log(self) -> dict:
+    def qa_log(self, rid: int | None = None) -> dict:
         """리포트 번호 → [{at, action, before, after, team, comment, error}] 시간순 (설계 의도 10)."""
         out: dict = {}
+        sql, args = ("SELECT * FROM qa_actions WHERE report_id = ? ORDER BY rowid", (rid,)) if rid is not None else \
+            ("SELECT * FROM qa_actions ORDER BY rowid", ())
         with connect(self.path) as c:
-            for r in c.execute("SELECT * FROM qa_actions ORDER BY rowid"):
+            for r in c.execute(sql, args):
                 out.setdefault(r["report_id"], []).append({k: r[k] for k in r.keys() if k != "report_id"})
         return out
 
@@ -309,20 +302,14 @@ class Store:
         values = {k: json.dumps(v, ensure_ascii=False) if k in JSON_COLUMNS else v for k, v in columns.items()}
         sets = ", ".join(f"{k} = ?" for k in ["state", "updated_at", *values])
         t = now()
-        with connect(self.path) as c:
-            c.execute("BEGIN IMMEDIATE")
-            try:
-                row = c.execute("SELECT state FROM reports WHERE id = ?", (rid,)).fetchone()
-                if row is None:
-                    raise KeyError(rid)
-                flow.check(row["state"], dst)
-                c.execute(f"UPDATE reports SET {sets} WHERE id = ?", (dst, t, *values.values(), rid))
-                c.execute("INSERT INTO transitions (report_id, at, src, dst) VALUES (?, ?, ?, ?)",
-                          (rid, t, row["state"], dst))   # 설계 의도 8
-                c.execute("COMMIT")
-            except BaseException:
-                c.execute("ROLLBACK")
-                raise
+        with transaction(self.path) as c:
+            row = c.execute("SELECT state FROM reports WHERE id = ?", (rid,)).fetchone()
+            if row is None:
+                raise KeyError(rid)
+            flow.check(row["state"], dst)
+            c.execute(f"UPDATE reports SET {sets} WHERE id = ?", (dst, t, *values.values(), rid))
+            c.execute("INSERT INTO transitions (report_id, at, src, dst) VALUES (?, ?, ?, ?)",
+                      (rid, t, row["state"], dst))   # 설계 의도 8
         return self.get(rid)
 
 

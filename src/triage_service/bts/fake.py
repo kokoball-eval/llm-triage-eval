@@ -112,11 +112,15 @@ class FakeTracker:
 
     def milestone_tickets(self, name: str) -> list[BtsTicket]:
         with connect(self.path) as c:
-            keys = [f"FAKE-{r['n']}" for r in c.execute("SELECT n, issue FROM fake_tickets ORDER BY n") if json.loads(r["issue"]).get("milestone") == name]
+            rows = c.execute("SELECT * FROM fake_tickets ORDER BY n").fetchall()
         out = []
-        for key in keys:
-            t = self.get(key)
-            out.append(BtsTicket(key, t["fields"].get("요약", ""), BtsState(t["status"], t.get("assignee") or t.get("team", ""), t.get("updated", t["created_at"])), t.get("team", ""), t.get("sprint", "")))
+        for r in rows:
+            t = json.loads(r["issue"])
+            if t.get("milestone") != name:
+                continue
+            out.append(BtsTicket(f"FAKE-{r['n']}", t["fields"].get("요약", ""),
+                                 BtsState(r["status"], t.get("assignee") or t.get("team", ""), t.get("updated", r["created_at"])),
+                                 t.get("team", ""), t.get("sprint", "")))
         return out
 
     def get(self, key: str) -> dict:

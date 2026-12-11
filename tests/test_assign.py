@@ -201,6 +201,7 @@ def test_redmine_missing_team_category(store):
     ("jira", "module_field_id = 1\n", "모르는 키: module_field_id"),
     ("redmine", 'module_field_id = "1"\n', "module_field_id 의 형식"),
     ("redmine", "module_field_id = 0\n", "1 이상의 필드 번호"),
+    ("redmine", "sprint_field_id = 0\n", "sprint_field_id 는 1 이상의 필드 번호"),
 ])
 def test_module_field_id_only_for_redmine(tmp_path, name, extra, message):
     from test_bts import write_mapping

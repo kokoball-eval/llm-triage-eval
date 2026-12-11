@@ -57,6 +57,11 @@ def can(user: "User | None", what: str) -> bool:
     return user is None or not user.id or user.role == "leader" or what not in LEADER_ONLY
 
 
+def is_leader(user: "User | None") -> bool:
+    """사람별 로그인에서 리더 역할인지 확인한다."""
+    return bool(user and user.id and user.role == "leader")
+
+
 class UsersError(Exception):
     """사용자 파일 문제. 메시지를 그대로 보여 주고 서버를 시작하지 않는다."""
 

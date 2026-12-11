@@ -212,22 +212,23 @@ def milestone_summary(store, name: str, today: date | None = None) -> dict | Non
 def qa(tickets: list[dict], changes: dict, now: datetime | None = None) -> dict:
     """설계 의도 8 — 마일스톤 하나의 QA 지표. tickets 는 store.tickets(이름), changes 는 store.ticket_changes().
     시간은 시간(h) 단위."""
-    now = now or datetime.now()
+    now_ = aware(now.isoformat()) if now else datetime.now().astimezone()
     stays, waiting, unknown, reached, reopened = [], [], 0, 0, 0
     for t in tickets:
         seen = changes.get(t["key"], [])
         entered = None
         for at, src, dst in seen:
+            t_at = aware(at)
             if entered is not None:
-                stays.append((_t(at) - entered).total_seconds() / 3600)
+                stays.append((t_at - entered).total_seconds() / 3600)
                 entered = None
             if dst == RESOLVE:
                 if src is None:
                     unknown += 1
                 else:
-                    entered = _t(at)
+                    entered = t_at
         if t["status"] == RESOLVE and entered is not None:
-            waiting.append((now - entered).total_seconds() / 3600)
+            waiting.append((now_ - entered).total_seconds() / 3600)
         reached += any(dst == RESOLVE for _, _, dst in seen)
         reopened += reopened_(seen)
     teams = Counter(t["team"] or "팀 없음" for t in tickets if t["status"] != CLOSED)

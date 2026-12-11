@@ -233,7 +233,7 @@ def test_web_home_shows_sync_failure_and_keeps_old_values(store):
 
 
 def test_web_menu_marks_current_page(store):
-    """메뉴는 누를 수 있는 탭이고 지금 있는 메뉴에 표시가 붙는다(문서/화면_설계.md)."""
+    """메뉴는 누를 수 있는 탭이고 지금 있는 메뉴에 표시가 붙는다(문서/서비스_설계.md §11)."""
     client, _ = web_client(store)
     for path, name in (("/", "홈"), ("/mine", "내 업무"), ("/new", "내 업무"), ("/reports", "리포트"), ("/dashboard", "대시보드"), ("/triage", "트리아지 품질")):
         page = client.get(path).text

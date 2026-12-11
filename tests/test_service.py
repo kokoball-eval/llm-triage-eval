@@ -454,3 +454,12 @@ def test_cli_exit_codes(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "mapping_path", lambda: config.MAPPING_PATH)      # 저장소 예시 설정: fake BTS
     monkeypatch.setattr(config, "sources_path", lambda: config.SOURCES_PATH)
     assert cli.main(["--check"]) == 0 and "BTS 연결 확인 (fake)" in capsys.readouterr().out
+
+
+def test_worker_start_twice_keeps_one_thread(store):
+    """설계 의도 1 — start() 가 두 번 불려도 작업자 스레드는 하나다(GPU 동시 호출 금지)."""
+    w = Worker(store, client_factory=FakeClient)
+    w.start()
+    first = w.thread
+    w.start()
+    assert w.thread is first and first.is_alive()

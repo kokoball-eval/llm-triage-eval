@@ -66,6 +66,12 @@ def test_start_does_nothing_while_another_sync_runs(store):
         assert s.thread is None and s.status()["state"] == "running"
 
 
+def test_status_is_not_running_while_a_write_holds_the_lock(store):
+    """등록·QA 동작이 잠금을 잡은 동안(hold)은 동기화가 아니므로 "읽는 중"으로 보이지 않는다."""
+    s = sync.Syncer(store, FakeTracker(store.path))
+    assert s.hold(lambda: s.status()["state"]) == "never" and not s._holding
+
+
 def test_button_waits_for_running_sync(store, monkeypatch):
     """설계 의도 11 — 겹치지 않는다: [지금 동기화]는 자동 동기화가 끝난 뒤에 돈다."""
     gate, order = threading.Event(), []

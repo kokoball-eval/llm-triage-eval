@@ -33,6 +33,8 @@ class Worker:
         self.thread: threading.Thread | None = None
 
     def start(self) -> None:
+        if self.thread and self.thread.is_alive():   # 설계 의도 1 — 두 번 불려도 작업자는 하나(GPU 동시 호출 금지)
+            return
         self.recover()
         self.thread = threading.Thread(target=self._loop, name="triage-worker", daemon=True)
         self.thread.start()

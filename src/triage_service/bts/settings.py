@@ -93,9 +93,10 @@ def _check_section(name: str, section: dict, schema: dict) -> list[str]:
     for key, typ in schema.items():
         if typ is str and isinstance(section.get(key), str) and not section[key].strip():
             out.append(f"[{name}] {key} 가 비어 있습니다")
-    field = section.get("module_field_id")
-    if isinstance(field, int) and not isinstance(field, bool) and field <= 0:
-        out.append(f"[{name}] module_field_id 는 1 이상의 필드 번호여야 합니다")
+    for key in ("module_field_id", "sprint_field_id"):
+        field = section.get(key)
+        if isinstance(field, int) and not isinstance(field, bool) and field <= 0:
+            out.append(f"[{name}] {key} 는 1 이상의 필드 번호여야 합니다")
     timeout = section.get("timeout_sec")
     if isinstance(timeout, (int, float)) and not isinstance(timeout, bool) and timeout <= 0:
         out.append(f"[{name}] timeout_sec 는 0보다 커야 합니다")

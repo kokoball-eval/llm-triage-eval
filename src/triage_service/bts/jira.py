@@ -67,6 +67,8 @@ class JiraTracker:
         """설계 의도 10 — 숫자 ID 를 기억한다. 최근에 다룬 것이 뒤로 가게 다시 넣는다(마일스톤 검색은 뒤에서 50개를 쓴다)."""
         self.ids.pop(key, None)
         self.ids[key] = issue_id
+        if len(self.ids) > config.JIRA_ID_MEMORY:   # 오래 켜 둔 서버에서 끝없이 늘지 않게(검색은 뒤에서 SYNC_CHUNK 개만 쓴다)
+            self.ids.pop(next(iter(self.ids)))
 
     def ticket(self, key: str) -> Ticket:
         return Ticket(key=key, url=f"{self.s['base_url']}/browse/{key}")
@@ -127,7 +129,8 @@ class JiraTracker:
                 labels += [{"remove": x} for x in now if x.startswith(SPRINT) and x != SPRINT + sprint] +                           ([] if SPRINT + sprint in now else [{"add": SPRINT + sprint}])
             if labels:
                 body["update"] = {"labels": labels}
-            call(self.http, "PUT", f"/rest/api/3/issue/{key}", json=body)
+            if body:
+                call(self.http, "PUT", f"/rest/api/3/issue/{key}", json=body)
         if status:
             moves = call(self.http, "GET", f"/rest/api/3/issue/{key}/transitions").json()["transitions"]
             move = next((t for t in moves if name(t["to"]) == status), None)

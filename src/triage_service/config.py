@@ -53,6 +53,7 @@ CARRY_RECHECK_MINUTES = 10   # 이월한 티켓은 이 시간 안에는 다시 �
 SYNC_LIMIT = 200          # BTS 에서 상태를 읽는 등록 리포트 수의 상한 (설계 의도 8)
 MILESTONE_LIMIT = 500     # 동기화에서 마일스톤 하나당 읽는 BTS 티켓 수의 상한 (sync 설계 의도 8)
 SYNC_CHUNK = 50           # 한 번의 BTS 요청에 담는 티켓 수 (50 이하: Jira 검색의 reconcileIssues 가 ID 50개까지만 받는다. Redmine limit 100)
+JIRA_ID_MEMORY = 500      # Jira 어댑터가 기억하는 티켓 키 → 숫자 ID 수 상한(오래된 것부터 잊는다, jira.py 설계 의도 10)
 
 
 def load_env(path: Path = ENV_PATH) -> None:
@@ -64,7 +65,10 @@ def load_env(path: Path = ENV_PATH) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        v = value.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'"):
+            v = v[1:-1]
+        os.environ.setdefault(key.strip(), v)
 
 
 def mapping_path() -> Path:

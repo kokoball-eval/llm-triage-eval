@@ -183,6 +183,7 @@ class Syncer:
         self.me_error = ""   # 내 계정을 못 읽은 이유 — 티켓 동기화는 멀쩡하니 연결 표시(status)에는 섞지 않고 /mine 에서만 보인다
         self.last: dict | None = None   # {"at": 시각, "result": run() 의 결과}
         self.thread: threading.Thread | None = None
+        self._holding = False
 
     def due(self, at: datetime | None = None) -> bool:
         minutes = config.AUTO_SYNC_MINUTES
@@ -212,7 +213,11 @@ class Syncer:
     def hold(self, fn, *args):
         """설계 의도 11 — BTS 에 쓰는 일을 동기화와 겹치지 않게 같은 잠금 안에서 한다."""
         with self.lock:
-            return fn(*args)
+            self._holding = True
+            try:
+                return fn(*args)
+            finally:
+                self._holding = False
 
     def _locked(self) -> None:
         try:
@@ -252,7 +257,7 @@ class Syncer:
             minutes = (datetime.now() - self.last["at"]).total_seconds() / 60
             out.update(ago=ago(minutes) if minutes >= 1 else "방금", errors=r["errors"],
                        state="ok" if not r["errors"] else "partial" if read else "down")
-        if self.lock.locked():
+        if self.lock.locked() and not self._holding:
             out["state"] = "running"
         return out
 

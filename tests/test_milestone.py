@@ -163,6 +163,15 @@ def test_store_tickets_changes_and_moved_out(store):
     assert store.tickets("0.0.1")[0]["status"] == RESOLVE and "없는키" not in store.ticket_changes()
 
 
+
+def test_store_all_tickets_skip_deleted_milestone(store):
+    """인자 없는 tickets() 는 지금 있는 마일스톤의 티켓만 — BTS 에서 지운 버전의 티켓이 홈·내 업무 숫자에 섞이지 않는다."""
+    store.save_milestones([Milestone("0.0.1"), Milestone("0.1.0")], "t1")
+    store.save_tickets("0.0.1", [bt("A", QA_REVIEW)], "t1")
+    store.save_tickets("0.1.0", [bt("B", QA_REVIEW)], "t1")
+    store.save_milestones([Milestone("0.1.0")], "t2")   # 0.0.1 을 BTS 에서 지움
+    assert [t["key"] for t in store.tickets()] == ["B"]
+
 # ── 동기화 ───────────────────────────────────────────────
 
 def test_sync_reads_versions_and_unreleased_milestones(store):

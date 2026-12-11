@@ -10,7 +10,7 @@
   <input type="text" id="id" name="id" value="{{ user_id or '' }}" autocomplete="username" autocapitalize="off" required>
   {% endif %}
   <label for="password">비밀번호</label>
-  <input type="password" id="password" name="password" autocomplete="current-password" required style="width:100%;padding:8px 10px;font:inherit;border:1px solid var(--line);border-radius:10px">
+  <input type="password" id="password" name="password" autocomplete="current-password" required>
   <div class="row"><button class="primary" type="submit">로그인</button></div>
 </form>
 {% endblock %}

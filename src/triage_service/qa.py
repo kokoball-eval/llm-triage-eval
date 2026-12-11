@@ -99,7 +99,7 @@ def act(store: Store, tracker, rid: int, action: str, comment: str = "", team: s
         if new_team == rules["qa"]:
             raise ValueError([f"{label}은(는) 개발팀으로 넘기는 동작입니다. [모듈]로 팀을 정할 수 없으니 넘길 팀을 고르세요"])
     if action == "fail" and rules and not (rec["assignment"] or {}).get("linked_existing"):   # 설계 의도 8 — 기존 이슈에 연결한 건은 담당을 건드리지 않는다
-        new_team = team_now(rec, store.qa_log().get(rid, []))
+        new_team = team_now(rec, store.qa_log(rid).get(rid, []))
         if new_team not in assign.teams(rules) or new_team == rules["qa"]:   # QA팀·모르는 팀에 있던 건은 모듈 규칙의 팀으로
             new_team = assign.dev_team(rules, rec["final_fields"])
         if new_team == rules["qa"]:   # [모듈]이 없어 규칙도 QA팀이면 담당은 두고 상태만 바꾼다(QA 로 되돌리지 않는다)

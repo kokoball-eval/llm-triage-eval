@@ -52,7 +52,7 @@
 19. 망 접속 모드(cli --lan, auth.py)에서는 로그인하지 않은 요청을 로그인 화면으로 보낸다. 이 PC 자신(127.0.0.1)에서 온 요청은
    지금처럼 받는다. 로그인 화면과 휴대폰 접속 화면(주소·QR)은 망 접속 모드에서만 있다. 받는 주소 목록과 다른 사이트 요청 차단은
    그대로라, 휴대폰은 이 PC 의 와이파이 주소로만 들어온다.
-20. 메뉴는 홈·내 업무·리포트·대시보드·트리아지 품질 다섯 개다(2026-11-26 경민 요청, 문서/화면_설계.md). 홈은 QA 업무 현황만
+20. 메뉴는 홈·내 업무·리포트·대시보드·트리아지 품질 다섯 개다(2026-11-26 경민 요청, 문서/서비스_설계.md §11). 홈은 QA 업무 현황만
    (현재 마일스톤·이번 스프린트·QA Review 이슈와 담당자, [지금 동기화]와 마지막 결과), 내 업무는 지금 처리할 일(내 QA Review·
    회귀 테스트, 검토 대기·실패 리포트 — 버튼이 그 처리 칸으로 데려간다)과 새 리포트 넣기, 내가 넘긴 이슈다. 예전 QA 보드(/qa)는
    홈으로 넘기고, [지금 동기화]는 끝나면 홈으로 돌아간다. 새 리포트 화면(/new)은 링크 미리보기·입력 오류를 다시 그릴 때 쓰고
@@ -173,7 +173,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                     urgent=qa.urgent(rec) and bool(assign_rules), **candidates(rec, values, suggested),
                     allowed=qa.allowed, ACTIONS=qa.ACTIONS, members=reassignable(request, rec),
                     dev_team=assign.dev_team(assign_rules, rec["final_fields"] or {}),
-                    qa_log=store.qa_log().get(rec["id"], []),
+                    qa_log=store.qa_log(rec["id"]).get(rec["id"], []),
                     open_milestones=[m for m in milestones if not m["released"]],
                     milestone=sync.current(milestones) if milestone is None else milestone,
                     sprints=sprint_mod.window(date.today()), sprint_label=sprint_mod.label,   # 설계 의도 18
@@ -192,6 +192,10 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     def counts() -> dict:
         return {s: len(store.list(s)) for s in flow.STATES}
 
+    def _str(form, key: str, default: str = "") -> str:
+        v = form.get(key, default)
+        return v if isinstance(v, str) else default
+
     @app.get("/login", response_class=HTMLResponse)
     def login_page(request: Request):
         if not login:
@@ -203,7 +207,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         if not login:
             raise HTTPException(404)
         form = await request.form()
-        password, user_id = (t if isinstance(t := form.get(k, ""), str) else "" for k in ("password", "id"))
+        password, user_id = _str(form, "password"), _str(form, "id")
         ok = await run_in_threadpool(login.check, password, request.client.host, user_id.strip())   # scrypt(약 40ms)가 다른 요청을 막지 않게
         if not ok:
             error = "너무 많이 틀렸습니다. 1분 뒤에 다시 시도하세요" if ok is None else                 "이름 또는 비밀번호가 맞지 않습니다" if login.users else "비밀번호가 맞지 않습니다"
@@ -223,7 +227,8 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     def connect(request: Request):   # 설계 의도 19 — 휴대폰으로 열 주소와 QR 코드
         if not lan_urls:
             raise HTTPException(404)
-        return page(request, "connect.html", urls=[(u, Markup(segno.make(u).svg_inline(scale=6)), kind) for u, kind in lan_urls], kinds=config.KINDS)
+        return page(request, "connect.html", urls=[(u, Markup(segno.make(u).svg_inline(scale=6)), kind) for u, kind in lan_urls], kinds=config.KINDS,
+                    named=bool(login and login.users))
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request, milestone: str = ""):   # 설계 의도 8·13
@@ -231,7 +236,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         name = shown(milestones, milestone)
         ctx = {}
         if name:   # 설계 의도 20 — 홈은 QA 업무 현황만: 마일스톤·이번 스프린트·QA Review 이슈
-            everything = [t for m in milestones for t in store.tickets(m["name"])]
+            everything = store.tickets()
             ctx = {"summary": metrics.milestone_summary(store, name),
                    "sp": metrics.sprint(everything, sprint_mod.current(date.today()).isoformat(), store.carries()),
                    "review": metrics.qa_review(store.tickets(name), sync.targets(store), store.ticket_changes())}
@@ -256,7 +261,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
 
     @app.get("/mine", response_class=HTMLResponse)
     def mine(request: Request, mode: str = "", who: str = ""):   # 설계 의도 20·22, sync 설계 의도 13 — 화면은 읽어 둔 값만 보여 준다
-        tickets = [t for m in store.milestones() for t in store.tickets(m["name"])]
+        tickets = store.tickets()
         team = syncer.groups.get(assign_rules["qa"], []) if assign_rules and auth.can(user_of(request), "team") else []
         me = next((p for p in team if p.id == who), None) or person(request)   # 리더는 팀원을 골라 본다(설계 의도 22)
         m = me and sync.mine(sync.targets(store), tickets, store.ticket_changes(), store.qa_log(), me)
@@ -275,7 +280,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         BTS 팀 표식과 회귀 실패 때 돌려줄 팀이 어긋난다)."""
         if not auth.can(user_of(request), "reassign"):
             return []
-        return sorted(syncer.groups.get(qa.team_now(rec, store.qa_log().get(rec["id"], [])), []), key=lambda p: p.name)
+        return sorted(syncer.groups.get(qa.team_now(rec, store.qa_log(rec["id"]).get(rec["id"], [])), []), key=lambda p: p.name)
 
     def user_of(request: Request):
         return getattr(request.state, "user", None)
@@ -313,7 +318,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         ctx = {}
         if name:
             tickets, changes = store.tickets(name), store.ticket_changes()
-            everything = [t for m in milestones for t in store.tickets(m["name"])]
+            everything = store.tickets()
             ctx = {"ms": metrics.milestone_summary(store, name), "q": metrics.qa(tickets, changes), "r": metrics.response(tickets, changes),
                    "sp": metrics.sprint(everything, chosen, store.carries())}
         return synced_page(request, "dashboard.html", milestones=milestones, milestone=name, sprints=sprints, sprint=chosen, sprint_now=now_,
@@ -332,7 +337,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     @app.post("/fetch")
     async def fetch(request: Request):
         form = await request.form()
-        link = (form.get("link") if isinstance(form.get("link"), str) else "").strip()
+        link = _str(form, "link").strip()
         try:
             prefill, notice = await run_in_threadpool(reception.preview, sources, store, link)
         except reception.Duplicate as e:
@@ -365,13 +370,13 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     async def register(request: Request, rid: int):
         get_or_404(rid)
         form = await request.form()
-        values = {f: v if isinstance(v := form.get(f, ""), str) else "" for f in FIELDS if f != "모듈"}
+        values = {f: _str(form, f) for f in FIELDS if f != "모듈"}
         values["모듈"] = " / ".join(m for m in form.getlist("모듈") if isinstance(m, str))
-        team = t if isinstance(t := form.get("team", assign.AUTO), str) else assign.AUTO
-        repro = t if isinstance(t := form.get("repro", assign.AUTO), str) else assign.AUTO
-        milestone = t if isinstance(t := form.get("milestone", ""), str) else ""
-        member = t if isinstance(t := form.get("member", assign.AUTO), str) and team == assign.AUTO else assign.AUTO   # 설계 의도 16
-        sprint_ = t if isinstance(t := form.get("sprint", ""), str) else ""
+        team = _str(form, "team", assign.AUTO)
+        repro = _str(form, "repro", assign.AUTO)
+        milestone = _str(form, "milestone")
+        member = _str(form, "member", assign.AUTO) if team == assign.AUTO else assign.AUTO   # 설계 의도 16
+        sprint_ = _str(form, "sprint")
         try:   # DB·BTS 호출은 기다리는 동안 다른 요청을 막지 않게 스레드에서 (설계 의도 6)
             await run_in_threadpool(syncer.hold, review.register, store, tracker, rid, values, assign_rules, team, repro, milestone, member, sprint_,
                                     actor(request)[1])
@@ -389,8 +394,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     async def qa_action(request: Request, rid: int):   # 설계 의도 12
         get_or_404(rid)
         form = await request.form()
-        action, comment, team, chosen = (v if isinstance(v := form.get(k, d), str) else d
-                                         for k, d in (("action", ""), ("comment", ""), ("team", assign.AUTO), ("assignee", "")))
+        action, comment, team, chosen = (_str(form, k, d) for k, d in (("action", ""), ("comment", ""), ("team", assign.AUTO), ("assignee", "")))
         user = user_of(request)
         if action in ("sign", "reassign") and not auth.can(user, action):   # 설계 의도 22 — 서버가 역할로 거절
             return forbidden(request, action)
@@ -399,7 +403,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             return qa_refused(request, rid, ["담당자는 이 이슈의 지금 담당 팀 그룹 구성원 중에서 고르세요(홈에서 동기화하면 목록이 새로 읽힙니다)"], 422, comment, team)
         try:
             result = await run_in_threadpool(syncer.hold, qa.act, store, tracker, rid, action, comment, team, assign_rules,
-                                             *actor(request), bool(user and user.id and user.role == "leader"),
+                                             *actor(request), auth.is_leader(user),
                                              picked.id if picked else "", picked.name if picked else "")
         except ValueError as e:
             return qa_refused(request, rid, e.args[0], 422, comment, team)

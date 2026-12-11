@@ -1,11 +1,15 @@
 {% extends "base.html" %}
-{% block title %}로그인{% endblock %}
+{% block title %}로그인 · {{ APP_NAME }}{% endblock %}
+{% block header %}{% endblock %}{# 첫 실행 설정과 같은 가운데 카드 — 로그인 전에는 메뉴가 없어 머리줄을 뺀다 #}
 {% block body %}
-<span class="brand-mark big">{% include "_icon.svg" %}</span>
-<h1>로그인</h1>
-<p class="muted">{% if named %}내 이름(로그인 이름)과 비밀번호를 넣으세요.{% else %}망 접속 모드입니다. 시연 비밀번호를 넣으세요.{% endif %}</p>
+<div class="setup card login">
+<div class="hero">
+  <span class="brand-mark big">{% include "_icon.svg" %}</span>
+  <h1>{{ APP_NAME }} <span class="en">{{ APP_NAME_EN }}</span></h1>
+  <p class="muted">{% if named %}내 이름(로그인 이름)과 비밀번호를 넣으세요.{% else %}망 접속 모드입니다. 시연 비밀번호를 넣으세요.{% endif %}</p>
+</div>
 {% if error %}<div class="box error">{{ error }}</div>{% endif %}
-<form method="post" action="/login" style="max-width:360px">
+<form method="post" action="/login">
   {% if named %}
   <label for="id">로그인 이름</label>
   <input type="text" id="id" name="id" value="{{ user_id or '' }}" autocomplete="username" autocapitalize="off" required>
@@ -14,4 +18,6 @@
   <input type="password" id="password" name="password" autocomplete="current-password" required>
   <div class="row"><button class="primary" type="submit">로그인</button></div>
 </form>
+{% if named %}<p class="muted skip">계정이 없거나 비밀번호를 잊었으면 서버를 설치한 사람에게 요청하세요.</p>{% endif %}
+</div>
 {% endblock %}

@@ -22,6 +22,10 @@
    서버를 멈추고 .env·설정을 다시 읽어 평소처럼 시작한다 — 실행 중에 설정을 바꿔 끼우지 않아 시작 검사를 그대로 거친다. --check 와
    --lan 에서는 띄우지 않는다(--lan 은 지금처럼 공용 시연 비밀번호, 마법사를 망에 열지 않기). Ctrl+C 로 닫으면 시작하지 않고 끝낸다.
    계정은 있는데 처리 기록(DB)이 없으면 다른 설치에서 옮기다 빠뜨렸을 수 있어 한 줄 경고한다(setup 설계 의도 1).
+9. 계정 없이 둘러보는 중(계정 파일 없음, --lan 아님)에는 작업 페이지의 [계정 만들기](app 설계 의도 29)가 이 서버를 멈추게 하고,
+   main 을 처음부터 다시 돌려 첫 실행 마법사로 돌아간다. 이때만 uvicorn.Server 로 띄워 멈출 손잡이(should_exit)를 쥔다.
+   작업자(Worker)는 다시 돌 때도 같은 것을 넘겨 쓴다 — 작업자 스레드는 멈출 수 없어서, 새로 만들면 돌던 트리아지와 새 작업자가
+   모델을 동시에 부르고 새 작업자의 복구가 그 건을 '중단됨'으로 덮는다(worker 설계 의도 1·4).
 """
 
 import os
@@ -40,9 +44,10 @@ from triage_service.intake import settings as intake_settings
 from triage_service.store import Store
 from triage_service.web.app import create_app
 from triage_service.web.setup_app import create_setup_app
+from triage_service.worker import Worker
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
     """uv run triage-serve [--check | --lan]. --check 는 서버를 띄우지 않고 BTS 연결(설정·토큰·검색 권한)만 확인한다."""
     argv = sys.argv[1:] if argv is None else argv
     sys.stdout.reconfigure(encoding="utf-8")
@@ -122,10 +127,26 @@ def main(argv: list[str] | None = None) -> int:
     if users:
         print(f"사람별 로그인: {len(users)}명 ({config.USERS_PATH.name})")
     print(f"작업 페이지: http://{config.HOST}:{config.PORT}  · BTS: {loaded['use']} ({config.mapping_path().name})  (종료: Ctrl+C)")
-    app = create_app(store, tracker=make_tracker(loaded, store), sources=intake.make_sources(loaded_sources),
-                     sources_off=loaded_sources["off"], assign_rules=loaded["assign"], allowed_hosts=hosts, login=login, lan_urls=urls)
-    uvicorn.run(app, host=host, port=config.PORT, proxy_headers=login is None)   # 로그인이 있으면 X-Forwarded-For 로 이 PC 인 척하는 것을 막는다
-    return 0
+    again = {}
+
+    def setup_again() -> None:   # 설계 의도 9
+        again["yes"] = True
+        server.should_exit = True
+
+    offer = not users and "--lan" not in argv
+    worker = worker or Worker(store)
+    app = create_app(store, worker, tracker=make_tracker(loaded, store), sources=intake.make_sources(loaded_sources),
+                     sources_off=loaded_sources["off"], assign_rules=loaded["assign"], allowed_hosts=hosts, login=login, lan_urls=urls,
+                     setup_again=setup_again if offer else None)
+    if not offer:
+        uvicorn.run(app, host=host, port=config.PORT, proxy_headers=login is None)   # 로그인이 있으면 X-Forwarded-For 로 이 PC 인 척하는 것을 막는다
+        return 0
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=config.PORT, proxy_headers=True))
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        return 0
+    return main(argv, worker) if again else 0
 
 
 

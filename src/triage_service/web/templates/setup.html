@@ -1,23 +1,44 @@
 {% extends "base.html" %}
 {% from "_steps.html" import steps %}
 {# 첫 실행 마법사 (setup_app.py) — 시작 → BTS 연결 → 프로젝트 → 계정. 토큰·비밀번호는 다시 채워 보이지 않는다 #}
-{% block head %}{% if step in ("done", "skipped") %}<meta http-equiv="refresh" content="3;url=/">{% endif %}{% endblock %}
-{% block title %}첫 실행 설정{% endblock %}
+{% block head %}{% if step in ("done", "skipped", "again") %}<meta http-equiv="refresh" content="3;url=/">{% endif %}{% endblock %}
+{% block title %}첫 실행 설정 · {{ APP_NAME }}{% endblock %}
+{% block header %}{% endblock %}{# 메뉴가 없는 화면이라 머리줄을 뺀다 — 이름은 카드 안 로고가 대신한다 #}
 {% block body %}
+<div class="setup card">
+{% if step == "start" %}
+<div class="hero">
+  <span class="brand-mark big">{% include "_icon.svg" %}</span>
+  <h1>{{ APP_NAME }} <span class="en">{{ APP_NAME_EN }}</span></h1>
+  <p>버그 리포트를 넣으면 이 PC 의 LLM 이 <span style="white-space:nowrap">분류·우선순위·처리</span>를 제안하고, 사람이 확인해 BTS 에 등록합니다.</p>
+</div>
+{% else %}
 <span class="brand-mark big">{% include "_icon.svg" %}</span>
 <h1>첫 실행 설정</h1>
+{% endif %}
 {% set now = {"bts": 0, "project": 1, "account": 2, "done": 3}.get(step, -1) %}
 {% if now >= 0 %}{{ steps(["BTS 연결", "프로젝트", "관리자 계정", "완료"], now) }}{% endif %}
 {% if error %}<div class="box error" role="alert">{{ error }}</div>{% endif %}
 
 {% if step == "start" %}
-<p>계정이 아직 없습니다. 처음 설치했다면 관리자 계정과 BTS 연결을 만듭니다.</p>
-<form method="post" action="/setup/start" class="row">
-  <button class="primary" type="submit" name="choice" value="new">처음 설치했어요</button>
-  <button type="submit" name="choice" value="have">이미 계정이 있어요</button>
-  <button type="submit" name="choice" value="skip">계정 없이 둘러보기</button>
+<div class="flow">
+  <div class="card"><strong>1 접수</strong><br><span class="muted">이슈 링크나 리포트를 붙여 넣기</span></div><i>→</i>
+  <div class="card"><strong>2 트리아지 제안</strong><br><span class="muted">분류·모듈·우선순위·처리를 LLM 이 제안</span></div><i>→</i>
+  <div class="card"><strong>3 확인·등록</strong><br><span class="muted">사람이 고친 뒤 Jira·Redmine 에 등록</span></div>
+</div>
+<ul class="points">
+  <li><strong>모델은 이 PC 의 Ollama 에서</strong> — 리포트를 외부 AI 서비스로 보내지 않습니다.</li>
+  <li><strong>사람이 모든 결과를 확인</strong>한 뒤에만 BTS 에 등록합니다.</li>
+  <li><strong>BTS 가 원본</strong> — 상태·담당은 Jira·Redmine 과 맞춰 읽고 씁니다.</li>
+</ul>
+<p class="muted">준비물: BTS 사이트 주소와 API 토큰. 없으면 가짜 BTS 로 먼저 체험할 수 있습니다.</p>
+<form method="post" action="/setup/start">
+  <div class="actions">
+    <button class="primary" type="submit" name="choice" value="new">시작하기</button>
+    <button type="submit" name="choice" value="have">다른 PC·팀 서버에서 쓰던 중이에요</button>
+  </div>
+  <p class="skip"><button class="quiet" type="submit" name="choice" value="skip">계정 없이 둘러보기</button><br><span class="muted">이 PC 에서만 로그인 없이 씁니다. 계정을 만들기 전까지 실행할 때마다 이 화면이 다시 나옵니다.</span></p>
 </form>
-<p class="muted">계정 없이 둘러보면 이 PC 에서만 로그인 없이 씁니다. 계정을 만들기 전까지 실행할 때마다 이 화면이 다시 나옵니다.</p>
 
 {% elif step == "have" %}
 <div class="box">
@@ -83,5 +104,12 @@
 
 {% elif step == "skipped" %}
 <div class="box" role="status">계정 없이 시작합니다 — 잠시 뒤 홈으로 갑니다.</div>
+
+{% elif step == "again" %}
+<div class="box" role="status">작업 페이지를 멈추고 시작 화면을 다시 띄우는 중입니다 — 잠시 뒤 시작 화면으로 갑니다.</div>
+
+{% elif step == "busy" %}
+<p><a class="button" href="/" data-go>홈으로</a></p>
 {% endif %}
+</div>
 {% endblock %}

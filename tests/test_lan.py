@@ -60,6 +60,7 @@ def test_lan_requires_login_then_works(store):
     assert client.post("/fetch", data={"url": "x"}, follow_redirects=False).headers["location"] == "/login"   # 쓰기 요청도
     login_page = client.get("/login").text
     assert 'href="/reports"' not in login_page and "class=\"bts" not in login_page   # 로그인 전에는 메뉴·BTS 연결 상태를 보이지 않는다
+    assert '<header id="top">' not in login_page and 'class="setup card login"' in login_page   # 첫 실행 설정과 같은 가운데 카드
     r = client.post("/login", data={"password": "틀림"})
     assert r.status_code == 401 and "비밀번호가 맞지 않습니다" in r.text and "class=\"bts" not in r.text
     r = client.post("/login", data={"password": PASSWORD}, follow_redirects=False)

@@ -95,6 +95,10 @@
 28. 길 찾기 보조(2026-12-11 경민 승인): 상세 화면은 네 곳(리포트·홈·내 업무·새 리포트)에서 들어오므로 맨 위에 "리포트 › #번호 제목"
    브레드크럼을 둔다. BTS 상태 이름(영어 다섯 개)에는 뜻을 브라우저 기본 툴팁(abbr title)으로 단다(_status.html). 툴팁은 보조
    설명이라 휴대폰에서 안 보여도 되고, 업무에 꼭 필요한 뜻(대시보드 흐름·내 업무 단계)은 화면에 글로 적혀 있다.
+29. 계정 없이 둘러보는 중(계정 파일 없음, 이 PC 만)에는 머리줄에 [계정 만들기]를 둔다(2026-12-11 경민 승인). 누르면 cli 가 이 서버를
+   멈추고 같은 주소에 첫 실행 마법사를 다시 띄운다(cli 설계 의도 9) — 프로그램을 다시 실행하지 않아도 시작 화면으로 돌아간다.
+   트리아지 중인 건은 그대로 이어진다(작업자를 넘겨 씀). BTS 동기화가 도는 중이면 거절하고, 아니면 동기화 잠금을 쥔 채 멈춘다 —
+   멈추는 서버의 동기화와 다음 서버의 동기화가 BTS 에 함께 쓰지 않게(배정·이월 코멘트).
 """
 
 from contextlib import asynccontextmanager
@@ -123,7 +127,7 @@ from triage_service.store import Store
 from triage_service.worker import Worker
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-templates.env.globals.update(TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
+templates.env.globals.update(APP_NAME=config.APP_NAME, APP_NAME_EN=config.APP_NAME_EN, TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
                              STATES=flow.STATES, PENDING=flow.PENDING, REVIEW=flow.REVIEW, FAILED=flow.FAILED, REGISTERED=flow.REGISTERED, STATUSES=STATUSES,
                              STATUS_TONES={"QA Review": "info", "In Dev": "warn", "Resolve": "violet", "Check": "muted", "Closed": "ok"},   # BTS 상태 색(base.html 토큰)
                              STATUS_HELP={"QA Review": "QA 재현 확인 중", "In Dev": "개발 대응 중", "Resolve": "수정 완료 — 회귀 테스트 필요",
@@ -137,9 +141,10 @@ MINE_TABS = {"": "전체", "repro": "재현 확인", "retest": "회귀 테스트
 def create_app(store: Store | None = None, worker: Worker | None = None, tracker=None,
                start_worker: bool = True, allowed_hosts=config.ALLOWED_HOSTS,
                sources: list | None = None, sources_off: dict | None = None, assign_rules: dict | None = None,
-               login: auth.Login | None = None, lan_urls: list[tuple[str, str]] | None = None) -> FastAPI:
+               login: auth.Login | None = None, lan_urls: list[tuple[str, str]] | None = None, setup_again=None) -> FastAPI:
     """assign_rules: 자동 배정 규칙(설정 [assign], 없으면 배정하지 않음). tracker 를 넘기지 않으면 설정 파일에서 둘 다 읽는다.
-    login·lan_urls: 망 접속 모드(cli --lan)의 로그인과 휴대폰으로 열 수 있는 (주소, 종류) 목록 — 없으면 지금처럼 이 PC 만 받는다(설계 의도 19)."""
+    login·lan_urls: 망 접속 모드(cli --lan)의 로그인과 휴대폰으로 열 수 있는 (주소, 종류) 목록 — 없으면 지금처럼 이 PC 만 받는다(설계 의도 19).
+    setup_again: 계정 없이 둘러보는 중일 때 첫 실행 마법사로 돌아가게 하는 콜백(설계 의도 29, cli 가 넘긴다)."""
     store = store or Store(config.DB_PATH)
     worker = worker or Worker(store)
     if tracker is None:
@@ -156,7 +161,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             worker.start()
         yield
 
-    app = FastAPI(title="트리아지 작업 페이지", lifespan=lifespan)
+    app = FastAPI(title=config.APP_NAME, lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(allowed_hosts))
 
     @app.middleware("http")
@@ -182,7 +187,8 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     def page(request: Request, name: str, status_code: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"bts": syncer.status(), "lan": bool(lan_urls), "user": getattr(request.state, "user", None),
                                                           "todo_count": 0 if ctx.get("guest") else todo_count(request),
-                                                          "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name, **ctx}, status_code=status_code)
+                                                          "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name,
+                                                          "setup_again": bool(setup_again) and not ctx.get("guest"), **ctx}, status_code=status_code)
 
     def todo_count(request: Request) -> int:
         """설계 의도 26 — 레일의 내 업무 배지: 지금 처리할 일 수(내 차례 티켓 + 검토 대기 + 실패). 읽어 둔 DB 값만 쓴다."""
@@ -281,6 +287,15 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         done = RedirectResponse("/login", status_code=303)
         done.delete_cookie(auth.COOKIE)
         return done
+
+    @app.post("/setup/again", response_class=HTMLResponse)
+    def back_to_setup(request: Request):   # 설계 의도 29
+        if not setup_again or request.client.host not in ("127.0.0.1", "::1"):
+            raise HTTPException(404)
+        if not syncer.lock.acquire(blocking=False):   # 놓지 않는다 — 이 서버는 곧 멈춘다
+            return page(request, "setup.html", status_code=409, step="busy", guest=True, error="BTS 동기화 중입니다 — 끝난 뒤 다시 누르세요.")
+        setup_again()
+        return page(request, "setup.html", step="again", guest=True)
 
     @app.get("/connect", response_class=HTMLResponse)
     def connect(request: Request):   # 설계 의도 19 — 휴대폰으로 열 주소와 QR 코드

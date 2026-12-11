@@ -24,6 +24,7 @@ from pathlib import Path
 from triage_eval.config import DATA, ROOT
 from triage_service.contracts import CHECK, IN_DEV, QA_REVIEW, RESOLVE
 
+APP_NAME, APP_NAME_EN = "LLM 트리아지", "LLM Triage"   # 화면에 보이는 프로그램 이름(한국어가 주, 영어는 작게)
 DB_PATH = DATA / "서비스" / "service.db"
 HOST = "127.0.0.1"
 PORT = 8000

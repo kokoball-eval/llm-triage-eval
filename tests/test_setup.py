@@ -6,9 +6,13 @@ import httpx2
 import pytest
 from starlette.testclient import TestClient
 
+from conftest import FakeClient
+from test_milestone import fake, store   # noqa: F401 — store 는 픽스처
 from triage_service import auth, cli, config, setup
 from triage_service.bts import make_tracker, settings
+from triage_service.web.app import create_app
 from triage_service.web.setup_app import create_setup_app
+from triage_service.worker import Worker
 
 TOKEN = "jira-secret-token-123"
 PASSWORD = "admin-pass-1234"
@@ -62,6 +66,14 @@ def test_setup_opens_only_without_accounts_and_only_on_this_pc(paths):
     config.USERS_PATH.parent.mkdir(parents=True)
     config.USERS_PATH.write_text("", encoding="utf-8")
     assert client(app).get("/setup").status_code == 404   # 계정 파일이 생기면 다시 열리지 않는다
+
+
+def test_start_page_introduces_the_service_without_the_work_header(paths):
+    page = client(create_setup_app()).get("/setup").text
+    assert '<header id="top">' not in page and 'class="setup card"' in page   # 메뉴가 없는 화면 — 머리줄 없이 가운데 카드
+    assert "사람이 확인해 BTS 에 등록" in page and "준비물" in page and 'value="skip"' in page
+    bts = client(create_setup_app()).post("/setup/start", data={"choice": "new"}).text
+    assert '<header id="top">' not in bts and "첫 실행 설정" in bts
 
 
 def test_fake_flow_creates_leader_linked_to_token_owner(paths):
@@ -171,6 +183,53 @@ def test_cli_runs_setup_only_without_accounts(paths, monkeypatch, capsys):
     config.DB_PATH.unlink(missing_ok=True)
     cli.main(["--check"])
     assert "처리 기록(service.db)이 없습니다" in capsys.readouterr().out and calls == [1]
+
+
+def browsing(store, setup_again=None):
+    app = create_app(store, Worker(store, client_factory=FakeClient), fake(store), start_worker=False,
+                     allowed_hosts=("127.0.0.1",), sources=[], setup_again=setup_again)
+    return client(app)
+
+
+def test_browsing_without_accounts_can_go_back_to_setup(store):
+    called = []
+    c = browsing(store, lambda: called.append(1))
+    assert 'action="/setup/again"' in c.get("/").text and "LLM 트리아지" in c.get("/").text
+    r = c.post("/setup/again")
+    assert r.status_code == 200 and "시작 화면을 다시 띄우는 중" in r.text and called == [1]
+    assert client(c.app, "192.168.0.5").post("/setup/again").status_code == 404   # 이 PC 에서만
+    plain = browsing(store)   # 계정이 있거나 --lan 이면 cli 가 콜백을 넘기지 않는다
+    assert 'action="/setup/again"' not in plain.get("/").text and plain.post("/setup/again").status_code == 404
+
+
+def test_go_back_to_setup_refused_while_syncing(store):
+    called = []
+    c = browsing(store, lambda: called.append(1))
+    c.app.state.syncer.lock.acquire()   # 뒤에서 동기화가 도는 중
+    r = c.post("/setup/again")
+    assert r.status_code == 409 and "BTS 동기화 중" in r.text and called == []
+
+
+def test_cli_back_to_setup_reruns_wizard(paths, monkeypatch):
+    monkeypatch.setattr(config, "load_env", lambda: None)
+    monkeypatch.setenv("TRIAGE_BTS_MAPPING", str(config.MAPPING_PATH))
+    monkeypatch.setattr(cli.uvicorn, "run", lambda *a, **k: pytest.fail("계정이 없으면 멈출 수 있는 서버로 띄운다"))
+    wizard, runs = [], []
+    monkeypatch.setattr(cli, "run_setup", lambda: wizard.append(1) or len(wizard) < 3)   # 둘러보기 두 번, 세 번째는 Ctrl+C
+
+    class Server:
+        def __init__(self, conf):
+            self.app = conf.app
+
+        def run(self):
+            runs.append(1)
+            assert client(self.app).post("/setup/again").status_code == 200   # [계정 만들기]
+
+    workers = []
+    monkeypatch.setattr(cli, "Worker", lambda store: workers.append(Worker(store, client_factory=FakeClient)) or workers[-1])
+    monkeypatch.setattr(cli.uvicorn, "Server", Server)
+    assert cli.main([]) == 0 and wizard == [1, 1, 1] and runs == [1, 1]
+    assert len(workers) == 1   # 다시 돌 때도 작업자는 하나 — 모델을 동시에 부르지 않게
 
 
 def test_empty_token_line_in_env_is_a_clash(paths, monkeypatch):

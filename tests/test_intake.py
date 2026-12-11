@@ -320,9 +320,29 @@ def test_hidden_source_fields_must_match_real_source(web, source, url):
 
 
 def test_fetch_failure_falls_back_to_paste(web):
+    """가져오지 못하면 이유를 봇 말풍선으로 보이고, 넣은 말을 입력 칸에 남겨 바로 본문을 붙여 넣게 한다 (app 설계 의도 9)."""
     r = web.post("/fetch", data={"link": "https://evil.example/x"})
-    assert r.status_code == 422 and "등록되지 않은 출처" in r.text and 'name="body"' in r.text
+    assert r.status_code == 422 and "등록되지 않은 출처" in r.text and 'name="body"' not in r.text
+    assert '<div class="msg me">https://evil.example/x</div>' in r.text and ">https://evil.example/x</textarea>" in r.text
     assert "discord 꺼짐(토큰 없음(DISCORD_BOT_TOKEN))" in r.text
+
+
+def test_pasted_message_fills_the_confirm_card_without_receiving(web):
+    """링크가 아닌 입력은 첫 줄을 제목, 나머지를 본문 후보로 카드에 채운다. 접수는 [트리아지 시작] 뒤 (reception 설계 의도 4)."""
+    page = web.post("/fetch", data={"link": "보스전 화면 멈춤\r\n궁극기 쓰면 5초 멈춘 뒤 튕깁니다.\n재현 3/3"}).text
+    assert 'name="title" value="보스전 화면 멈춤"' in page and ">궁극기 쓰면 5초 멈춘 뒤 튕깁니다.\n재현 3/3</textarea>" in page
+    assert 'name="source" value="paste"' in page and "첫 줄이 제목" in page and web.store.list() == []
+    one = web.post("/fetch", data={"link": "한 줄짜리 제보"}).text            # 한 줄이면 본문도 같은 줄(사람이 고친다)
+    assert 'name="title" value="한 줄짜리 제보"' in one and ">한 줄짜리 제보</textarea>" in one
+    spaced = web.post("/fetch", data={"link": "https://a.example 링크 뒤에 설명"}).text   # 공백이 있으면 링크가 아니라 붙여넣기
+    assert 'name="source" value="paste"' in spaced and "가져오지 못했습니다" not in spaced
+
+
+def test_empty_or_script_message_is_handled(web):
+    r = web.post("/fetch", data={"link": "   "})
+    assert r.status_code == 422 and "링크나 리포트 내용을 넣어 주세요" in r.text
+    page = web.post("/fetch", data={"link": "<script>alert(1)</script>\n본문"}).text   # 보낸 말·카드 모두 글자로만 보인다
+    assert "<script>alert(1)</script>" not in page and "&lt;script&gt;alert(1)&lt;/script&gt;" in page
 
 
 def test_too_long_fetched_body_must_be_trimmed(web):

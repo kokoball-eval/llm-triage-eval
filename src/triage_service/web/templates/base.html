@@ -22,7 +22,7 @@
     header { border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:24px; align-items:center; flex-wrap:wrap; background:var(--surface); }
     header a { color:var(--muted); text-decoration:none; font-weight:600; }
     header a.logo { color:var(--fg); font-size:18px; margin-right:auto; }
-    /* 머리 메뉴 — 누를 수 있는 탭(알약)과 지금 있는 메뉴 표시. 새 리포트 화면의 탭(nav.tabs)과 같은 모양 (문서/서비스_설계.md §11) */
+    /* 머리 메뉴 — 누를 수 있는 탭(알약)과 지금 있는 메뉴 표시 (문서/서비스_설계.md §11) */
     nav.menu { display:flex; gap:6px; flex-wrap:wrap; }
     nav.menu a { padding:6px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--muted); cursor:pointer; }
     nav.menu a:hover { border-color:var(--accent); color:var(--accent); background:var(--soft); }
@@ -66,12 +66,20 @@
     .steps i { font-style:normal; color:var(--muted); }
     .badge { display:inline-block; min-width:1.6em; text-align:center; background:var(--accent); color:var(--on-accent); border-radius:999px; padding:0 8px; font-size:13px; }
     .steps span.now { background:var(--accent); color:var(--on-accent); }
-    nav.tabs { display:flex; gap:8px; margin:12px 0; }
-    nav.tabs a { padding:6px 18px; border-radius:999px; border:1px solid var(--line); color:var(--muted); text-decoration:none; font-weight:600; }
-    nav.tabs a.on { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
     details.more { margin-top:16px; border:1px solid var(--line); border-radius:var(--radius); padding:8px 16px; }
     details.more summary { cursor:pointer; font-weight:600; color:var(--muted); }
-    .big-input { font-size:17px; padding:12px 14px; }
+    /* 채팅형 접수(새 리포트) — 봇 말풍선·보낸 말·확인 카드·아래 입력 줄 (app.py 설계 의도 9) */
+    .chat { display:flex; flex-direction:column; gap:10px; }
+    .msg { max-width:80%; padding:10px 14px; border-radius:var(--radius); border:1px solid var(--line); background:var(--surface); word-break:break-word; }
+    .msg.bot { align-self:flex-start; background:var(--soft); }
+    .msg.me { align-self:flex-end; background:var(--tint); border-color:var(--tint); white-space:pre-wrap; }
+    .msg.error { border-color:var(--bad); color:var(--bad); background:var(--surface); }
+    .msg.confirm { max-width:100%; align-self:stretch; }
+    form.say { display:flex; gap:8px; align-items:flex-end; margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+    form.say textarea { min-height:0; resize:vertical; }
+    form.say button { white-space:nowrap; }
+    .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+    @media (max-width:520px) { .msg { max-width:100%; } }
     /* 카드·막대·두 단 배치 — 대시보드와 상세 화면이 함께 쓴다(app.py 설계 의도 10) */
     .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; }
     .card { border:1px solid var(--line); border-radius:var(--radius); padding:14px 18px; background:var(--surface); }

@@ -101,7 +101,7 @@ def test_web_mine(store):
     assert "지금 처리할 일이 없습니다" in page and "내가 넘긴 이슈" in page and key in page   # QA 담당은 나라 넘긴 이슈에
 
 
-def test_web_mine_lists_review_and_failed_reports_and_new_form(store):
+def test_web_mine_lists_review_and_failed_reports_and_new_button(store):
     from test_service import DEV_ITEMS, triaged
     from triage_service import flow
     tracker = fake(store)
@@ -112,8 +112,8 @@ def test_web_mine_lists_review_and_failed_reports_and_new_form(store):
     page = client.get("/mine").text
     assert f'href="/reports/{rid}#review"' in page and "8칸 확인하고 등록" in page
     assert f'href="/reports/{failed}"' in page and "모델 응답 없음" in page
-    assert "+ 새 리포트 넣기" in page and 'action="/reports"' in page and '<details class="more" id="new" >' in page   # 평소에는 접혀 있음
-    assert 'action="/fetch"' in client.get("/mine?mode=link").text and "open" in client.get("/mine?mode=link").text.split('id="new"')[1][:10]
+    assert '<a class="button primary" href="/new">+ 새 리포트</a>' in page   # 접수는 새 리포트 한 곳, 내 업무에는 버튼만
+    assert 'action="/fetch"' not in page and 'action="/reports"' not in page
 
 
 def test_web_mine_without_rules(store):

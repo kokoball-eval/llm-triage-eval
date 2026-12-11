@@ -8,6 +8,10 @@
    폐기·실패한 리포트의 링크도 다시 접수하지 않는다. 같은 원문을 두 번 판단하지 않고 기존 리포트에서 다시 시도한다.
 3. 접수할 때 숨은 칸의 출처·링크가 그 링크를 맡는 실제 출처·맞춘 링크와 같은지 확인한다. 손으로 만든 요청으로 다른 링크를
    "이미 접수"로 만들거나 중복 확인을 피하는 일을 막는다.
+4. 새 리포트 화면의 입력은 한 칸이다(채팅형 접수). 공백 없이 http(s):// 로 시작하면 링크로 보고 preview() 로 가져오고,
+   아니면 붙여 넣은 리포트로 본다. 붙여넣기도 바로 접수하지 않고 같은 확인 카드(입력 칸)를 채워 사람이 제목·입력 종류를
+   확인한 뒤 [트리아지 시작]을 눌러야 accept() 로 들어온다. 첫 줄을 제목 후보, 나머지를 본문 후보로 채우는 것은 규칙일 뿐
+   LLM 을 쓰지 않으며, 모델 입력은 사람이 확정한 제목·본문 그대로라 측정한 입력 형식과 같다.
 """
 
 from triage_service.config import BODY_MAX, TITLE_MAX
@@ -35,10 +39,27 @@ def preview(sources: list, store: Store, link: str) -> tuple[dict, str]:
     prefill = {"track": report.track, "title": report.title, "body": report.body, "board": report.board,
                "posted_at": report.posted_at, "reporter": report.reporter, "source": report.source,
                "url": report.url, "link": link}
-    notice = f"{source.name} 에서 가져왔습니다. 내용을 확인하고 고친 뒤 [트리아지]를 누르세요."
+    notice = f"{source.name} 에서 가져왔습니다. 내용을 확인하고 고친 뒤 [트리아지 시작]을 누르세요."
     if len(report.title) > TITLE_MAX or len(report.body) > BODY_MAX:
         notice += f" 제목은 {TITLE_MAX}자, 본문은 {BODY_MAX}자까지 받습니다(측정한 리포트 길이 범위). 요점만 남겨 줄여 주세요."
     return prefill, notice
+
+
+def from_message(sources: list, store: Store, text: str) -> tuple[dict, str]:
+    """채팅 입력 한 칸 → (확인 카드에 채울 값, 안내 문구) (설계 의도 4). said 는 화면에 보낸 말로 다시 보일 원래 입력이다.
+    빈 입력은 InputError, 링크는 preview() 와 같은 예외를 낸다."""
+    text = text.strip()
+    if not text:
+        raise InputError("링크나 리포트 내용을 넣어 주세요")
+    if not any(c.isspace() for c in text) and text.lower().startswith(("http://", "https://")):
+        prefill, notice = preview(sources, store, text)
+    else:
+        first, _, rest = text.partition("\n")
+        prefill = {"track": "A", "title": first.strip(), "body": rest.strip() or text, "source": "paste"}
+        notice = "붙여 넣은 내용으로 칸을 채웠습니다. 첫 줄이 제목입니다. 확인하고 고친 뒤 [트리아지 시작]을 누르세요."
+        if len(prefill["title"]) > TITLE_MAX or len(prefill["body"]) > BODY_MAX:
+            notice += f" 제목은 {TITLE_MAX}자, 본문은 {BODY_MAX}자까지 받습니다(측정한 리포트 길이 범위). 요점만 남겨 줄여 주세요."
+    return {**prefill, "said": text}, notice
 
 
 def accept(sources: list, store: Store, form: dict) -> Report:

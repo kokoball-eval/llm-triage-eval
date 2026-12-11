@@ -359,19 +359,20 @@ def test_web_home_is_qa_status_only_and_reports_live_in_list(web, store):
     assert web.get("/reports?state=없는상태").status_code == 200
 
 
-def test_web_new_has_two_tabs(web):
-    """붙여넣기·링크 두 탭을 주소로 고르고, 모르는 값은 붙여넣기로 간다 (app 설계 의도 9)."""
-    paste, link = web.get("/new?mode=paste").text, web.get("/new?mode=link").text
-    assert 'name="body"' in paste and 'name="link"' in paste and 'action="/fetch"' not in paste
-    assert 'action="/fetch"' in link and 'name="body"' not in link
-    assert web.get("/new?mode=엉뚱").text == web.get("/new").text == paste
-    assert "켜진 출처" in paste and "켜진 출처" in link
+def test_web_new_is_one_chat_input(web):
+    """새 리포트는 입력 한 칸(링크·붙여넣기)이고, 확인 카드는 무언가 넣은 뒤에만 나온다. 예전 탭 주소도 같은 화면 (app 설계 의도 9)."""
+    page = web.get("/new").text
+    assert 'action="/fetch"' in page and 'name="link"' in page and 'name="body"' not in page and "켜진 출처" in page
+    assert "e.isComposing" in page and 'href="/reports"' in page        # 한글 조합 중 Enter 는 보내지 않음, 지난 리포트는 리포트 메뉴
+    assert web.get("/new?mode=link").text == page
 
 
 def test_web_new_opens_extra_fields_only_when_filled(web):
-    assert "<details class=\"more\" >" in web.get("/new").text
-    page = web.post("/fetch", data={"link": "https://evil.example/x"}).text   # 실패해도 붙여넣기 탭
-    assert 'name="body"' in page and "추가 정보" in page
+    page = web.post("/fetch", data={"link": "제목\n본문"}).text
+    assert 'name="body"' in page and "<details class=\"more\" >" in page and "추가 정보" in page
+    form = form_of(DEV_ITEMS[0]) | {"title": ""}                   # 접수 오류면 카드에 이유와 넣은 값을 다시 보인다
+    r = web.post("/reports", data=form)
+    assert r.status_code == 422 and "제목과 본문을 모두 넣으세요" in r.text and 'action="/reports"' in r.text
 
 
 def test_web_detail_marks_current_step(web, store):

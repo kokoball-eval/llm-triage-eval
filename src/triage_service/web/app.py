@@ -19,10 +19,14 @@
 8. 첫 화면(/)은 하고 싶은 일을 고르는 입구 카드이고, 리포트 표는 /reports 다. 입구마다 단계 표시를 붙여 다음에 무엇이
    일어나는지 미리 보인다. 색·모서리 같은 디자인 값은 base.html 의 :root 한 곳에서만 정한다. 외부 글꼴·이미지를 쓰지
    않아 사내망에서도 같게 보이고, 최근 5건은 store.list() 결과를 자를 뿐이라 새 규칙이 없다.
-9. 새 리포트 화면은 "직접 붙여넣기"와 "링크로 가져오기" 두 탭이고 탭은 주소(/new?mode=)로 고른다(자바스크립트 없음).
-   모르는 mode 값은 붙여넣기로 간다. 가져오기가 실패하거나 중복이면 붙여넣기 탭에 이유를 보여 줘 바로 직접 붙여
-   넣을 수 있다(기존 동작과 시험 그대로). 게시판·작성자·참고 칸은 입력 종류에 따라 쓰는 칸이라 <details> 로 접고,
-   가져오기로 채워졌으면 펼친다. 폼의 칸 이름과 전송 주소는 바꾸지 않아 입력 검사·접수 규칙은 그대로다.
+9. 새 리포트 화면(/new)은 채팅형 접수 한 곳이다. 입력 한 칸에 링크나 리포트 내용을 넣으면(POST /fetch, 구분은
+   reception 설계 의도 4) 확인 카드에 칸을 채워 보여 주고, 사람이 고친 뒤 [트리아지 시작](POST /reports)을 누르면
+   상세 화면으로 간다. 진행·결과·8칸 검토는 상세 화면 한 곳에서만 보이고 채팅 안에 다시 그리지 않는다(같은 정보를 두
+   곳에 두지 않기, 문서/서비스_설계.md §11.4). 지난 리포트 기록도 리포트 메뉴에 맡긴다. 모두 보통 폼 전송이라
+   자바스크립트 없이 동작하고, Enter 로 보내기만 작은 스크립트가 더한다(한글 조합 중 Enter 는 보내지 않음).
+   가져오기가 실패하거나 중복이면 이유를 봇 말풍선으로 보이고 입력 칸에 넣은 말을 남겨 바로 본문을 붙여 넣을 수 있다.
+   카드의 칸 이름과 전송 주소는 예전 붙여넣기 폼과 같아 입력 검사·접수 규칙은 그대로다. 내 업무에는 접수 폼을 두지 않고
+   [새 리포트] 버튼만 둔다(처리할 일 목록이 밀리지 않게).
 10. 검토 화면은 원문(왼쪽)과 8칸 폼(오른쪽)을 두 단으로 놓아 원문을 보며 바로 고친다. 좁은 화면에서는 한 단이 된다. 모델이
    낸 값과 달라진 칸은 테두리로 표시하고, 모델 원본 응답이 든 처리 기록은 검토에 필요한 정보가 아니라 접는다. 대시보드의
    카드·막대 스타일은 base.html 로 옮겨 첫 화면과 같은 틀을 쓰고, 맨 위 핵심 숫자는 metrics.compute() 결과를 그대로 보인다.
@@ -54,9 +58,9 @@
    그대로라, 휴대폰은 이 PC 의 와이파이 주소로만 들어온다.
 20. 메뉴는 홈·내 업무·리포트·대시보드·트리아지 품질 다섯 개다(2026-11-26 경민 요청, 문서/서비스_설계.md §11). 홈은 QA 업무 현황만
    (현재 마일스톤·이번 스프린트·QA Review 이슈와 담당자, [지금 동기화]와 마지막 결과), 내 업무는 지금 처리할 일(내 QA Review·
-   회귀 테스트, 검토 대기·실패 리포트 — 버튼이 그 처리 칸으로 데려간다)과 새 리포트 넣기, 내가 넘긴 이슈다. 예전 QA 보드(/qa)는
-   홈으로 넘기고, [지금 동기화]는 끝나면 홈으로 돌아간다. 새 리포트 화면(/new)은 링크 미리보기·입력 오류를 다시 그릴 때 쓰고
-   메뉴에서는 내 업무에 속한다.
+   회귀 테스트, 검토 대기·실패 리포트 — 버튼이 그 처리 칸으로 데려간다)과 [새 리포트] 버튼, 내가 넘긴 이슈다. 예전 QA 보드(/qa)는
+   홈으로 넘기고, [지금 동기화]는 끝나면 홈으로 돌아간다. 새 리포트 화면(/new, 채팅형 접수 — 설계 의도 9)은 메뉴에서는
+   내 업무에 속한다.
 21. 사람별 로그인(auth 설계 의도 5)이면 요청마다 로그인한 사람을 확인해 이 PC 에서도 로그인을 받는다. 내 업무의 "나"와 긴급 사인
    확인은 로그인한 사람의 BTS 계정이고, 등록·QA 동작에는 누른 사람의 이름을 남긴다(배정 기록 by, QA 동작 기록 actor, BTS 코멘트
    "(실행: 이름)"). BTS 에 쓰는 토큰은 서비스 공용이라 BTS 화면에는 공용 계정으로 보인다 — 누가 했는지는 이 기록으로 안다.
@@ -249,26 +253,23 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             state = None
         return page(request, "list.html", reports=store.list(state), state=state, counts=counts())
 
-    def new_page(request: Request, form: dict, status_code: int = 200, error=None, notice=None, existing=None,
-                 mode: str = "paste"):
+    def new_page(request: Request, form: dict, status_code: int = 200, error=None, notice=None, existing=None):
         on = sorted({s.name for s in sources})
         return page(request, "new.html", status_code=status_code, form=form, error=error, notice=notice,
-                    existing=existing, sources_on=on, sources_off=sources_off, mode=mode, menu="/mine")   # 메뉴는 내 업무가 켜진다
+                    existing=existing, sources_on=on, sources_off=sources_off, menu="/mine")   # 메뉴는 내 업무가 켜진다
 
     @app.get("/qa")
     def qa_board():   # 설계 의도 20 — QA 보드는 홈(QA Review)과 내 업무로 나눠 옮겼다. 예전 링크는 홈으로
         return RedirectResponse("/", status_code=303)
 
     @app.get("/mine", response_class=HTMLResponse)
-    def mine(request: Request, mode: str = "", who: str = ""):   # 설계 의도 20·22, sync 설계 의도 13 — 화면은 읽어 둔 값만 보여 준다
+    def mine(request: Request, who: str = ""):   # 설계 의도 20·22, sync 설계 의도 13 — 화면은 읽어 둔 값만 보여 준다
         tickets = store.tickets()
         team = syncer.groups.get(assign_rules["qa"], []) if assign_rules and auth.can(user_of(request), "team") else []
         me = next((p for p in team if p.id == who), None) or person(request)   # 리더는 팀원을 골라 본다(설계 의도 22)
         m = me and sync.mine(sync.targets(store), tickets, store.ticket_changes(), store.qa_log(), me)
         return synced_page(request, "mine.html", m=m, rules=bool(assign_rules), synced=syncer.last is not None, me_error=syncer.me_error,
-                           review=store.list(flow.REVIEW), failed=store.list(flow.FAILED), open_new=bool(mode),
-                           form={"track": "A"}, mode="link" if mode == "link" else "paste",
-                           sources_on=sorted({s.name for s in sources}), sources_off=sources_off, team=team, viewing=me.id if me else "")
+                           review=store.list(flow.REVIEW), failed=store.list(flow.FAILED), team=team, viewing=me.id if me else "")
 
     @app.post("/qa/sync")
     async def qa_sync():   # 결과는 홈이 보인다(syncer.last)
@@ -331,19 +332,21 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return page(request, "triage.html", m=metrics.compute(store.list(), store.history(), period))
 
     @app.get("/new", response_class=HTMLResponse)
-    def new(request: Request, mode: str = "paste"):   # 설계 의도 9
-        return new_page(request, {"track": "A"}, mode="link" if mode == "link" else "paste")
+    def new(request: Request):   # 설계 의도 9
+        return new_page(request, {"track": "A"})
 
     @app.post("/fetch")
     async def fetch(request: Request):
         form = await request.form()
-        link = _str(form, "link").strip()
+        said = _str(form, "link").strip()   # 채팅 입력 한 칸 — 링크 또는 리포트 내용(설계 의도 9)
         try:
-            prefill, notice = await run_in_threadpool(reception.preview, sources, store, link)
+            prefill, notice = await run_in_threadpool(reception.from_message, sources, store, said)
         except reception.Duplicate as e:
-            return new_page(request, {"track": "A", "link": link}, 409, error=str(e), existing=e.existing)
+            return new_page(request, {"track": "A", "said": said}, 409, error=str(e), existing=e.existing)
+        except InputError as e:
+            return new_page(request, {"track": "A"}, 422, error=str(e))
         except intake.IntakeError as e:
-            return new_page(request, {"track": "A", "link": link}, 422, error=f"가져오지 못했습니다: {e}")
+            return new_page(request, {"track": "A", "said": said}, 422, error=f"가져오지 못했습니다: {e}")
         return new_page(request, prefill, notice=notice)
 
     @app.post("/reports")

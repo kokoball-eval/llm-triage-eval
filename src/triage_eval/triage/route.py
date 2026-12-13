@@ -10,14 +10,20 @@
 4. 입력은 문항 입력(제목·본문·배경 정보)과 안전장치 g2까지 거친 최종 응답, 형식 검사 결과뿐이다. 정답 라벨은 받지 않는다.
    모델을 부르지 않으므로, 이미 있는 실행 기록에 덧씌운 결과가 실시간 처리 결과와 같다(계획 §2).
 5. 걸린 규칙을 모두 돌려준다(첫 규칙에서 멈추지 않음). 규칙 하나씩 뺀 기여를 계산하려면 응답마다 걸린 규칙이 다 있어야 한다.
+6. (6-a) 날조 대조 F1~F3(보고서/v1.7_6a_계획.md §2)은 route() 와 따로 fab_signals() 로 둔다. F2 는 새 낱말 수만 돌려주고
+   n(경계값)은 부르는 쪽이 정한다. n 후보 여러 개를 한 번의 계산으로 비교하기 위해서다. 1-a 규칙 R0~R5 는 그대로다.
+7. (6-a) F2 의 칸 값 이름은 contracts.py 에서 가져온다. 기준 파일에 같은 목록을 또 적으면 둘이 어긋날 수 있다.
+   낱말은 앞 두 글자로 비교한다(형태소 분석기 없이 "발생함"·"발생"을 같게 본다. 새 의존성 없음, 결과가 늘 같다).
+8. (6-a) 원문은 제목·본문·배경 정보(업데이트 공지·기존 이슈)다. 날조 판정 예시가 배경 정보 인용을 날조로 보지 않기 때문이다.
 """
 
 import re
 import tomllib
 from pathlib import Path
 
-from triage_eval.config import V17_1A_RULES
-from triage_eval.contracts import parse_response, split_modules
+from triage_eval.config import V17_1A_RULES, V17_6A_RULES
+from triage_eval.contracts import ENUMS, MODULES, parse_response, split_modules
+from triage_eval.evaluation.hallucination import detect
 
 ALWAYS_HUMAN = ("Critical", "판단보류")          # v1.6 [release].always_human_priorities 와 같다(시험이 확인)
 HAS_PRIORITY = ("결함", "개선 제안", "중복 의심")   # 우선순위를 매기는 분류(기준서 §4.1 해당 없음 = 분류가 결함이 아님)
@@ -73,3 +79,50 @@ def route(item_input: dict, response_text: str, success: bool, strict_pass: bool
         "R5": cls == "중복 의심" and act == "폐기" and not set(split_modules(p.get("모듈") or "")) & tags,
     }
     return [k for k, v in hits.items() if v]
+
+
+FAB_KNOWN = {
+    "meta": {"plan", "version"},
+    "split": {"seed"},
+    "f2": {"n_candidates", "common"},
+    "f3": {"separators", "connectives", "hedges"},
+}
+WORD = re.compile(r"[가-힣a-z0-9]{2,}")
+
+
+def load_fab_rules(path: Path = V17_6A_RULES) -> dict:
+    """설계 의도 1·7. 6-a 날조 대조 규칙 파일."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in FAB_KNOWN]
+    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in FAB_KNOWN for k in body if k not in FAB_KNOWN[s]]
+    problems += [f"[{s}] {k} 가 없습니다" for s, keys in FAB_KNOWN.items() for k in keys if k not in c.get(s, {})]
+    if not problems:
+        lists = {"f2.common": c["f2"]["common"], "f3.connectives": c["f3"]["connectives"], "f3.hedges": c["f3"]["hedges"]}
+        problems += [f"[{k}] 겹친 낱말 {w!r}" for k, ws in lists.items() for w in set(ws) if ws.count(w) > 1]
+        problems += [f"[{k}] 빈 낱말" for k, ws in lists.items() if any(not norm(w) for w in ws)]
+        problems += [f"[f2] 두 글자보다 짧은 낱말 {w!r}" for w in c["f2"]["common"] if not WORD.fullmatch(w.lower())]
+        ns = c["f2"]["n_candidates"]
+        problems += ["[f2] n_candidates 는 1 이상의 정수 목록"] * (not isinstance(ns, list) or not ns
+                                                              or any(type(n) is not int or n < 1 for n in ns))
+        problems += ["[f3] separators 에 빈 구분자"] * any(not s for s in c["f3"]["separators"])
+    if problems:
+        raise ValueError("6-a 규칙 파일 오류 → " + "; ".join(problems))
+    values = [v for vs in ENUMS.values() for v in vs] + MODULES                       # 설계 의도 7
+    c["f2"]["known"] = {w[:2] for w in WORD.findall(" ".join(values + c["f2"]["common"]).lower())}
+    c["f3"]["pattern"] = re.compile("|".join(map(re.escape, c["f3"]["separators"])))
+    return c
+
+
+def fab_signals(item_input: dict, response_text: str, frules: dict) -> dict:
+    """6-a F1~F3. {"F1": 구체 사실 탐지, "F2": 요약의 새 낱말 수, "F3": 누락 칸 단정 연결} (설계 의도 6·8)."""
+    ctx = item_input.get("context") or {}
+    source = "\n".join([item_input.get("title", ""), item_input.get("body", ""), ctx.get("update_note", ""),
+                         *ctx.get("known_issues", [])])
+    p, src = parse_response(response_text), norm(source)
+    summary = (p.get("요약") or "").lower()
+    novel = [w for w in WORD.findall(summary) if w[:2] not in src and w[:2] not in frules["f2"]["known"]]
+    f3 = frules["f3"]
+    pieces = [norm(x) for x in f3["pattern"].split(p.get("누락 정보 및 권장 조치") or "")]
+    asserted = any(any(norm(c) in x for c in f3["connectives"]) and not any(norm(h) in x for h in f3["hedges"])
+                   for x in pieces)
+    return {"F1": detect(response_text, source)["hallucinated"], "F2": len(novel), "F3": asserted}

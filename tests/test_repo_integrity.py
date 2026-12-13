@@ -48,7 +48,7 @@ def loaders():
     from triage_eval.triage import route
 
     return {"회귀_게이트_기준.toml": gate.load_criteria, "v1.6_기준.toml": criteria.load,
-            "v1.7_1a_규칙.toml": route.load_rules}
+            "v1.7_1a_규칙.toml": route.load_rules, "v1.7_6a_규칙.toml": route.load_fab_rules}
 
 
 def test_every_criteria_file_has_a_loader():

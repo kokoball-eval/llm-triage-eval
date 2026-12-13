@@ -5,6 +5,7 @@
     uv run triage-eval --log <실행 기록.json> --labels <평가셋.json>          # 정답이 든 다른 평가셋으로 채점
     uv run triage-eval --log ... --out <결과.json>                           # 응답별 채점과 요약을 파일로 저장
     uv run triage-eval --log ... --labels <평가셋.json> --route               # (v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③
+    uv run triage-eval --log ... --labels <평가셋.json> --route --fab         # (v1.7 6-a) 날조 대조 조합 S1~S3·n별 결과도
 
 [설계 의도]
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
@@ -14,6 +15,8 @@
    응답 행이 조용히 빠지면 비율이 좋아 보이기 때문이다(v1.6 계획 §5 A3).
 5. (v1.7 1-a) --route 는 실행 기록마다(seed마다) 경로 규칙을 덧씌워 출시 기준 값을 낸다. 같은 값을 묶음 2분할 두 절반과
    규칙을 하나씩 뺀 경우에도 낸다(계획 §3). 모델을 부르지 않는다.
+6. (v1.7 6-a) --fab 은 1-a 규칙 뒤에 날조 대조 F1~F3 조합을 붙인 결과를 조합·n마다 전체와 두 절반으로 낸다(6-a 계획 §4).
+   조합 S1=F1, S2=F1+F2(n), S3=F1+F2(n)+F3 와, 하나씩 뺀 기여를 보기 위한 F1+F3·F2(n)+F3 이다.
 """
 
 from collections import Counter
@@ -23,7 +26,7 @@ import json
 import sys
 from pathlib import Path
 
-from triage_eval.config import DEV_LABELS, V17_1A_RULES, rel
+from triage_eval.config import DEV_LABELS, V17_1A_RULES, V17_6A_RULES, rel
 from triage_eval.evaluation import criteria, release
 from triage_eval.evaluation.score import JUDGED, pct, score_one, summarize
 from triage_eval.triage import route
@@ -45,12 +48,26 @@ def score_logs(log_paths: list[Path], labels_path: Path) -> tuple[list[dict], di
     return rows, summarize(rows, items)
 
 
-def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES) -> list[dict]:
-    """설계 의도 5. 실행 기록마다 {log, all, halves, without}."""
+def fab_combos(sig: dict, ns: list[int]) -> dict[str, list[str]]:
+    """설계 의도 6. {조합 이름: 걸린 F 규칙}."""
+    f1, f3 = ["F1"] * sig["F1"], ["F3"] * sig["F3"]
+    out = {"S1": f1, "F1+F3": f1 + f3}
+    for n in ns:
+        f2 = ["F2"] * (sig["F2"] >= n)
+        out |= {f"S2 n={n}": f1 + f2, f"S3 n={n}": f1 + f2 + f3, f"F2+F3 n={n}": f2 + f3}
+    return out
+
+
+def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES,
+               fab_path: Path | None = None) -> list[dict]:
+    """설계 의도 5·6. 실행 기록마다 {log, all, halves, without, (fab)}."""
     items = {i["id"]: i for i in json.loads(Path(labels_path).read_text(encoding="utf-8"))["items"]}
     rules = route.load_rules(rules_path)
     weights = criteria.load()["release"]["track_a_weights"]
     half = release.halves(items, rules["split"]["seed"])
+    frules = route.load_fab_rules(fab_path) if fab_path else None
+    if frules and frules["split"]["seed"] != rules["split"]["seed"]:
+        raise SystemExit("6-a 규칙 파일의 [split] seed 가 1-a 규칙 파일과 다릅니다 (6-a 계획 §4: 1-a와 같은 분할)")
     out = []
     for path in log_paths:
         rows, _ = score_logs([path], labels_path)
@@ -58,7 +75,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
                               r["format"]["strict_pass"], rules) for r in rows]
 
-        def part(h):
+        def part(h, routes=routes):
             pick = [(r, t) for r, t in zip(rows, routes) if half[r["item_id"]] == h]
             present = {items[r["item_id"]].get("quality") for r, _ in pick if items[r["item_id"]]["track"] == "A"}
             return release.summarize([r for r, _ in pick], [t for _, t in pick], items,
@@ -67,6 +84,13 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
                     "halves": [part(0), part(1)],
                     "without": {k: release.summarize(rows, [[x for x in t if x != k] for t in routes], items, weights)
                                 for k in ("R2", "R3", "R4", "R5")}})
+        if frules:
+            combos = [fab_combos(route.fab_signals(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], frules),
+                                 frules["f2"]["n_candidates"]) for r in rows]
+            out[-1]["fab"] = {}
+            for name in combos[0]:
+                rs = [t + c[name] for t, c in zip(routes, combos)]
+                out[-1]["fab"][name] = {"all": release.summarize(rows, rs, items, weights), "halves": [part(0, rs), part(1, rs)]}
     return out
 
 
@@ -83,7 +107,9 @@ def render_route(res: list[dict]) -> str:
               *(f"  절반 {i} " + line(h) + f" · 환산에서 뺀 유형 {h['auto_rate']['A_excluded']}" for i, h in enumerate(r["halves"])),
               f"  사람에게 {a['to_human']} · 규칙별 " + ", ".join(f"{k} {v}" for k, v in sorted(a["rule_hits"].items())),
               f"  A 환산 전 {pct(*a['auto_rate']['A_raw'])}% · 환산에서 뺀 유형 {a['auto_rate']['A_excluded']}",
-              *(f"  {k} 빼면 " + line(s) for k, s in r["without"].items()), ""]
+              *(f"  {k} 빼면 " + line(s) for k, s in r["without"].items()),
+              *(f"  [6-a {k}] {w} " + line(s) for k, c in r.get("fab", {}).items()
+                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1]))), ""]
     return "\n".join(L)
 
 
@@ -112,9 +138,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--labels", type=Path, default=DEV_LABELS, help="정답이 든 평가셋 (기본: 개발용 정답표)")
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--route", action="store_true", help="(v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③ 출력")
+    p.add_argument("--fab", action="store_true", help="(v1.7 6-a, --route 와 함께) 날조 대조 조합 S1~S3·n별 결과도 출력")
     args = p.parse_args(argv)
+    if args.fab and not args.route:
+        p.error("--fab 는 --route 와 함께 씁니다")
     if args.route:
-        res = route_logs(args.log, args.labels)
+        res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None)
         print(render_route(res))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

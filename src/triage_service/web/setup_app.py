@@ -41,6 +41,10 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None) 
                 return PlainTextResponse("다른 사이트에서 보낸 요청은 받지 않습니다", status_code=403)
         return await call_next(request)
 
+    def _str(form, key: str, default: str = "") -> str:
+        v = form.get(key, default)
+        return v if isinstance(v, str) else default
+
     def page(request: Request, step: str, status_code: int = 200, **ctx) -> HTMLResponse:
         conn = state.get("conn")
         return templates.TemplateResponse(request, "setup.html", {"guest": True, "bts": None, "lan": False, "user": None, "todo_count": 0,
@@ -58,7 +62,7 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None) 
 
     @app.post("/setup/start", response_class=HTMLResponse)
     async def choose(request: Request):
-        choice = (await request.form()).get("choice")
+        choice = _str(await request.form(), "choice")
         if choice == "skip":
             on_done(False)
             return page(request, "skipped")
@@ -75,17 +79,17 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None) 
                 state["conn"] = await run_in_threadpool(setup.from_existing, store)
                 state["priority"], state["warnings"] = await run_in_threadpool(setup.review, state["conn"], "", store)
                 return page(request, "account", warnings=state["warnings"])
-            state["conn"] = await run_in_threadpool(setup.connect, form.get("kind", ""), form.get("base_url", ""),
-                                                    form.get("email", ""), form.get("token", ""), store)
+            state["conn"] = await run_in_threadpool(setup.connect, _str(form, "kind"), _str(form, "base_url"),
+                                                    _str(form, "email"), _str(form, "token"), store)
         except setup.SetupError as e:
-            return page(request, "bts", 400, error=str(e), form={k: form.get(k, "") for k in ("kind", "base_url", "email")})
+            return page(request, "bts", 400, error=str(e), form={k: _str(form, k) for k in ("kind", "base_url", "email")})
         return page(request, "project")
 
     @app.post("/setup/project", response_class=HTMLResponse)
     async def project(request: Request):
         if "conn" not in state:
             return page(request, "bts")
-        key = (await request.form()).get("key", "")
+        key = _str(await request.form(), "key")
         try:
             chosen = setup.project(state["conn"], key)
             state["priority"], state["warnings"] = await run_in_threadpool(setup.review, state["conn"], key, store)
@@ -102,11 +106,11 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None) 
         conn, key, chosen = state["conn"], state.get("key", ""), None
         try:
             chosen = None if conn.existing else setup.project(conn, key)
-            await run_in_threadpool(setup.save, conn, key, form.get("issue_type", ""), state["priority"], form.get("id", ""),
-                                    form.get("name", ""), form.get("password", ""), form.get("password2", ""))
+            await run_in_threadpool(setup.save, conn, key, _str(form, "issue_type"), state["priority"], _str(form, "id"),
+                                    _str(form, "name"), _str(form, "password"), _str(form, "password2"))
         except setup.SetupError as e:
             return page(request, "account", 400, error=str(e), chosen=chosen, warnings=state["warnings"],
-                        form={k: form.get(k, "") for k in ("id", "name", "issue_type")})
+                        form={k: _str(form, k) for k in ("id", "name", "issue_type")})
         state.clear()   # 토큰을 메모리에 더 두지 않는다
         on_done(True)
         return page(request, "done")

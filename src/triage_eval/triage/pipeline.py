@@ -32,7 +32,7 @@ from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODU
                                    check_format, enum_errors, language_errors, parse_response, replace_field)
 from triage_eval.triage import checklist
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
-from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, PROMPT_VERSION, SYSTEM_PROMPT, build_discard_check_prompt,
+from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, PROMPT_VERSION, PROMPTS, build_discard_check_prompt,
                                        build_prompt, build_retry_prompt)
 
 RECHECK_TRIGGER = ("분류", "우선순위", "재현 정보")   # 이 칸이 틀리면 [처리]도 다시 정한다
@@ -82,9 +82,9 @@ def merge_retry(first_text: str, new_values: dict, fields: list[str]) -> tuple[s
     return out, fixed
 
 
-def first_answer(client, model: str, item: dict, options: dict) -> dict:
+def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION) -> dict:
     """설계 의도 1 — 1회 생성하고, R6·R7 위반이면 틀린 칸만 1회 다시 요청한다."""
-    first = llm.generate(client, model, build_prompt(item), options)
+    first = llm.generate(client, model, build_prompt(item, prompt), options)
     if not first["success"]:
         return {**first, "attempts": [], "retried": False}
     fmt1 = check_format(first["response_text"])
@@ -100,7 +100,7 @@ def first_answer(client, model: str, item: dict, options: dict) -> dict:
     if not fields:   # 위반이 칸 밖(칸이 아닌 줄 등)에 있으면 고칠 칸이 없다
         return {**first, "attempts": attempts, "retried": False}
     retry_opts = {**options, "num_predict": RETRY_POLICY["num_predict"]}
-    retry_prompt = build_retry_prompt(item, first["response_text"], errors, recheck, lang_errs)
+    retry_prompt = build_retry_prompt(item, first["response_text"], errors, recheck, lang_errs, prompt)
     second = llm.generate(client, model, retry_prompt, retry_opts, schema=retry_schema(fields))
     pattern_fallback = False
     if not second["success"] and lang_errs:
@@ -122,13 +122,13 @@ def first_answer(client, model: str, item: dict, options: dict) -> dict:
             "retry_adopted": any(f in fixed for f, _ in errors + lang_errs)}
 
 
-def critical_check(client, model: str, item: dict, res: dict, options: dict) -> dict:
+def critical_check(client, model: str, item: dict, res: dict, options: dict, prompt: str = PROMPT_VERSION) -> dict:
     """설계 의도 2 — Critical 체크리스트. 분류가 결함일 때만 묻고, 올리기만 한다."""
     pred = parse_response(res.get("response_text", ""))
     if not res.get("success") or not checklist.should_ask(pred):
         return {**res, "critical_checked": False}
     opts = {**options, "num_predict": checklist.POLICY["num_predict"]}
-    ans = llm.generate(client, model, checklist.build_prompt(build_prompt(item), res["response_text"]), opts,
+    ans = llm.generate(client, model, checklist.build_prompt(build_prompt(item, prompt), res["response_text"]), opts,
                        schema=checklist.SCHEMA)
     answers = parse_json(ans["response_text"]) if ans["success"] else {}
     upgraded, reason = checklist.decide_upgrade(pred, answers)
@@ -140,13 +140,13 @@ def critical_check(client, model: str, item: dict, res: dict, options: dict) -> 
             "attempts": attempts, "critical_checked": True, "critical_upgraded": upgraded}
 
 
-def discard_check(client, model: str, item: dict, res: dict, options: dict) -> dict:
+def discard_check(client, model: str, item: dict, res: dict, options: dict, prompt: str = PROMPT_VERSION) -> dict:
     """설계 의도 3 — 폐기 직전 확인. 대상이 아니면 res 를 그대로 돌려준다."""
     pred = parse_response(res.get("response_text", ""))
     if not res.get("success") or pred.get("처리") != "폐기" or pred.get("분류") == "중복 의심":
         return {**res, "discard_checked": False}
     opts = {**options, "num_predict": DISCARD_CHECK_POLICY["num_predict"]}
-    ans = llm.generate(client, model, build_discard_check_prompt(item), opts, schema=DISCARD_CHECK_SCHEMA)
+    ans = llm.generate(client, model, build_discard_check_prompt(item, prompt), opts, schema=DISCARD_CHECK_SCHEMA)
     verdict = parse_json(ans["response_text"]).get("판정") if ans["success"] else None
     held = verdict == "이상 현상 제보"
     text = replace_field(res["response_text"], "처리", DISCARD_CHECK_POLICY["on_report"]) if held else res["response_text"]
@@ -157,21 +157,21 @@ def discard_check(client, model: str, item: dict, res: dict, options: dict) -> d
             "attempts": attempts, "discard_checked": True, "discard_held": held}
 
 
-def triage(client, item: dict, options: dict | None = None, model: str = MODEL) -> dict:
+def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION) -> dict:
     """리포트 1건을 처리한다. item 은 {"track": "A"|"B", "input": {...}} 꼴(evaluation 평가셋 문항과 같다).
     돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다."""
     options = OPTIONS if options is None else options
-    res = first_answer(client, model, item, options)
-    res = critical_check(client, model, item, res, options)
-    res = discard_check(client, model, item, res, options)
+    res = first_answer(client, model, item, options, prompt)
+    res = critical_check(client, model, item, res, options, prompt)
+    res = discard_check(client, model, item, res, options, prompt)
     return apply_record(res, item)
 
 
-def run_config() -> dict:
+def run_config(prompt: str = PROMPT_VERSION) -> dict:
     """처리 구성의 지문 — 실행 기록에 남기고 회귀 게이트가 기준선과 비교한다."""
     return {
-        "prompt_version": PROMPT_VERSION,
-        "system_prompt_sha256": llm.sha256_text(SYSTEM_PROMPT),
+        "prompt_version": prompt,
+        "system_prompt_sha256": llm.sha256_text(PROMPTS[prompt]),
         "method": "m2",
         "method_assets_sha256": checklist.assets_sha256(),
         "guardrail_version": GUARDRAIL_VERSION,

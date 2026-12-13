@@ -156,3 +156,36 @@ def test_runs_v16_dev_set(run_fake):
     from triage_eval.config import V16_DEV
     log, _ = run_fake(args=("--dataset", str(V16_DEV)))
     assert len(log["results"]) == 400 and sum(r["set"] is None for r in log["results"]) == 2 * 137
+
+
+def test_prompt_v25_changes_only_free_text_rules():
+    """prompt 설계 의도 7 — v2.5에서 바꾼 두 곳을 되돌리면 v2.3과 글자까지 같다(판단 규칙 문단이 그대로)."""
+    from triage_eval.triage.prompt import FREE_TEXT_RULES, PROMPTS
+    v25 = PROMPTS["v2.5"]
+    assert v25.endswith(FREE_TEXT_RULES) and v25 != PROMPTS["v2.3"]
+    back = v25.removesuffix(FREE_TEXT_RULES).replace("[요약]: 원문(제목·본문)에 있는 사실만으로", "[요약]: 입력에 있는 사실만으로")
+    assert back == PROMPTS["v2.3"]
+
+
+def test_prompt_flag_reaches_every_call(run_fake):
+    """--prompt v2.5 가 워밍업·첫 응답·재요청·확인 질문 모든 호출에 가고 실행 조건에 남는다. 기본은 v2.3."""
+    from triage_eval import llm
+    from triage_eval.triage.prompt import PROMPTS
+
+    class C(FakeClient):
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.heads = set()
+
+        def generate(self, model, prompt, options=None, think=None, keep_alive=None, format=None):
+            if keep_alive != 0:
+                self.heads.add(prompt.split("\n[리포트]\n")[0])
+            return super().generate(model, prompt, options, think, keep_alive, format)
+
+    for args, version in (((), "v2.3"), (("--prompt", "v2.5"), "v2.5")):
+        client = C()
+        log, path = run_fake(client, args)
+        path.unlink()
+        cfg = log["metadata"]["run_config"]
+        assert client.heads == {PROMPTS[version]}
+        assert cfg["prompt_version"] == version and cfg["system_prompt_sha256"] == llm.sha256_text(PROMPTS[version])

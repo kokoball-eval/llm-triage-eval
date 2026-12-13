@@ -33,7 +33,7 @@ from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEA
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
 from triage_eval.triage.pipeline import run_config, triage
-from triage_eval.triage.prompt import SYSTEM_PROMPT
+from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
 def select_items(dataset: dict, split: str) -> list[dict]:
@@ -53,12 +53,13 @@ def options_for(seed: int | None, run_idx: int) -> dict:
     return dict(OPTIONS) if seed is None else {**OPTIONS, "seed": seed + run_idx - 1}
 
 
-def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL) -> dict:
+def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
+        prompt: str = PROMPT_VERSION) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
     items = select_items(dataset, split)
     config = {
         "contract": "v2", "options": OPTIONS, "repeat_count": repeat, "split": split,
-        "set": "all", **run_config(), "think": MODEL_PROFILES[model]["think"],
+        "set": "all", **run_config(prompt), "think": MODEL_PROFILES[model]["think"],
         "model_profile": {"name": model, **MODEL_PROFILES[model]}, "model_details": llm.model_details(client, model),
         "dataset_sha256": dataset_sha256(dataset), "item_ids": [i["id"] for i in items],
         "model_digests": llm.model_digests(client, [model]),
@@ -66,13 +67,13 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         "environment": environment,
     }
     llm.unload(client, model)   # 설계 의도 2
-    warmup = llm.generate(client, model, SYSTEM_PROMPT + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
+    warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
     print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
     results = []
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts, model)
+            res = triage(client, item, opts, model, prompt)
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],
@@ -103,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=None, help="seed 고정 (1회차 N, 2회차 N+1)")
     p.add_argument("--repeat", type=int, default=REPEAT)
     p.add_argument("--model", choices=sorted(MODEL_PROFILES), default=MODEL, help=f"모델 프로필 이름 (기본: {MODEL})")
+    p.add_argument("--prompt", choices=sorted(PROMPTS), default=PROMPT_VERSION,
+                   help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c 측정용)")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -131,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  ✅ 경고 없음")
 
     print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
-    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model)
+    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")

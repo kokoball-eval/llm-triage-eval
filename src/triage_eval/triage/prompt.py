@@ -1,4 +1,4 @@
-"""시스템 프롬프트(v2.3)와 입력 조립 — 모델에게 무엇을 어떻게 판단하라고 말하는가.
+"""시스템 프롬프트(v2.3, 측정용 v2.5)와 입력 조립 — 모델에게 무엇을 어떻게 판단하라고 말하는가.
 
 [설계 의도]
 1. 프롬프트는 판정 기준서(문서/판정_기준서.md)의 요약본이다. 기준서 전문은 7B 모델이 다루기에 길고,
@@ -12,6 +12,9 @@
 5. 선택지 표기("…, 무관 중 택1")는 모델이 '무관 중'을 출력하는 원인이지만, 표기를 고친 판(v2.4)은 판단 품질을
    떨어뜨려 기각했다. 그래서 첫 응답 표기는 그대로 두고 재요청 응답을 JSON 스키마(허용 값 enum)로 제한한다.
 6. 폐기 확인 질문은 시스템 프롬프트의 '무관' 정의를 그대로 쓰고, 특정 문항에 맞춘 예시를 넣지 않는다.
+7. (v1.7 1-c) v2.5는 v2.3에서 자유 서술 칸(요약·권장 조치) 지시만 바꾼 측정용 판이다(보고서/v1.7_1c_계획.md). v2.3 글을
+   고쳐 만들므로 판단 규칙 문단은 글자 그대로 같다. 기본값은 v2.3이고 서비스는 v2.3만 쓴다. 이름 v2.4는 기각된 선택지
+   표기 판(설계 의도 5)이 이미 썼다.
 """
 
 from triage_eval.contracts import ENUMS, LANG_NAMES, MODULES, NO_MODULE, OUTPUT_LANG
@@ -66,6 +69,18 @@ SYSTEM_PROMPT = """당신은 모바일·PC 크로스플랫폼 RPG "Aether Raid"�
 """
 SYSTEM_PROMPT = SYSTEM_PROMPT.replace("{output_language}", LANG_NAMES[OUTPUT_LANG])  # 출력 언어 (contracts.py R7)
 
+# 설계 의도 7 — v2.5: 자유 서술 칸 지시만 바꾼다
+FREE_TEXT_RULES = """[요약]·[누락 정보 및 권장 조치]
+- 원문에 없는 원인·수치·시점·기기·재현 결과·기존 이슈와의 관계를 사실처럼 쓰지 않는다. 필요하면 "확인 필요", "점검 권장"으로 쓴다.
+- 업데이트 노트와 알려진 이슈는 원문이 업데이트나 같은 현상을 언급할 때만 인용한다.
+- 원문의 추측("~된 듯", "~같음")은 추측으로 옮긴다.
+"""
+PROMPTS = {
+    "v2.3": SYSTEM_PROMPT,
+    "v2.5": SYSTEM_PROMPT.replace("[요약]: 입력에 있는 사실만으로 1줄 요약", "[요약]: 원문(제목·본문)에 있는 사실만으로 1줄 요약", 1)
+    + FREE_TEXT_RULES,
+}
+
 # 대응 조항 — [분류] C-1~C-9 / [우선순위] §4.1, F-2 / [재현 정보] R-1·R-2·R-5 / [발생 빈도] F-1
 #            [처리] H-1·H-1b, H-2·H-2c·H-10, H-2b·H-2d, H-3·H-3a·H-7, H-6·C-8, H-4·H-5·H-9, H-8(§4.2)
 
@@ -87,13 +102,14 @@ def build_input(item: dict) -> str:
     return "\n".join(lines)
 
 
-def build_prompt(item: dict) -> str:
+def build_prompt(item: dict, version: str = PROMPT_VERSION) -> str:
     """시스템 프롬프트 + 리포트. 재요청·확인 질문도 이 앞부분을 그대로 쓴다(같은 맥락에서 묻기 위해)."""
-    return f"{SYSTEM_PROMPT}\n[리포트]\n{build_input(item)}"
+    return f"{PROMPTS[version]}\n[리포트]\n{build_input(item)}"
 
 
 def build_retry_prompt(item: dict, previous: str, errors: list[tuple[str, str | None]],
-                       recheck: tuple[str, ...] = (), lang_errors: list[tuple[str, str]] = ()) -> str:
+                       recheck: tuple[str, ...] = (), lang_errors: list[tuple[str, str]] = (),
+                       version: str = PROMPT_VERSION) -> str:
     """형식 위반 칸만 1회 다시 요청하는 프롬프트 (설계 의도 4·5).
 
     errors      허용 값 밖인 선택지 필드 (R6)
@@ -114,15 +130,15 @@ def build_retry_prompt(item: dict, previous: str, errors: list[tuple[str, str | 
     fields = [f for f, _ in errors] + list(recheck) + [f for f, _ in lang_errors]
     lines.append(f"위 필드({', '.join(fields)})만 다시 정해 JSON으로 출력하세요. 키는 필드명입니다. "
                  "선택지가 있는 필드의 값은 허용 값 중 하나입니다. 다른 필드는 출력하지 마세요.")
-    return build_prompt(item) + "\n".join(lines)
+    return build_prompt(item, version) + "\n".join(lines)
 
 
 DISCARD_CHECK_CHOICES = ["이상 현상 제보", "무관"]
 
 
-def build_discard_check_prompt(item: dict) -> str:
+def build_discard_check_prompt(item: dict, version: str = PROMPT_VERSION) -> str:
     """폐기 직전 확인 질문 (설계 의도 6, 판정 기준서 H-9). 답은 pipeline.py 가 JSON 스키마로 제한한다."""
-    return build_prompt(item) + "\n".join([
+    return build_prompt(item, version) + "\n".join([
         "",
         "[확인 질문]",
         "위 리포트를 폐기하기 전에 확인합니다. 이 글이 게임이나 기기를 이용하면서 겪은 이상 현상을 알리고 있으면 "

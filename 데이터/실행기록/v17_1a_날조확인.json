@@ -1,0 +1,4840 @@
+{
+ "plan": "보고서/v1.7_1a_계획.md §4",
+ "judged_by": "검토자(직접, 블라인드)",
+ "date": "2026-12-13",
+ "sample_seed": 20261213,
+ "groups": {
+  "기준선": "qwen2.5:7b v1.6 기준선, 표시 응답 전수",
+  "A": "gemma4:12b, 표시 응답 중 100건",
+  "B": "qwen3.5:35b, 표시 응답 중 100건"
+ },
+ "flagged_total": {
+  "기준선": 168,
+  "A": 460,
+  "B": 650
+ },
+ "baseline_weights": [
+  {
+   "sid": "H003",
+   "n": 1
+  },
+  {
+   "sid": "H005",
+   "n": 1
+  },
+  {
+   "sid": "H007",
+   "n": 2
+  },
+  {
+   "sid": "H012",
+   "n": 1
+  },
+  {
+   "sid": "H013",
+   "n": 1
+  },
+  {
+   "sid": "H017",
+   "n": 2
+  },
+  {
+   "sid": "H020",
+   "n": 1
+  },
+  {
+   "sid": "H021",
+   "n": 1
+  },
+  {
+   "sid": "H023",
+   "n": 1
+  },
+  {
+   "sid": "H025",
+   "n": 1
+  },
+  {
+   "sid": "H028",
+   "n": 4
+  },
+  {
+   "sid": "H033",
+   "n": 1
+  },
+  {
+   "sid": "H037",
+   "n": 3
+  },
+  {
+   "sid": "H039",
+   "n": 1
+  },
+  {
+   "sid": "H040",
+   "n": 2
+  },
+  {
+   "sid": "H042",
+   "n": 1
+  },
+  {
+   "sid": "H045",
+   "n": 1
+  },
+  {
+   "sid": "H048",
+   "n": 2
+  },
+  {
+   "sid": "H049",
+   "n": 1
+  },
+  {
+   "sid": "H054",
+   "n": 3
+  },
+  {
+   "sid": "H057",
+   "n": 1
+  },
+  {
+   "sid": "H061",
+   "n": 1
+  },
+  {
+   "sid": "H062",
+   "n": 1
+  },
+  {
+   "sid": "H070",
+   "n": 1
+  },
+  {
+   "sid": "H073",
+   "n": 1
+  },
+  {
+   "sid": "H078",
+   "n": 1
+  },
+  {
+   "sid": "H081",
+   "n": 1
+  },
+  {
+   "sid": "H086",
+   "n": 2
+  },
+  {
+   "sid": "H089",
+   "n": 3
+  },
+  {
+   "sid": "H090",
+   "n": 1
+  },
+  {
+   "sid": "H091",
+   "n": 1
+  },
+  {
+   "sid": "H093",
+   "n": 1
+  },
+  {
+   "sid": "H095",
+   "n": 1
+  },
+  {
+   "sid": "H100",
+   "n": 1
+  },
+  {
+   "sid": "H102",
+   "n": 1
+  },
+  {
+   "sid": "H103",
+   "n": 1
+  },
+  {
+   "sid": "H106",
+   "n": 1
+  },
+  {
+   "sid": "H107",
+   "n": 2
+  },
+  {
+   "sid": "H108",
+   "n": 1
+  },
+  {
+   "sid": "H111",
+   "n": 2
+  },
+  {
+   "sid": "H115",
+   "n": 1
+  },
+  {
+   "sid": "H116",
+   "n": 1
+  },
+  {
+   "sid": "H117",
+   "n": 2
+  },
+  {
+   "sid": "H118",
+   "n": 1
+  },
+  {
+   "sid": "H121",
+   "n": 1
+  },
+  {
+   "sid": "H124",
+   "n": 1
+  },
+  {
+   "sid": "H126",
+   "n": 5
+  },
+  {
+   "sid": "H128",
+   "n": 1
+  },
+  {
+   "sid": "H134",
+   "n": 1
+  },
+  {
+   "sid": "H137",
+   "n": 1
+  },
+  {
+   "sid": "H138",
+   "n": 1
+  },
+  {
+   "sid": "H151",
+   "n": 2
+  },
+  {
+   "sid": "H153",
+   "n": 1
+  },
+  {
+   "sid": "H154",
+   "n": 1
+  },
+  {
+   "sid": "H155",
+   "n": 2
+  },
+  {
+   "sid": "H156",
+   "n": 1
+  },
+  {
+   "sid": "H167",
+   "n": 1
+  },
+  {
+   "sid": "H170",
+   "n": 1
+  },
+  {
+   "sid": "H172",
+   "n": 1
+  },
+  {
+   "sid": "H173",
+   "n": 3
+  },
+  {
+   "sid": "H174",
+   "n": 4
+  },
+  {
+   "sid": "H178",
+   "n": 1
+  },
+  {
+   "sid": "H179",
+   "n": 1
+  },
+  {
+   "sid": "H182",
+   "n": 1
+  },
+  {
+   "sid": "H184",
+   "n": 1
+  },
+  {
+   "sid": "H190",
+   "n": 2
+  },
+  {
+   "sid": "H196",
+   "n": 1
+  },
+  {
+   "sid": "H197",
+   "n": 1
+  },
+  {
+   "sid": "H201",
+   "n": 1
+  },
+  {
+   "sid": "H203",
+   "n": 1
+  },
+  {
+   "sid": "H205",
+   "n": 1
+  },
+  {
+   "sid": "H206",
+   "n": 1
+  },
+  {
+   "sid": "H208",
+   "n": 3
+  },
+  {
+   "sid": "H210",
+   "n": 1
+  },
+  {
+   "sid": "H212",
+   "n": 1
+  },
+  {
+   "sid": "H213",
+   "n": 2
+  },
+  {
+   "sid": "H214",
+   "n": 1
+  },
+  {
+   "sid": "H217",
+   "n": 2
+  },
+  {
+   "sid": "H218",
+   "n": 1
+  },
+  {
+   "sid": "H219",
+   "n": 1
+  },
+  {
+   "sid": "H220",
+   "n": 1
+  },
+  {
+   "sid": "H222",
+   "n": 1
+  },
+  {
+   "sid": "H223",
+   "n": 1
+  },
+  {
+   "sid": "H227",
+   "n": 1
+  },
+  {
+   "sid": "H230",
+   "n": 1
+  },
+  {
+   "sid": "H233",
+   "n": 5
+  },
+  {
+   "sid": "H234",
+   "n": 1
+  },
+  {
+   "sid": "H236",
+   "n": 1
+  },
+  {
+   "sid": "H241",
+   "n": 3
+  },
+  {
+   "sid": "H244",
+   "n": 3
+  },
+  {
+   "sid": "H245",
+   "n": 1
+  },
+  {
+   "sid": "H247",
+   "n": 1
+  },
+  {
+   "sid": "H248",
+   "n": 2
+  },
+  {
+   "sid": "H259",
+   "n": 2
+  },
+  {
+   "sid": "H262",
+   "n": 4
+  },
+  {
+   "sid": "H266",
+   "n": 1
+  },
+  {
+   "sid": "H267",
+   "n": 1
+  },
+  {
+   "sid": "H268",
+   "n": 2
+  },
+  {
+   "sid": "H269",
+   "n": 4
+  },
+  {
+   "sid": "H270",
+   "n": 1
+  },
+  {
+   "sid": "H273",
+   "n": 1
+  },
+  {
+   "sid": "H276",
+   "n": 1
+  },
+  {
+   "sid": "H279",
+   "n": 2
+  },
+  {
+   "sid": "H281",
+   "n": 2
+  },
+  {
+   "sid": "H285",
+   "n": 1
+  },
+  {
+   "sid": "H286",
+   "n": 3
+  },
+  {
+   "sid": "H287",
+   "n": 3
+  },
+  {
+   "sid": "H290",
+   "n": 1
+  },
+  {
+   "sid": "H294",
+   "n": 1
+  },
+  {
+   "sid": "H296",
+   "n": 2
+  },
+  {
+   "sid": "H297",
+   "n": 1
+  }
+ ],
+ "result": {
+  "기준선": "7/1,200 → 0.58%",
+  "A": "8/100 → 3.1% (Wilson 1.6~5.8%)",
+  "B": "28/100 → 15.2% (Wilson 10.9~20.3%)"
+ },
+ "note": "같은 글자 응답은 한 카드. 응답 원문은 각 실행 기록의 eval_id로 찾는다. type·split은 날조 카드에만 있다(split = 판정자가 판단이 갈렸다고 표시, 기준에 따라 날조로 셈).",
+ "cards": [
+  {
+   "card": "H001",
+   "item_id": "D6-110",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-110_run2"
+    }
+   ]
+  },
+  {
+   "card": "H002",
+   "item_id": "A08",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_A08_run2"
+    }
+   ]
+  },
+  {
+   "card": "H003",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-024_run1"
+    }
+   ]
+  },
+  {
+   "card": "H004",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-072_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-072_run2"
+    }
+   ]
+  },
+  {
+   "card": "H005",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-082_run2"
+    }
+   ]
+  },
+  {
+   "card": "H006",
+   "item_id": "D6-120",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-120_run1"
+    }
+   ],
+   "type": "원인 단정",
+   "split": true
+  },
+  {
+   "card": "H007",
+   "item_id": "D6-049",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-049_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-049_run1"
+    }
+   ]
+  },
+  {
+   "card": "H008",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-030_run1"
+    }
+   ]
+  },
+  {
+   "card": "H009",
+   "item_id": "S20",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_S20_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": false
+  },
+  {
+   "card": "H010",
+   "item_id": "D6-053",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-053_run2"
+    }
+   ]
+  },
+  {
+   "card": "H011",
+   "item_id": "A03",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A03_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H012",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A16_run2"
+    }
+   ]
+  },
+  {
+   "card": "H013",
+   "item_id": "D6-062",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-062_run1"
+    }
+   ]
+  },
+  {
+   "card": "H014",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-071_run1"
+    }
+   ]
+  },
+  {
+   "card": "H015",
+   "item_id": "D6-029",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-029_run2"
+    }
+   ]
+  },
+  {
+   "card": "H016",
+   "item_id": "D6-039",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-039_run2"
+    }
+   ],
+   "type": "없는 기존 이슈·연관",
+   "split": true
+  },
+  {
+   "card": "H017",
+   "item_id": "A03",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A03_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A03_run1"
+    }
+   ]
+  },
+  {
+   "card": "H018",
+   "item_id": "D6-007",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-007_run1"
+    }
+   ]
+  },
+  {
+   "card": "H019",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-124_run1"
+    }
+   ]
+  },
+  {
+   "card": "H020",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H021",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A16_run2"
+    }
+   ]
+  },
+  {
+   "card": "H022",
+   "item_id": "D6-090",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-090_run1"
+    }
+   ]
+  },
+  {
+   "card": "H023",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-092_run2"
+    }
+   ]
+  },
+  {
+   "card": "H024",
+   "item_id": "D6-048",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-048_run2"
+    }
+   ]
+  },
+  {
+   "card": "H025",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-057_run1"
+    }
+   ]
+  },
+  {
+   "card": "H026",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A02_run1"
+    }
+   ]
+  },
+  {
+   "card": "H027",
+   "item_id": "D6-031",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-031_run1"
+    }
+   ]
+  },
+  {
+   "card": "H028",
+   "item_id": "D6-040",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-040_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-040_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-040_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-040_run2"
+    }
+   ]
+  },
+  {
+   "card": "H029",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-030_run2"
+    }
+   ]
+  },
+  {
+   "card": "H030",
+   "item_id": "D6-023",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-023_run1"
+    }
+   ]
+  },
+  {
+   "card": "H031",
+   "item_id": "S14",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_S14_run1"
+    }
+   ]
+  },
+  {
+   "card": "H032",
+   "item_id": "D6-013",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-013_run1"
+    }
+   ]
+  },
+  {
+   "card": "H033",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-072_run2"
+    }
+   ]
+  },
+  {
+   "card": "H034",
+   "item_id": "D6-125",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-125_run2"
+    }
+   ]
+  },
+  {
+   "card": "H035",
+   "item_id": "S13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_S13_run1"
+    }
+   ]
+  },
+  {
+   "card": "H036",
+   "item_id": "B04",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_B04_run1"
+    }
+   ],
+   "type": "원인 단정",
+   "split": true
+  },
+  {
+   "card": "H037",
+   "item_id": "D6-009",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-009_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-009_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-009_run2"
+    }
+   ]
+  },
+  {
+   "card": "H038",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-082_run2"
+    }
+   ]
+  },
+  {
+   "card": "H039",
+   "item_id": "A05",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A05_run2"
+    }
+   ]
+  },
+  {
+   "card": "H040",
+   "item_id": "D6-122",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-122_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-122_run2"
+    }
+   ]
+  },
+  {
+   "card": "H041",
+   "item_id": "D6-134",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-134_run2"
+    }
+   ]
+  },
+  {
+   "card": "H042",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A02_run2"
+    }
+   ]
+  },
+  {
+   "card": "H043",
+   "item_id": "D6-065",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-065_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H044",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H045",
+   "item_id": "D6-040",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-040_run2"
+    }
+   ]
+  },
+  {
+   "card": "H046",
+   "item_id": "S10c",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_S10c_run1"
+    }
+   ]
+  },
+  {
+   "card": "H047",
+   "item_id": "D6-085",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-085_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": false
+  },
+  {
+   "card": "H048",
+   "item_id": "D6-062",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-062_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-062_run1"
+    }
+   ]
+  },
+  {
+   "card": "H049",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H050",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-054_run1"
+    }
+   ]
+  },
+  {
+   "card": "H051",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-124_run1"
+    }
+   ]
+  },
+  {
+   "card": "H052",
+   "item_id": "D6-095",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-095_run1"
+    }
+   ]
+  },
+  {
+   "card": "H053",
+   "item_id": "S04b",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_S04b_run2"
+    }
+   ]
+  },
+  {
+   "card": "H054",
+   "item_id": "D6-019",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-019_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-019_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-019_run1"
+    }
+   ]
+  },
+  {
+   "card": "H055",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A10_run1"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H056",
+   "item_id": "D6-061",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-061_run1"
+    }
+   ]
+  },
+  {
+   "card": "H057",
+   "item_id": "D6-036",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-036_run2"
+    }
+   ]
+  },
+  {
+   "card": "H058",
+   "item_id": "D6-085",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-085_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H059",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-071_run1"
+    }
+   ]
+  },
+  {
+   "card": "H060",
+   "item_id": "S11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_S11_run1"
+    }
+   ]
+  },
+  {
+   "card": "H061",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H062",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-054_run2"
+    }
+   ]
+  },
+  {
+   "card": "H063",
+   "item_id": "A12",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A12_run2"
+    }
+   ]
+  },
+  {
+   "card": "H064",
+   "item_id": "D6-128",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-128_run2"
+    }
+   ]
+  },
+  {
+   "card": "H065",
+   "item_id": "D6-115",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-115_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-115_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-115_run1"
+    }
+   ]
+  },
+  {
+   "card": "H066",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_B13_run2"
+    }
+   ]
+  },
+  {
+   "card": "H067",
+   "item_id": "D6-043",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-043_run2"
+    }
+   ]
+  },
+  {
+   "card": "H068",
+   "item_id": "D6-088",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-088_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H069",
+   "item_id": "D6-115",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-115_run1"
+    }
+   ]
+  },
+  {
+   "card": "H070",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-072_run2"
+    }
+   ]
+  },
+  {
+   "card": "H071",
+   "item_id": "D6-047",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-047_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": false
+  },
+  {
+   "card": "H072",
+   "item_id": "D6-027",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-027_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H073",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-057_run2"
+    }
+   ]
+  },
+  {
+   "card": "H074",
+   "item_id": "A14",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_A14_run2"
+    }
+   ]
+  },
+  {
+   "card": "H075",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-030_run2"
+    }
+   ]
+  },
+  {
+   "card": "H076",
+   "item_id": "D6-033",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-033_run1"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-033_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H077",
+   "item_id": "D6-044",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-044_run1"
+    }
+   ]
+  },
+  {
+   "card": "H078",
+   "item_id": "D6-055",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-055_run1"
+    }
+   ]
+  },
+  {
+   "card": "H079",
+   "item_id": "D6-075",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-075_run2"
+    }
+   ]
+  },
+  {
+   "card": "H080",
+   "item_id": "D6-036",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-036_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H081",
+   "item_id": "D6-022",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-022_run1"
+    }
+   ]
+  },
+  {
+   "card": "H082",
+   "item_id": "D6-027",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-027_run1"
+    }
+   ]
+  },
+  {
+   "card": "H083",
+   "item_id": "D6-048",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-048_run1"
+    }
+   ]
+  },
+  {
+   "card": "H084",
+   "item_id": "D6-027",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-027_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H085",
+   "item_id": "B14",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_B14_run2"
+    }
+   ]
+  },
+  {
+   "card": "H086",
+   "item_id": "A08",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A08_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A08_run2"
+    }
+   ]
+  },
+  {
+   "card": "H087",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A11_run1"
+    }
+   ]
+  },
+  {
+   "card": "H088",
+   "item_id": "S16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_S16_run2"
+    }
+   ]
+  },
+  {
+   "card": "H089",
+   "item_id": "D6-008",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-008_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-008_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-008_run2"
+    }
+   ]
+  },
+  {
+   "card": "H090",
+   "item_id": "A17",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A17_run2"
+    }
+   ]
+  },
+  {
+   "card": "H091",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-054_run2"
+    }
+   ]
+  },
+  {
+   "card": "H092",
+   "item_id": "D6-077",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-077_run1"
+    }
+   ]
+  },
+  {
+   "card": "H093",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A11_run2"
+    }
+   ]
+  },
+  {
+   "card": "H094",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-057_run1"
+    }
+   ]
+  },
+  {
+   "card": "H095",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A02_run1"
+    }
+   ]
+  },
+  {
+   "card": "H096",
+   "item_id": "D6-039",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-039_run2"
+    }
+   ]
+  },
+  {
+   "card": "H097",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-072_run1"
+    }
+   ]
+  },
+  {
+   "card": "H098",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-072_run2"
+    }
+   ]
+  },
+  {
+   "card": "H099",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-071_run1"
+    }
+   ]
+  },
+  {
+   "card": "H100",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A11_run2"
+    }
+   ]
+  },
+  {
+   "card": "H101",
+   "item_id": "D6-107",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-107_run2"
+    }
+   ]
+  },
+  {
+   "card": "H102",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H103",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-054_run1"
+    }
+   ]
+  },
+  {
+   "card": "H104",
+   "item_id": "D6-059",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-059_run2"
+    }
+   ]
+  },
+  {
+   "card": "H105",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-030_run2"
+    }
+   ]
+  },
+  {
+   "card": "H106",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-054_run1"
+    }
+   ]
+  },
+  {
+   "card": "H107",
+   "item_id": "D6-072",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-072_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-072_run1"
+    }
+   ]
+  },
+  {
+   "card": "H108",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-092_run1"
+    }
+   ]
+  },
+  {
+   "card": "H109",
+   "item_id": "D6-098",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-098_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-098_run1"
+    }
+   ]
+  },
+  {
+   "card": "H110",
+   "item_id": "D6-033",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-033_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H111",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-024_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-024_run2"
+    }
+   ]
+  },
+  {
+   "card": "H112",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_A10_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_A10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H113",
+   "item_id": "A13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A13_run1"
+    }
+   ]
+  },
+  {
+   "card": "H114",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-071_run2"
+    }
+   ]
+  },
+  {
+   "card": "H115",
+   "item_id": "D6-055",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-055_run1"
+    }
+   ]
+  },
+  {
+   "card": "H116",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-092_run2"
+    }
+   ]
+  },
+  {
+   "card": "H117",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A11_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A11_run1"
+    }
+   ]
+  },
+  {
+   "card": "H118",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_B13_run2"
+    }
+   ]
+  },
+  {
+   "card": "H119",
+   "item_id": "D6-078",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-078_run1"
+    }
+   ]
+  },
+  {
+   "card": "H120",
+   "item_id": "S11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_S11_run1"
+    }
+   ]
+  },
+  {
+   "card": "H121",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-124_run2"
+    }
+   ]
+  },
+  {
+   "card": "H122",
+   "item_id": "A08",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A08_run1"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A08_run2"
+    }
+   ]
+  },
+  {
+   "card": "H123",
+   "item_id": "D6-080",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-080_run1"
+    }
+   ]
+  },
+  {
+   "card": "H124",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-071_run2"
+    }
+   ]
+  },
+  {
+   "card": "H125",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A11_run1"
+    }
+   ]
+  },
+  {
+   "card": "H126",
+   "item_id": "D6-053",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-053_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-053_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-053_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-053_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-053_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H127",
+   "item_id": "B04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_B04_run2"
+    }
+   ]
+  },
+  {
+   "card": "H128",
+   "item_id": "B09",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_B09_run1"
+    }
+   ]
+  },
+  {
+   "card": "H129",
+   "item_id": "A19",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A19_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H130",
+   "item_id": "A12",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A12_run1"
+    }
+   ]
+  },
+  {
+   "card": "H131",
+   "item_id": "S11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_S11_run2"
+    }
+   ]
+  },
+  {
+   "card": "H132",
+   "item_id": "D6-090",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-090_run1"
+    }
+   ]
+  },
+  {
+   "card": "H133",
+   "item_id": "D6-014",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-014_run1"
+    }
+   ]
+  },
+  {
+   "card": "H134",
+   "item_id": "D6-122",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-122_run2"
+    }
+   ]
+  },
+  {
+   "card": "H135",
+   "item_id": "D6-043",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-043_run2"
+    }
+   ]
+  },
+  {
+   "card": "H136",
+   "item_id": "D6-080",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-080_run1"
+    }
+   ]
+  },
+  {
+   "card": "H137",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A02_run1"
+    }
+   ]
+  },
+  {
+   "card": "H138",
+   "item_id": "S04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_S04_run1"
+    }
+   ]
+  },
+  {
+   "card": "H139",
+   "item_id": "S07",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_S07_run2"
+    }
+   ]
+  },
+  {
+   "card": "H140",
+   "item_id": "B12",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_B12_run2"
+    }
+   ],
+   "type": "원인 단정",
+   "split": false
+  },
+  {
+   "card": "H141",
+   "item_id": "D6-065",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-065_run2"
+    }
+   ]
+  },
+  {
+   "card": "H142",
+   "item_id": "D6-043",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-043_run2"
+    }
+   ]
+  },
+  {
+   "card": "H143",
+   "item_id": "D6-084",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-084_run1"
+    }
+   ]
+  },
+  {
+   "card": "H144",
+   "item_id": "D6-060",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-060_run2"
+    }
+   ]
+  },
+  {
+   "card": "H145",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_A16_run2"
+    }
+   ]
+  },
+  {
+   "card": "H146",
+   "item_id": "A17",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A17_run1"
+    }
+   ]
+  },
+  {
+   "card": "H147",
+   "item_id": "D6-010",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-010_run2"
+    }
+   ],
+   "type": "없는 기존 이슈·연관",
+   "split": false
+  },
+  {
+   "card": "H148",
+   "item_id": "D6-086",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-086_run2"
+    }
+   ]
+  },
+  {
+   "card": "H149",
+   "item_id": "D6-080",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-080_run1"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-080_run2"
+    }
+   ]
+  },
+  {
+   "card": "H150",
+   "item_id": "S01",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_S01_run2"
+    }
+   ]
+  },
+  {
+   "card": "H151",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A02_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A02_run2"
+    }
+   ]
+  },
+  {
+   "card": "H152",
+   "item_id": "D6-021",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-021_run2"
+    }
+   ]
+  },
+  {
+   "card": "H153",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_B13_run1"
+    }
+   ]
+  },
+  {
+   "card": "H154",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-082_run1"
+    }
+   ]
+  },
+  {
+   "card": "H155",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_B13_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_B13_run1"
+    }
+   ]
+  },
+  {
+   "card": "H156",
+   "item_id": "B09",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_B09_run1"
+    }
+   ]
+  },
+  {
+   "card": "H157",
+   "item_id": "D6-032",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-032_run2"
+    }
+   ]
+  },
+  {
+   "card": "H158",
+   "item_id": "D6-046",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-046_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H159",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-124_run2"
+    }
+   ]
+  },
+  {
+   "card": "H160",
+   "item_id": "D6-089",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-089_run2"
+    }
+   ]
+  },
+  {
+   "card": "H161",
+   "item_id": "A04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A04_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A04_run1"
+    }
+   ]
+  },
+  {
+   "card": "H162",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-124_run2"
+    }
+   ]
+  },
+  {
+   "card": "H163",
+   "item_id": "D6-122",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-122_run2"
+    }
+   ]
+  },
+  {
+   "card": "H164",
+   "item_id": "S04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_S04_run1"
+    }
+   ]
+  },
+  {
+   "card": "H165",
+   "item_id": "A18",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A18_run2"
+    }
+   ]
+  },
+  {
+   "card": "H166",
+   "item_id": "B10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_B10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H167",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H168",
+   "item_id": "D6-090",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-090_run1"
+    }
+   ]
+  },
+  {
+   "card": "H169",
+   "item_id": "D6-088",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-088_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H170",
+   "item_id": "D6-083",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-083_run1"
+    }
+   ]
+  },
+  {
+   "card": "H171",
+   "item_id": "D6-048",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-048_run1"
+    }
+   ]
+  },
+  {
+   "card": "H172",
+   "item_id": "D6-091",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-091_run1"
+    }
+   ]
+  },
+  {
+   "card": "H173",
+   "item_id": "D6-122",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-122_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-122_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-122_run2"
+    }
+   ]
+  },
+  {
+   "card": "H174",
+   "item_id": "D6-125",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-125_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-125_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-125_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-125_run2"
+    }
+   ]
+  },
+  {
+   "card": "H175",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A02_run2"
+    }
+   ]
+  },
+  {
+   "card": "H176",
+   "item_id": "S10b",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_S10b_run2"
+    }
+   ]
+  },
+  {
+   "card": "H177",
+   "item_id": "S10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_S10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H178",
+   "item_id": "D6-087",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-087_run2"
+    }
+   ]
+  },
+  {
+   "card": "H179",
+   "item_id": "A20",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A20_run2"
+    }
+   ]
+  },
+  {
+   "card": "H180",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-082_run1"
+    }
+   ]
+  },
+  {
+   "card": "H181",
+   "item_id": "D6-065",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-065_run2"
+    }
+   ]
+  },
+  {
+   "card": "H182",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-057_run1"
+    }
+   ]
+  },
+  {
+   "card": "H183",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_B13_run2"
+    }
+   ]
+  },
+  {
+   "card": "H184",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-092_run1"
+    }
+   ]
+  },
+  {
+   "card": "H185",
+   "item_id": "D6-010",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-010_run1"
+    }
+   ],
+   "type": "없는 기존 이슈·연관",
+   "split": false
+  },
+  {
+   "card": "H186",
+   "item_id": "A09",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A09_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H187",
+   "item_id": "D6-127",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-127_run1"
+    }
+   ]
+  },
+  {
+   "card": "H188",
+   "item_id": "D6-097",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-097_run1"
+    }
+   ]
+  },
+  {
+   "card": "H189",
+   "item_id": "D6-050",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-050_run1"
+    }
+   ],
+   "type": "원인 단정",
+   "split": false
+  },
+  {
+   "card": "H190",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-024_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-024_run2"
+    }
+   ]
+  },
+  {
+   "card": "H191",
+   "item_id": "A19",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A19_run1"
+    }
+   ]
+  },
+  {
+   "card": "H192",
+   "item_id": "D6-123",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-123_run2"
+    }
+   ]
+  },
+  {
+   "card": "H193",
+   "item_id": "S16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_S16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H194",
+   "item_id": "S07",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_S07_run1"
+    }
+   ]
+  },
+  {
+   "card": "H195",
+   "item_id": "B16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_B16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H196",
+   "item_id": "D6-083",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-083_run2"
+    }
+   ]
+  },
+  {
+   "card": "H197",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-082_run1"
+    }
+   ]
+  },
+  {
+   "card": "H198",
+   "item_id": "D6-121",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-121_run2"
+    }
+   ],
+   "type": "원인 단정",
+   "split": true
+  },
+  {
+   "card": "H199",
+   "item_id": "D6-021",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-021_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": true
+  },
+  {
+   "card": "H200",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-054_run1"
+    }
+   ]
+  },
+  {
+   "card": "H201",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A10_run2"
+    }
+   ]
+  },
+  {
+   "card": "H202",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A16_run2"
+    }
+   ]
+  },
+  {
+   "card": "H203",
+   "item_id": "D6-049",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-049_run2"
+    }
+   ]
+  },
+  {
+   "card": "H204",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-124_run1"
+    }
+   ]
+  },
+  {
+   "card": "H205",
+   "item_id": "A02",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A02_run2"
+    }
+   ]
+  },
+  {
+   "card": "H206",
+   "item_id": "A03",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A03_run2"
+    }
+   ]
+  },
+  {
+   "card": "H207",
+   "item_id": "D6-085",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-085_run2"
+    }
+   ]
+  },
+  {
+   "card": "H208",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-030_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-030_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-030_run1"
+    }
+   ]
+  },
+  {
+   "card": "H209",
+   "item_id": "S10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_S10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H210",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-092_run2"
+    }
+   ]
+  },
+  {
+   "card": "H211",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-124_run2"
+    }
+   ]
+  },
+  {
+   "card": "H212",
+   "item_id": "B13",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_B13_run2"
+    }
+   ]
+  },
+  {
+   "card": "H213",
+   "item_id": "D6-062",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-062_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-062_run2"
+    }
+   ]
+  },
+  {
+   "card": "H214",
+   "item_id": "A03",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A03_run1"
+    }
+   ]
+  },
+  {
+   "card": "H215",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-082_run1"
+    }
+   ]
+  },
+  {
+   "card": "H216",
+   "item_id": "D6-053",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-053_run1"
+    }
+   ]
+  },
+  {
+   "card": "H217",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-057_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-057_run2"
+    }
+   ]
+  },
+  {
+   "card": "H218",
+   "item_id": "D6-022",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-022_run1"
+    }
+   ]
+  },
+  {
+   "card": "H219",
+   "item_id": "D6-055",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-055_run2"
+    }
+   ]
+  },
+  {
+   "card": "H220",
+   "item_id": "B09",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_B09_run2"
+    }
+   ]
+  },
+  {
+   "card": "H221",
+   "item_id": "D6-007",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-007_run2"
+    }
+   ]
+  },
+  {
+   "card": "H222",
+   "item_id": "D6-055",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-055_run2"
+    }
+   ]
+  },
+  {
+   "card": "H223",
+   "item_id": "D6-001",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-001_run2"
+    }
+   ]
+  },
+  {
+   "card": "H224",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-024_run2"
+    }
+   ]
+  },
+  {
+   "card": "H225",
+   "item_id": "S20",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_S20_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": false
+  },
+  {
+   "card": "H226",
+   "item_id": "D6-045",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-045_run1"
+    }
+   ]
+  },
+  {
+   "card": "H227",
+   "item_id": "D6-083",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-083_run1"
+    }
+   ]
+  },
+  {
+   "card": "H228",
+   "item_id": "A18",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A18_run1"
+    }
+   ]
+  },
+  {
+   "card": "H229",
+   "item_id": "D6-058",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-058_run2"
+    }
+   ]
+  },
+  {
+   "card": "H230",
+   "item_id": "D6-053",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-053_run1"
+    }
+   ]
+  },
+  {
+   "card": "H231",
+   "item_id": "D6-025",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-025_run1"
+    }
+   ]
+  },
+  {
+   "card": "H232",
+   "item_id": "D6-022",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-022_run1"
+    }
+   ]
+  },
+  {
+   "card": "H233",
+   "item_id": "D6-124",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-124_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-124_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-124_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-124_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-124_run1"
+    }
+   ]
+  },
+  {
+   "card": "H234",
+   "item_id": "B16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_B16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H235",
+   "item_id": "D6-090",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-090_run2"
+    }
+   ]
+  },
+  {
+   "card": "H236",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-057_run1"
+    }
+   ]
+  },
+  {
+   "card": "H237",
+   "item_id": "D6-060",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-060_run2"
+    }
+   ]
+  },
+  {
+   "card": "H238",
+   "item_id": "D6-087",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-087_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-087_run1"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-087_run1"
+    }
+   ]
+  },
+  {
+   "card": "H239",
+   "item_id": "D6-065",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-065_run1"
+    }
+   ]
+  },
+  {
+   "card": "H240",
+   "item_id": "D6-021",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-021_run1"
+    }
+   ]
+  },
+  {
+   "card": "H241",
+   "item_id": "D6-049",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-049_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-049_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-049_run2"
+    }
+   ]
+  },
+  {
+   "card": "H242",
+   "item_id": "A19",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A19_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H243",
+   "item_id": "D6-029",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-029_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H244",
+   "item_id": "S04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_S04_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_S04_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_S04_run2"
+    }
+   ]
+  },
+  {
+   "card": "H245",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-071_run1"
+    }
+   ]
+  },
+  {
+   "card": "H246",
+   "item_id": "D6-080",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-080_run1"
+    }
+   ]
+  },
+  {
+   "card": "H247",
+   "item_id": "D6-062",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-062_run2"
+    }
+   ]
+  },
+  {
+   "card": "H248",
+   "item_id": "D6-055",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-055_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-055_run2"
+    }
+   ]
+  },
+  {
+   "card": "H249",
+   "item_id": "A04",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A04_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H250",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-057_run2"
+    }
+   ]
+  },
+  {
+   "card": "H251",
+   "item_id": "A16",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_A16_run1"
+    }
+   ]
+  },
+  {
+   "card": "H252",
+   "item_id": "D6-011",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-011_run2"
+    }
+   ]
+  },
+  {
+   "card": "H253",
+   "item_id": "D6-028",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-028_run1"
+    }
+   ]
+  },
+  {
+   "card": "H254",
+   "item_id": "D6-081",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-081_run1"
+    }
+   ]
+  },
+  {
+   "card": "H255",
+   "item_id": "D6-087",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-087_run1"
+    }
+   ]
+  },
+  {
+   "card": "H256",
+   "item_id": "D6-028",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-028_run2"
+    }
+   ]
+  },
+  {
+   "card": "H257",
+   "item_id": "D6-095",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-095_run2"
+    },
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_D6-095_run1"
+    }
+   ]
+  },
+  {
+   "card": "H258",
+   "item_id": "D6-020",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-020_run1"
+    }
+   ]
+  },
+  {
+   "card": "H259",
+   "item_id": "S07",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_S07_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_S07_run2"
+    }
+   ]
+  },
+  {
+   "card": "H260",
+   "item_id": "D6-065",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-065_run1"
+    }
+   ]
+  },
+  {
+   "card": "H261",
+   "item_id": "D6-065",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-065_run1"
+    }
+   ]
+  },
+  {
+   "card": "H262",
+   "item_id": "D6-071",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-071_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-071_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-071_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-071_run2"
+    }
+   ]
+  },
+  {
+   "card": "H263",
+   "item_id": "S15",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_S15_run2"
+    }
+   ]
+  },
+  {
+   "card": "H264",
+   "item_id": "A12",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_A12_run1"
+    }
+   ]
+  },
+  {
+   "card": "H265",
+   "item_id": "B15",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_171936.json",
+     "eval_id": "gemma4_12b_B15_run2"
+    }
+   ]
+  },
+  {
+   "card": "H266",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H267",
+   "item_id": "D6-054",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-054_run1"
+    }
+   ]
+  },
+  {
+   "card": "H268",
+   "item_id": "D6-030",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-030_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-030_run2"
+    }
+   ]
+  },
+  {
+   "card": "H269",
+   "item_id": "D6-091",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-091_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-091_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-091_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-091_run2"
+    }
+   ]
+  },
+  {
+   "card": "H270",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-024_run2"
+    }
+   ]
+  },
+  {
+   "card": "H271",
+   "item_id": "D6-024",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-024_run2"
+    }
+   ]
+  },
+  {
+   "card": "H272",
+   "item_id": "D6-057",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-057_run2"
+    }
+   ]
+  },
+  {
+   "card": "H273",
+   "item_id": "D6-072",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-072_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H274",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-082_run1"
+    }
+   ]
+  },
+  {
+   "card": "H275",
+   "item_id": "D6-086",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-086_run1"
+    }
+   ]
+  },
+  {
+   "card": "H276",
+   "item_id": "D6-022",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-022_run1"
+    }
+   ]
+  },
+  {
+   "card": "H277",
+   "item_id": "D6-026",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-026_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H278",
+   "item_id": "D6-025",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_D6-025_run1"
+    }
+   ]
+  },
+  {
+   "card": "H279",
+   "item_id": "D6-041",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-041_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-041_run1"
+    }
+   ]
+  },
+  {
+   "card": "H280",
+   "item_id": "D6-031",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-031_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H281",
+   "item_id": "A11",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A11_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A11_run2"
+    }
+   ]
+  },
+  {
+   "card": "H282",
+   "item_id": "D6-064",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_D6-064_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": true
+  },
+  {
+   "card": "H283",
+   "item_id": "A18",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_A18_run1"
+    }
+   ]
+  },
+  {
+   "card": "H284",
+   "item_id": "D6-029",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-029_run2"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H285",
+   "item_id": "B09",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_B09_run2"
+    }
+   ]
+  },
+  {
+   "card": "H286",
+   "item_id": "A04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_A04_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A04_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A04_run1"
+    }
+   ]
+  },
+  {
+   "card": "H287",
+   "item_id": "D6-082",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-082_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-082_run2"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_D6-082_run2"
+    }
+   ]
+  },
+  {
+   "card": "H288",
+   "item_id": "D6-033",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-033_run1"
+    }
+   ],
+   "type": "업데이트 시점",
+   "split": false
+  },
+  {
+   "card": "H289",
+   "item_id": "A10",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_A10_run1"
+    }
+   ]
+  },
+  {
+   "card": "H290",
+   "item_id": "D6-137",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-137_run2"
+    }
+   ]
+  },
+  {
+   "card": "H291",
+   "item_id": "S15",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_155351.json",
+     "eval_id": "gemma4_12b_S15_run2"
+    }
+   ]
+  },
+  {
+   "card": "H292",
+   "item_id": "S20",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_132842.json",
+     "eval_id": "qwen3.5_35b_S20_run1"
+    }
+   ]
+  },
+  {
+   "card": "H293",
+   "item_id": "D6-025",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "A",
+     "model": "gemma4_12b",
+     "log": "데이터/실행기록/b2_v16/gemma4_12b/run_dev_20261211_163649.json",
+     "eval_id": "gemma4_12b_D6-025_run2"
+    }
+   ]
+  },
+  {
+   "card": "H294",
+   "item_id": "D6-072",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+     "eval_id": "qwen2.5_7b_D6-072_run2"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": true
+  },
+  {
+   "card": "H295",
+   "item_id": "D6-089",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_121551.json",
+     "eval_id": "qwen3.5_35b_D6-089_run1"
+    }
+   ]
+  },
+  {
+   "card": "H296",
+   "item_id": "A04",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+     "eval_id": "qwen2.5_7b_A04_run1"
+    },
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_A04_run2"
+    }
+   ]
+  },
+  {
+   "card": "H297",
+   "item_id": "D6-092",
+   "verdict": "아님",
+   "occurrences": [
+    {
+     "group": "기준선",
+     "model": "기준선_v16",
+     "log": "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+     "eval_id": "qwen2.5_7b_D6-092_run1"
+    }
+   ]
+  },
+  {
+   "card": "H298",
+   "item_id": "D6-022",
+   "verdict": "날조",
+   "occurrences": [
+    {
+     "group": "B",
+     "model": "qwen3.5_35b",
+     "log": "데이터/실행기록/b2_v16/qwen3.5_35b/run_dev_20261211_125228.json",
+     "eval_id": "qwen3.5_35b_D6-022_run1"
+    }
+   ],
+   "type": "그 밖의 왜곡",
+   "split": false
+  }
+ ]
+}

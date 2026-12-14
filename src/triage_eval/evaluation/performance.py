@@ -15,7 +15,8 @@
 4. (v1.6) 집계 전에 실행 수를 확인한다. 실행 기록마다 실행 조건의 문항(item_ids)이 반복 횟수(repeat_count)만큼 모두 있어야 한다.
    응답 행이 조용히 빠지면 비율이 좋아 보이기 때문이다(v1.6 계획 §5 A3).
 5. (v1.7 1-a) --route 는 실행 기록마다(seed마다) 경로 규칙을 덧씌워 출시 기준 값을 낸다. 같은 값을 묶음 2분할 두 절반과
-   규칙을 하나씩 뺀 경우에도 낸다(계획 §3). 모델을 부르지 않는다.
+   규칙을 하나씩 뺀 경우에도 낸다(계획 §3). 모델을 부르지 않는다. 한 절반만 돌린 기록(triage-run --half, 5-a)은 "전체"가
+   그 절반이고 반대쪽 절반은 비운다. 두 절반 기록을 합친 트랙 B 처리율은 두 기록의 B (자동, 전체)를 더해 낸다.
 6. (v1.7 6-a) --fab 은 1-a 규칙 뒤에 날조 대조 F1~F3 조합을 붙인 결과를 조합·n마다 전체와 두 절반으로 낸다(6-a 계획 §4).
    조합 S1=F1, S2=F1+F2(n), S3=F1+F2(n)+F3 와, 하나씩 뺀 기여를 보기 위한 F1+F3·F2(n)+F3 이다.
 7. (v1.7 2-a) --second 는 --log 와 같은 순서로 확인 모델 기록을 받아 문항·회차·seed로 짝짓고, 1-a 규칙 뒤에 합의 규칙을
@@ -83,12 +84,16 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
 
         def part(h, routes=routes):
             pick = [(r, t) for r, t in zip(rows, routes) if half[r["item_id"]] == h]
+            if not pick:   # 한 절반만 돌린 기록(triage-run --half)의 반대쪽 절반
+                return None
             present = {items[r["item_id"]].get("quality") for r, _ in pick if items[r["item_id"]]["track"] == "A"}
             return release.summarize([r for r, _ in pick], [t for _, t in pick], items,
                                      {q: w for q, w in weights.items() if q in present})
-        out.append({"log": rel(path), "all": release.summarize(rows, routes, items, weights),
+        rc = json.loads(Path(path).read_text(encoding="utf-8"))["metadata"]["run_config"]
+        whole = (lambda rs: part(rc["half"], rs)) if "half" in rc else (lambda rs: release.summarize(rows, rs, items, weights))
+        out.append({"log": rel(path), "all": whole(routes),
                     "halves": [part(0), part(1)],
-                    "without": {k: release.summarize(rows, [[x for x in t if x != k] for t in routes], items, weights)
+                    "without": {k: whole([[x for x in t if x != k] for t in routes])
                                 for k in ("R2", "R3", "R4", "R5")}})
         if frules:
             combos = [fab_combos(route.fab_signals(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], frules),
@@ -96,7 +101,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
             out[-1]["fab"] = {}
             for name in combos[0]:
                 rs = [t + c[name] for t, c in zip(routes, combos)]
-                out[-1]["fab"][name] = {"all": release.summarize(rows, rs, items, weights), "halves": [part(0, rs), part(1, rs)]}
+                out[-1]["fab"][name] = {"all": whole(rs), "halves": [part(0, rs), part(1, rs)]}
         if second_paths:
             key = lambda r: (r["item_id"], r["run_index"], r["seed"])  # noqa: E731
             second = second_paths[i]
@@ -111,7 +116,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
                 rs = [t + ["A1"] * route.disagree(recs[r["eval_id"]]["response_text"], srecs[s["eval_id"]]["response_text"],
                                                   s["success"] and s["format"]["strict_pass"], fields)
                       for t, r, s in zip(routes, rows, (by[key(r)] for r in rows))]
-                out[-1]["second"][name] = {"all": release.summarize(rows, rs, items, weights), "halves": [part(0, rs), part(1, rs)]}
+                out[-1]["second"][name] = {"all": whole(rs), "halves": [part(0, rs), part(1, rs)]}
     return out
 
 
@@ -125,16 +130,16 @@ def render_route(res: list[dict]) -> str:
     for r in res:
         a = r["all"]
         L += [r["log"], "  전체   " + line(a),
-              *(f"  절반 {i} " + line(h) + f" · 환산에서 뺀 유형 {h['auto_rate']['A_excluded']}" for i, h in enumerate(r["halves"])),
+              *(f"  절반 {i} " + line(h) + f" · 환산에서 뺀 유형 {h['auto_rate']['A_excluded']}" for i, h in enumerate(r["halves"]) if h),
               f"  사람에게 {a['to_human']} · 규칙별 " + ", ".join(f"{k} {v}" for k, v in sorted(a["rule_hits"].items())),
               f"  A 환산 전 {pct(*a['auto_rate']['A_raw'])}% · 환산에서 뺀 유형 {a['auto_rate']['A_excluded']}",
               *(f"  {k} 빼면 " + line(s) for k, s in r["without"].items()),
               *(f"  [6-a {k}] {w} " + line(s) for k, c in r.get("fab", {}).items()
-                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1]))),
+                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1])) if s),
               *([f"  [2-a 확인] {r['second_log']}"] if "second" in r else []),
               *(f"  [2-a {k}] {w} " + line(s) + f" · 합의 안 됨 {s['rule_hits']['A1']}(1-a 규칙과 겹침 포함)"
                 for k, c in r.get("second", {}).items()
-                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1]))), ""]
+                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1])) if s), ""]
     return "\n".join(L)
 
 

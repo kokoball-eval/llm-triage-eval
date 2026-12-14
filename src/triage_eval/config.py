@@ -88,6 +88,7 @@ V16_FINAL = SETS / "최종용_100건_v16.json"       # 최종용 100건 — 봉�
 V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 V17_1A_RULES = ROOT / "기준" / "v1.7_1a_규칙.toml"   # v1.7 1-a 경로 규칙 낱말 목록 (보고서/v1.7_1a_계획.md)
 V17_6A_RULES = ROOT / "기준" / "v1.7_6a_규칙.toml"   # v1.7 6-a 날조 대조 규칙 (보고서/v1.7_6a_계획.md)
+V17_5A_ITEMS = ROOT / "기준" / "v1.7_5a_누락항목.toml"   # v1.7 5-a 누락 정보 항목 목록 (보고서/v1.7_5a_계획.md)
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)

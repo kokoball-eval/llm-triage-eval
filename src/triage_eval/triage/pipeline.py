@@ -22,6 +22,9 @@
 4. 모든 호출(첫 응답·재요청·확인 질문)을 attempts 에 남기고, 지연은 호출 시간의 합으로 기록한다.
    재요청·확인에 드는 시간도 실제 운영에서 드는 비용이다.
 5. 후처리 안전장치(guardrail.py)는 마지막에 적용하고, 모델 원본은 raw_response_text 로 남긴다.
+6. (v1.7 5-a) 프롬프트 v3.0 이면 첫 생성만 JSON 스키마(contracts.v3_schema)로 받고 곧바로 8칸 글로 바꾼다(render_v3).
+   그 뒤 칸 재요청·체크리스트·폐기 확인·안전장치는 v2.3 과 같은 코드를 지난다. 모델이 낸 JSON 원문은 first_json 으로 남긴다.
+   설계 의도 1의 "첫 응답은 제한하지 않는다"는 v2.3 에 그대로 적용된다(v3.0 은 출력 형식 자체를 바꾸는 측정용 판).
 """
 
 import json
@@ -29,13 +32,16 @@ import json
 from triage_eval import llm
 from triage_eval.config import MODEL, OPTIONS
 from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODULES, NO_MODULE, OUTPUT_LANG,
-                                   check_format, enum_errors, language_errors, parse_response, replace_field)
+                                   check_format, enum_errors, language_errors, parse_response, render_v3, replace_field,
+                                   v3_schema)
 from triage_eval.triage import checklist
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
-from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, PROMPT_VERSION, PROMPTS, build_discard_check_prompt,
-                                       build_prompt, build_retry_prompt)
+from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
+                                       build_discard_check_prompt, build_prompt, build_retry_prompt)
 
 RECHECK_TRIGGER = ("분류", "우선순위", "재현 정보")   # 이 칸이 틀리면 [처리]도 다시 정한다
+V3_ITEMS = [i["text"] for i in MISSING_ITEMS]
+JSON_PROMPTS = {"v3.0": v3_schema(V3_ITEMS)}   # 첫 생성을 JSON 으로 받는 판 (설계 의도 6)
 RETRY_POLICY = {"trigger": ["R6_enum_valid", "R7_output_language"], "max_retries": 1, "scope": "field",
                 "output": "json_schema_enum+line_pattern", "num_predict": 256}
 DISCARD_CHECK_POLICY = {"trigger": "처리=폐기, 분류≠중복 의심", "choices": DISCARD_CHECK_CHOICES,
@@ -84,7 +90,11 @@ def merge_retry(first_text: str, new_values: dict, fields: list[str]) -> tuple[s
 
 def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION) -> dict:
     """설계 의도 1 — 1회 생성하고, R6·R7 위반이면 틀린 칸만 1회 다시 요청한다."""
-    first = llm.generate(client, model, build_prompt(item, prompt), options)
+    if prompt in JSON_PROMPTS:   # 설계 의도 6
+        first = llm.generate(client, model, build_prompt(item, prompt), options, schema=JSON_PROMPTS[prompt])
+        first = {**first, "first_json": first["response_text"], "response_text": render_v3(first["response_text"], V3_ITEMS)}
+    else:
+        first = llm.generate(client, model, build_prompt(item, prompt), options)
     if not first["success"]:
         return {**first, "attempts": [], "retried": False}
     fmt1 = check_format(first["response_text"])
@@ -178,4 +188,6 @@ def run_config(prompt: str = PROMPT_VERSION) -> dict:
         "retry_policy": RETRY_POLICY,
         "discard_check_policy": DISCARD_CHECK_POLICY,
         "critical_check_policy": checklist.POLICY,
+        **({"first_schema_sha256": llm.sha256_text(json.dumps(JSON_PROMPTS[prompt], ensure_ascii=False, sort_keys=True))}
+           if prompt in JSON_PROMPTS else {}),
     }

@@ -16,8 +16,18 @@
 4. (R7) 출력 언어는 입력 언어와 별개로 "BTS를 쓰는 팀이 읽는 언어"로 고정한다. 7B 모델이 한국어 응답 도중 중국어로
    넘어가는 실패가 있었다. 판정은 금지 목록이 아니라 허용 목록으로 한다: 한글, ASCII(Critical·SSR 같은 값과 용어),
    일반 구두점·화살표·원문자만 허용하고 나머지는 모두 위반이다. 한계: 악센트 없는 라틴 문자로 쓴 외국어 문장은 잡지 못한다.
+5. (v1.7 5-a) 출력 형식 v3 은 모델이 JSON 으로 답하고 render_v3() 가 지금과 같은 8칸 글로 바꾼다. 계약은 8칸 글 그대로라
+   형식 규칙·채점·경로 규칙·서비스는 바뀌지 않는다. [누락 정보 및 권장 조치]는 항목 목록(기준 파일)에서만 고르게 해
+   원인을 단정하는 문장을 쓸 자리를 없앤다(보고서/v1.7_5a_계획.md §2).
+   누락 항목은 같은 항목을 한 번만 쓰고, "없음"이 다른 항목과 함께 오면 "없음"을 뺀다(계약 위반이 아닌 v3 표기 규칙).
+   스키마로 막으면(oneOf 등) 실행 환경의 문법 변환이 실패하거나 느려질 수 있어 스키마는 단순한 배열 + enum 으로 둔다.
+   [모듈]은 고치지 않고 "/"로 이어 R6 가 v2.3 과 똑같이 판정한다("해당 없음"과 다른 모듈을 함께 쓰면 위반).
+   JSON 이 깨졌거나, 칸이 빠졌거나, 목록 칸이 목록이 아니거나 비었거나, 누락 항목이 목록 밖이면 빈 글을 돌려준다.
+   [누락 정보 및 권장 조치]는 자유 서술 칸이라 R6 가 보지 않으므로, 목록 밖 문장을 여기서 막지 않으면 형식 실패로
+   드러나지 않고 자동 처리될 수 있다. 고쳐 주지 않는다(설계 의도 2) — 빈 글은 형식 실패로 사람에게 간다.
 """
 
+import json
 import re
 
 from triage_eval.config import OUTPUT_LANG
@@ -79,6 +89,51 @@ def split_modules(value: str) -> list[str]:
     """설계 의도 3 — '/' 와 ',' 로만 나눈다."""
     parts = [clean(p) for p in clean(value).replace(",", "/").split("/")]
     return [p for p in parts if p]
+
+
+NONE_ITEM = "없음"   # [누락 정보 및 권장 조치]에 고를 것이 없을 때 (v3)
+V3_SEP = "; "        # 고른 누락 항목을 이을 때
+
+
+def v3_schema(missing_items: list[str]) -> dict:
+    """설계 의도 5 — 첫 생성용 JSON 스키마. 칸 순서는 FIELDS 와 같다."""
+    def prop(f):
+        if f == "요약":
+            return {"type": "string"}
+        if f == "모듈":
+            return {"type": "array", "items": {"type": "string", "enum": MODULES + [NO_MODULE]}, "minItems": 1}
+        if f == "누락 정보 및 권장 조치":
+            return {"type": "array", "items": {"type": "string", "enum": missing_items + [NONE_ITEM]}, "minItems": 1}
+        return {"type": "string", "enum": ENUMS[f]}
+    return {"type": "object", "properties": {f: prop(f) for f in FIELDS}, "required": list(FIELDS)}
+
+
+def render_v3(json_text: str, missing_items: list[str]) -> str:
+    """설계 의도 5 — v3 JSON 응답을 8칸 글로. 읽을 수 없거나 목록 밖이면 빈 글."""
+    try:
+        data = json.loads(json_text)
+    except (TypeError, ValueError):
+        return ""
+    if not isinstance(data, dict) or any(f not in data for f in FIELDS):
+        return ""
+
+    lines = []
+    for f in FIELDS:
+        v = data[f]
+        if f in ("모듈", "누락 정보 및 권장 조치"):
+            if not isinstance(v, list) or not v or not all(isinstance(x, str) for x in v):
+                return ""
+            if f == "모듈":
+                v = "/".join(v)
+            elif any(x not in missing_items + [NONE_ITEM] for x in v):
+                return ""
+            else:
+                picked = list(dict.fromkeys(v))
+                v = V3_SEP.join([x for x in picked if x != NONE_ITEM] or picked)
+        if not isinstance(v, str):
+            return ""
+        lines.append(f"[{f}]: {v}")
+    return "\n".join(lines)
 
 
 def parse_response(text: str) -> dict:

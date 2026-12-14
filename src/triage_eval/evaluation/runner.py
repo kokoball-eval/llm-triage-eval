@@ -20,6 +20,8 @@
    세어 알린다. 잘린 응답은 형식 채점에서 칸 누락으로 드러난다.
 7. (v1.6 A4) --model 로 실행할 모델을 고른다. 이름은 config.MODEL_PROFILES 에 있어야 한다. 후보를 돌리려고 설정 파일을
    고치면 그 사실이 실행 기록에 남지 않기 때문이다. 실행 조건에 프로필·모델 세부(양자화)·Ollama 버전을 남긴다.
+8. (v1.7 5-a) --half 0|1 은 1-a 규칙 파일의 묶음 2분할(release.halves, 채점의 --route 와 같은 함수·seed) 중 한 절반만
+   돌린다. 싼 1차 스크리닝에서 떨어지면 나머지 절반에 GPU 시간을 쓰지 않기 위해서다(5-a 계획 §3). 실행 조건에 남는다.
 """
 
 import argparse
@@ -30,15 +32,21 @@ from pathlib import Path
 
 from triage_eval import llm
 from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEAT, RUNS_DIR, rel
+from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
 from triage_eval.triage.pipeline import run_config, triage
+from triage_eval.triage import route
 from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
-def select_items(dataset: dict, split: str) -> list[dict]:
+def select_items(dataset: dict, split: str, half: int | None = None) -> list[dict]:
     items = dataset["items"]
-    return items if split == "all" else [i for i in items if i["split"] == split]
+    items = items if split == "all" else [i for i in items if i["split"] == split]
+    if half is None:
+        return items
+    part = release.halves({i["id"]: i for i in dataset["items"]}, route.load_rules()["split"]["seed"])   # 설계 의도 8
+    return [i for i in items if part[i["id"]] == half]
 
 
 def blocked_split(split: str, final: bool) -> str | None:
@@ -54,9 +62,9 @@ def options_for(seed: int | None, run_idx: int) -> dict:
 
 
 def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
-        prompt: str = PROMPT_VERSION) -> dict:
+        prompt: str = PROMPT_VERSION, half: int | None = None) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
-    items = select_items(dataset, split)
+    items = select_items(dataset, split, half)
     config = {
         "contract": "v2", "options": OPTIONS, "repeat_count": repeat, "split": split,
         "set": "all", **run_config(prompt), "think": MODEL_PROFILES[model]["think"],
@@ -64,7 +72,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         "dataset_sha256": dataset_sha256(dataset), "item_ids": [i["id"] for i in items],
         "model_digests": llm.model_digests(client, [model]),
         "seeds": None if seed is None else {str(i): seed + i - 1 for i in range(1, repeat + 1)},
-        "environment": environment,
+        "environment": environment, **({"half": half} if half is not None else {}),
     }
     llm.unload(client, model)   # 설계 의도 2
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
@@ -105,7 +113,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repeat", type=int, default=REPEAT)
     p.add_argument("--model", choices=sorted(MODEL_PROFILES), default=MODEL, help=f"모델 프로필 이름 (기본: {MODEL})")
     p.add_argument("--prompt", choices=sorted(PROMPTS), default=PROMPT_VERSION,
-                   help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c 측정용)")
+                   help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c, v3.0은 5-a 측정용)")
+    p.add_argument("--half", type=int, choices=[0, 1], default=None, help="(v1.7 5-a) 묶음 2분할의 한 절반만 실행")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -118,7 +127,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"평가셋 파일이 없습니다: {args.dataset} (평가셋 파일 경로를 주세요. 기본값은 개발용 {rel(DEV_INPUTS)})")
         return 2
     dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
-    items = select_items(dataset, args.split)
+    if args.half is not None and any("group" not in i for i in dataset["items"]):
+        print(f"--half 는 묶음(group)이 있는 평가셋에서만 씁니다: {rel(args.dataset)} (예: 데이터/평가셋/개발용_200건_v16.json)")
+        return 2
+    items = select_items(dataset, args.split, args.half)
     if not items:
         print(f"{rel(args.dataset)} 에 {args.split} 문항이 없어 실행하지 않습니다.")
         return 2
@@ -134,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  ✅ 경고 없음")
 
     print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
-    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt)
+    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")

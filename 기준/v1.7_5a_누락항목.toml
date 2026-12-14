@@ -1,0 +1,97 @@
+# v1.7 5-a 출력 형식 v3 — [누락 정보 및 권장 조치]에서 고를 수 있는 항목 (보고서/v1.7_5a_계획.md §2)
+# 판정 기준서 v1.6 에서만 뽑는다(개발용 정답표 문구는 보지 않음). 모델을 돌리기 전에 커밋하고, 결과를 본 뒤 바꾸지 않는다.
+# "없음"은 코드가 덧붙인다(contracts.NONE_ITEM). 다른 항목과 함께 고르면 render_v3 가 "없음"을 뺀다.
+
+[meta]
+plan = "보고서/v1.7_5a_계획.md"
+version = 1
+
+[[items]]
+kind = "정보 요청"
+text = "기기 모델"
+source = "R-4"
+
+[[items]]
+kind = "정보 요청"
+text = "플랫폼(PC·모바일)과 OS 버전"
+source = "R-2, R-7"
+
+[[items]]
+kind = "정보 요청"
+text = "해상도·화면 비율·UI 스케일"
+source = "R-4"
+
+[[items]]
+kind = "정보 요청"
+text = "발생 상황(어디서 무엇을 할 때)"
+source = "R-2"
+
+[[items]]
+kind = "정보 요청"
+text = "발생 빈도"
+source = "F-1, F-3"
+
+[[items]]
+kind = "정보 요청"
+text = "언제부터 발생했는지"
+source = "P-B6 처리 순서 4"
+
+[[items]]
+kind = "정보 요청"
+text = "바뀐 능력치·수치"
+source = "P-B6 처리 순서 4"
+
+[[items]]
+kind = "정보 요청"
+text = "기간제 아이템 착용 여부"
+source = "P-B6 처리 순서 4"
+
+[[items]]
+kind = "정보 요청"
+text = "(B) QA 이슈의 빈 칸 보완(테스트 환경·재현율·이슈 설명·실제 결과)"
+source = "R-1, H-7"
+
+[[items]]
+kind = "권장 조치"
+text = "다른 플랫폼 재현 확인"
+source = "R-7"
+
+[[items]]
+kind = "권장 조치"
+text = "개발 QA 재현 확인"
+source = "H-3a"
+
+[[items]]
+kind = "권장 조치"
+text = "개발 QA 재현·어뷰징 테스트"
+source = "P-B4"
+
+[[items]]
+kind = "권장 조치"
+text = "서버팀 로그 확인"
+source = "H-1b"
+
+[[items]]
+kind = "권장 조치"
+text = "테이블 데이터 대조 후 인게임 테스트"
+source = "P-B6 처리 순서 3"
+
+[[items]]
+kind = "권장 조치"
+text = "기존 이슈에 새 정보(기기·조건) 덧붙이기"
+source = "H-5"
+
+[[items]]
+kind = "권장 조치"
+text = "이슈 분할 등록"
+source = "C-9"
+
+[[items]]
+kind = "권장 조치"
+text = "게시일 기준 빌드 확인"
+source = "R-5"
+
+[[items]]
+kind = "권장 조치"
+text = "행위자 제재는 운영/CS에 별도 전달"
+source = "C-8b"

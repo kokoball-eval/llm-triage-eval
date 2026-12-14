@@ -15,9 +15,16 @@
 7. (v1.7 1-c) v2.5는 v2.3에서 자유 서술 칸(요약·권장 조치) 지시만 바꾼 측정용 판이다(보고서/v1.7_1c_계획.md). v2.3 글을
    고쳐 만들므로 판단 규칙 문단은 글자 그대로 같다. 기본값은 v2.3이고 서비스는 v2.3만 쓴다. 이름 v2.4는 기각된 선택지
    표기 판(설계 의도 5)이 이미 썼다.
+8. (v1.7 5-a) v3.0은 v2.3에서 출력 형식 문단만 바꾼 측정용 판이다(보고서/v1.7_5a_계획.md §2). 판정 규칙 문단은 글자 그대로
+   같다. 응답은 JSON(contracts.v3_schema)으로 받고, [누락 정보 및 권장 조치]는 기준 파일의 항목 목록에서만 고른다.
+   목록은 기준 파일에서 읽어 프롬프트에 넣으므로, 목록이 바뀌면 프롬프트 지문(system_prompt_sha256)도 바뀐다.
 """
 
-from triage_eval.contracts import ENUMS, LANG_NAMES, MODULES, NO_MODULE, OUTPUT_LANG
+import tomllib
+from pathlib import Path
+
+from triage_eval.config import V17_5A_ITEMS
+from triage_eval.contracts import ENUMS, LANG_NAMES, MODULES, NO_MODULE, NONE_ITEM, OUTPUT_LANG, V3_SEP
 
 PROMPT_VERSION = "v2.3"   # 실행 기록에 남는 프롬프트 버전. 문구를 바꾸면 올리고 회귀 게이트로 판정한다
 
@@ -75,8 +82,45 @@ FREE_TEXT_RULES = """[요약]·[누락 정보 및 권장 조치]
 - 업데이트 노트와 알려진 이슈는 원문이 업데이트나 같은 현상을 언급할 때만 인용한다.
 - 원문의 추측("~된 듯", "~같음")은 추측으로 옮긴다.
 """
+ITEM_KINDS = ("정보 요청", "권장 조치")
+
+
+def load_missing_items(path: Path = V17_5A_ITEMS) -> list[dict]:
+    """설계 의도 8 — 누락 항목 목록. 모르는 키·빈 값·겹친 항목·구분자가 든 항목을 막는다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in ("meta", "items")]
+    problems += [f"[meta] 모르는 키 {k!r}" for k in c.get("meta", {}) if k not in ("plan", "version")]
+    items = c.get("items", [])
+    if not items:
+        problems.append("[[items]] 가 없습니다")
+    for it in items:
+        problems += [f"모르는 키 {k!r}" for k in it if k not in ("kind", "text", "source")]
+        if it.get("kind") not in ITEM_KINDS:
+            problems.append(f"{it.get('text')!r} 의 kind 는 {ITEM_KINDS} 중 하나")
+        if not it.get("source"):
+            problems.append(f"출처가 없는 항목 {it.get('text')!r}")
+        t = it.get("text") or ""
+        if not t.strip() or t != t.strip() or "\n" in t or V3_SEP.strip() in t or t == NONE_ITEM:
+            problems.append(f"쓸 수 없는 항목 {t!r} (빈 값·앞뒤 공백·줄바꿈·'{V3_SEP.strip()}'·'{NONE_ITEM}')")
+    texts = [it.get("text") for it in items]
+    problems += [f"겹친 항목 {t!r}" for t in set(texts) if texts.count(t) > 1]
+    if problems:
+        raise ValueError("5-a 누락 항목 파일 오류 → " + "; ".join(problems))
+    return items
+
+
+MISSING_ITEMS = load_missing_items()
+V3_HEAD_OLD = """아래 8개 필드만 이 순서대로, 필드마다 한 줄로, 빈 줄 없이 출력하세요. 서두와 사족은 출력하지 마세요.
+선택지가 있는 필드에는 나열된 값 중 하나를 글자 그대로 쓰세요. "중간", "없음"처럼 나열되지 않은 표현은 쓰지 마세요."""
+V3_HEAD = """아래 8개 필드를 JSON 객체 하나로 출력하세요. 키는 대괄호를 뺀 필드 이름입니다. 서두와 사족은 출력하지 마세요.
+선택지가 있는 필드에는 나열된 값 중 하나를 글자 그대로 쓰세요. [모듈]과 [누락 정보 및 권장 조치]는 고른 값의 목록입니다."""
+V3_MISSING_OLD = "[누락 정보 및 권장 조치]: 재현에 필요한데 빠진 정보와 QA 권장 조치"
+V3_MISSING = ("[누락 정보 및 권장 조치]: 재현에 필요한데 빠진 정보와 QA 권장 조치를 아래 목록에서 해당하는 것을 모두 고른다. "
+              f"해당하는 것이 없으면 {NONE_ITEM}만 고른다.\n"
+              + "\n".join(f"  ({k}) " + ", ".join(i["text"] for i in MISSING_ITEMS if i["kind"] == k) for k in ITEM_KINDS))
 PROMPTS = {
     "v2.3": SYSTEM_PROMPT,
+    "v3.0": SYSTEM_PROMPT.replace(V3_HEAD_OLD, V3_HEAD, 1).replace(V3_MISSING_OLD, V3_MISSING, 1),
     "v2.5": SYSTEM_PROMPT.replace("[요약]: 입력에 있는 사실만으로 1줄 요약", "[요약]: 원문(제목·본문)에 있는 사실만으로 1줄 요약", 1)
     + FREE_TEXT_RULES,
 }

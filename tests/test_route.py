@@ -235,3 +235,61 @@ def test_fab_does_not_depend_on_labels():
         bare = {k: v for k, v in item.items() if k not in ("labels", "rationale")}
         assert route.fab_signals(bare["input"], rec["response_text"], FAB) == \
             route.fab_signals(item["input"], rec["response_text"], FAB)
+
+
+# ── 2-a 두 번째 의견 (보고서/v1.7_2_계획.md §3) ──
+
+@pytest.mark.parametrize("second, ok, fields, hit", [
+    (resp(), True, release.AUTO_FIELDS, False),
+    (resp(mod="UI·텍스트, 네트워크"), True, release.AUTO_FIELDS, True),
+    (resp(pri="Minor"), True, release.AUTO_FIELDS, True),
+    (resp(act="정보 요청"), True, release.AUTO_FIELDS, True),
+    (resp(cls="개선 제안"), True, release.AUTO_FIELDS, False),          # 분류는 비교 칸이 아니다
+    (resp(mod="네트워크"), True, ("우선순위", "처리"), False),           # 느슨한 합의는 모듈을 보지 않는다
+    (resp(), False, release.AUTO_FIELDS, True),                        # 확인 응답 실패·형식 실패
+])
+def test_disagree_compares_judgment_fields(second, ok, fields, hit):
+    assert route.disagree(resp(), second, ok, fields) is hit
+
+
+def test_disagree_modules_as_set():
+    a, b = resp(mod="UI·텍스트, 네트워크"), resp(mod="네트워크 / UI·텍스트")
+    assert route.disagree(a, b, True) is False
+
+
+def _logs():
+    from triage_eval.config import V16_BASELINE_DIR
+    return sorted(V16_BASELINE_DIR.glob("*.json"))
+
+
+def test_second_opinion_with_itself_changes_nothing():
+    """같은 기록끼리 짝지으면 판단 칸이 모두 같으므로 자동 처리가 그대로다(형식 실패는 이미 R1)."""
+    from triage_eval.config import V16_DEV
+    from triage_eval.evaluation.performance import route_logs
+    log = _logs()[0]
+    r = route_logs([log], V16_DEV, second_paths=[log])[0]
+    for name in ("A1", "느슨"):
+        assert r["second"][name]["all"]["auto"] == r["all"]["auto"]
+        assert [h["auto"] for h in r["second"][name]["halves"]] == [h["auto"] for h in r["halves"]]
+
+
+def test_second_opinion_refuses_unpaired_logs():
+    from triage_eval.config import V16_DEV
+    from triage_eval.evaluation.performance import route_logs
+    seed1, seed11 = _logs()[:2]
+    with pytest.raises(SystemExit, match="짝이 맞지 않습니다"):
+        route_logs([seed1], V16_DEV, second_paths=[seed11])
+    with pytest.raises(SystemExit, match="기록 수"):
+        route_logs([seed1, seed11], V16_DEV, second_paths=[seed1])
+
+
+def test_second_needs_route():
+    from triage_eval.evaluation.performance import main
+    with pytest.raises(SystemExit):
+        main(["--log", str(_logs()[0]), "--second", str(_logs()[0])])
+
+
+def test_disagree_does_not_depend_on_labels():
+    """계획 §5 — 합의 판정은 두 응답 글과 확인 응답의 성공·형식만 받는다(정답 라벨 인자가 없다)."""
+    import inspect
+    assert list(inspect.signature(route.disagree).parameters) == ["response_text", "second_text", "second_ok", "fields"]

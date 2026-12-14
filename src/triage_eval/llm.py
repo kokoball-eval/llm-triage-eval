@@ -10,12 +10,16 @@
 4. schema 를 주면 응답을 그 JSON 스키마로 제한한다(Ollama 구조화 출력). 첫 응답에는 쓰지 않고 재요청·확인 질문에만 쓴다.
 5. (v1.6 A4) 생각 끄기는 모델 프로필(config.MODEL_PROFILES)의 값을 쓴다. 프로필에 없는 이름(시험의 가짜 모델)은 config.THINK.
    모델 세부(양자화·크기)를 실행 기록에 남긴다. 같은 이름이라도 양자화가 다르면 응답이 달라진다.
+6. (v1.7 2-0) 호출마다 생각 출력 글자 수, 올라간 모델 전체 크기(vram_mib 와 함께 보면 VRAM 밖에 있는 몫), 남은 실제 메모리를
+   남긴다. 두 모델을 한 PC에 함께 올리면 지연·재적재가 메모리 배치 때문인지 가려야 하고(2-b), 생각 길이 상한은 2-1 에서 정한다.
+   판정에 쓰는 값(응답 글)은 바뀌지 않는다.
 """
 
 import hashlib
 import time
 
 import ollama
+import psutil
 
 from triage_eval.config import MODEL_PROFILES, THINK
 
@@ -40,14 +44,14 @@ def generate(client, model: str, prompt: str, options: dict, schema: dict | None
             "prompt_eval_count": r.get("prompt_eval_count"),
             "eval_count": r.get("eval_count", 0),
             "tokens_per_sec": round(r.get("eval_count", 0) / (eval_ns / 1e9), 2) if eval_ns > 0 else None,
-            "vram_mib": vram_mib(client, model),
             "error_message": None,
+            "thinking_chars": len(r.get("thinking") or ""), **memory(client, model),   # 설계 의도 6
         }
     except Exception as e:  # 설계 의도 2
         return {
             "success": False, "response_text": "", "elapsed_sec": round(time.perf_counter() - start, 3),
             "load_duration_sec": 0.0, "prompt_eval_count": None, "eval_count": 0, "tokens_per_sec": None,
-            "vram_mib": vram_mib(client, model), "error_message": str(e),
+            **memory(client, model), "thinking_chars": 0, "error_message": str(e),
         }
 
 
@@ -60,16 +64,24 @@ def unload(client, model: str) -> None:
         pass
 
 
-def vram_mib(client, model: str) -> float:
-    """호출 직후 ollama ps 에서 그 모델의 VRAM 점유량(MiB)."""
+def memory(client, model: str) -> dict:
+    """호출 직후 ollama ps 의 그 모델 VRAM 점유량·전체 크기와 남은 실제 메모리(MiB, 설계 의도 6). 못 읽은 값은 0."""
+    out = {"vram_mib": 0.0, "model_size_mib": 0.0, "ram_available_mib": 0.0}
     try:
-        for m in client.ps().get("models", []):
+        models = client.ps().get("models", [])
+        # 두 모델을 함께 올리면 앞부분만 같은 다른 모델(qwen3 ↔ qwen3.5)이 먼저 맞을 수 있어 정확한 이름을 먼저 찾는다
+        for m in sorted(models, key=lambda m: m.get("name", "") != model):
             name = m.get("name", "")
             if name == model or name.startswith(model.split(":")[0]):
-                return round(m.get("size_vram", 0) / (1024 * 1024), 2)
+                out |= {"vram_mib": round(m.get("size_vram", 0) / 2**20, 2), "model_size_mib": round(m.get("size", 0) / 2**20, 2)}
+                break
     except Exception:
         pass
-    return 0.0
+    try:
+        out["ram_available_mib"] = round(psutil.virtual_memory().available / 2**20, 2)
+    except Exception:
+        pass
+    return out
 
 
 def model_digests(client, models: list[str]) -> dict:

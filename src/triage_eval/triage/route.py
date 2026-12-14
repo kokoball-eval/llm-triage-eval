@@ -15,6 +15,9 @@
 7. (6-a) F2 의 칸 값 이름은 contracts.py 에서 가져온다. 기준 파일에 같은 목록을 또 적으면 둘이 어긋날 수 있다.
    낱말은 앞 두 글자로 비교한다(형태소 분석기 없이 "발생함"·"발생"을 같게 본다. 새 의존성 없음, 결과가 늘 같다).
 8. (6-a) 원문은 제목·본문·배경 정보(업데이트 공지·기존 이슈)다. 날조 판정 예시가 배경 정보 인용을 날조로 보지 않기 때문이다.
+9. (2-a) 두 번째 의견은 판단 칸만 비교한다(보고서/v1.7_2_계획.md §3). 응답 글은 작성 모델 것을 그대로 쓰므로 날조는 합의로
+   거르지 않는다. 비교 칸은 출시 기준 ②의 채점 칸(release.AUTO_FIELDS)이고, 모듈은 순서와 상관없이 집합으로 본다.
+   확인 모델 응답이 실패했거나 형식 완전 준수에 실패했으면 칸을 믿을 수 없으므로 합의하지 않은 것으로 본다(R1과 같은 이유).
 """
 
 import re
@@ -24,6 +27,7 @@ from pathlib import Path
 from triage_eval.config import V17_1A_RULES, V17_6A_RULES
 from triage_eval.contracts import ENUMS, MODULES, parse_response, split_modules
 from triage_eval.evaluation.hallucination import detect
+from triage_eval.evaluation.release import AUTO_FIELDS
 
 ALWAYS_HUMAN = ("Critical", "판단보류")          # v1.6 [release].always_human_priorities 와 같다(시험이 확인)
 HAS_PRIORITY = ("결함", "개선 제안", "중복 의심")   # 우선순위를 매기는 분류(기준서 §4.1 해당 없음 = 분류가 결함이 아님)
@@ -79,6 +83,15 @@ def route(item_input: dict, response_text: str, success: bool, strict_pass: bool
         "R5": cls == "중복 의심" and act == "폐기" and not set(split_modules(p.get("모듈") or "")) & tags,
     }
     return [k for k, v in hits.items() if v]
+
+
+def disagree(response_text: str, second_text: str, second_ok: bool, fields: tuple = AUTO_FIELDS) -> bool:
+    """설계 의도 9. 확인 모델과 fields 칸이 하나라도 다르면 True(사람에게). second_ok = 확인 응답의 호출 성공·형식 완전 준수."""
+    if not second_ok:
+        return True
+    a, b = parse_response(response_text), parse_response(second_text)
+    value = lambda p, f: set(split_modules(p.get(f) or "")) if f == "모듈" else p.get(f)  # noqa: E731
+    return any(value(a, f) != value(b, f) for f in fields)
 
 
 FAB_KNOWN = {

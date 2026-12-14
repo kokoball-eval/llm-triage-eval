@@ -16,6 +16,7 @@
 - 1-a 경로 규칙 R0~R5(`triage/route.py`, 낱말 목록 `기준/v1.7_1a_규칙.toml`)와 출시 기준 계산(`evaluation/release.py`), `uv run triage-eval --route`. 결과는 미채택([1-a 결과](보고서/v1.7_1a_결과.md)).
 - 측정용 프롬프트 v2.5(자유 서술 칸 지시만 바꿈)와 `uv run triage-run --prompt v2.5`. 기본값과 서비스는 v2.3 그대로([1-c 계획](보고서/v1.7_1c_계획.md)). 결과는 미채택(추정 날조율 5.07%, [1-c 결과](보고서/v1.7_1c_결과.md)).
 - 6-a 날조 대조 규칙 F1~F3(`route.fab_signals`, 낱말 목록 `기준/v1.7_6a_규칙.toml`)과 `uv run triage-eval --route --fab`. 라벨 없이 원문과 응답만 본다([6-a 계획](보고서/v1.7_6a_계획.md)). 결과는 미채택(날조를 0회로 만든 조합은 처리율 30% 미달, [6-a 결과](보고서/v1.7_6a_결과.md)).
+- 2-0 관측 로깅: 호출마다 생각 출력 글자 수(`thinking_chars`)·올라간 모델 전체 크기(`model_size_mib`)·남은 실제 메모리(`ram_available_mib`)를 실행 기록에 남긴다. 2-a 두 번째 의견: `route.disagree`와 `uv run triage-eval --route --second <확인 모델 기록>`(작성 모델 응답 글은 그대로, 두 모델의 우선순위·모듈·처리가 같을 때만 자동 처리, [2 계획](보고서/v1.7_2_계획.md)).
 
 ### 추가 (서비스: 첫 실행 마법사 — S8-1)
 

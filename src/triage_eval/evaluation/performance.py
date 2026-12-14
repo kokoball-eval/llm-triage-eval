@@ -6,6 +6,7 @@
     uv run triage-eval --log ... --out <결과.json>                           # 응답별 채점과 요약을 파일로 저장
     uv run triage-eval --log ... --labels <평가셋.json> --route               # (v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③
     uv run triage-eval --log ... --labels <평가셋.json> --route --fab         # (v1.7 6-a) 날조 대조 조합 S1~S3·n별 결과도
+    uv run triage-eval --log <작성> ... --labels <평가셋.json> --route --second <확인> ...   # (v1.7 2-a) 두 모델 합의
 
 [설계 의도]
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
@@ -17,6 +18,9 @@
    규칙을 하나씩 뺀 경우에도 낸다(계획 §3). 모델을 부르지 않는다.
 6. (v1.7 6-a) --fab 은 1-a 규칙 뒤에 날조 대조 F1~F3 조합을 붙인 결과를 조합·n마다 전체와 두 절반으로 낸다(6-a 계획 §4).
    조합 S1=F1, S2=F1+F2(n), S3=F1+F2(n)+F3 와, 하나씩 뺀 기여를 보기 위한 F1+F3·F2(n)+F3 이다.
+7. (v1.7 2-a) --second 는 --log 와 같은 순서로 확인 모델 기록을 받아 문항·회차·seed로 짝짓고, 1-a 규칙 뒤에 합의 규칙을
+   붙인 결과(A1 = 우선순위·모듈·처리, 느슨 = 우선순위·처리, 기록용)를 전체와 두 절반으로 낸다(2 계획 §3). 짝이 하나라도
+   맞지 않으면 멈춘다. 다른 seed 기록끼리 짝지으면 두 모델을 함께 돌린 것과 같다고 볼 수 없기 때문이다.
 """
 
 from collections import Counter
@@ -59,8 +63,10 @@ def fab_combos(sig: dict, ns: list[int]) -> dict[str, list[str]]:
 
 
 def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES,
-               fab_path: Path | None = None) -> list[dict]:
-    """설계 의도 5·6. 실행 기록마다 {log, all, halves, without, (fab)}."""
+               fab_path: Path | None = None, second_paths: list[Path] | None = None) -> list[dict]:
+    """설계 의도 5·6·7. 실행 기록마다 {log, all, halves, without, (fab), (second)}."""
+    if second_paths and len(second_paths) != len(log_paths):
+        raise SystemExit("--second 기록 수가 --log 기록 수와 다릅니다 (설계 의도 7)")
     items = {i["id"]: i for i in json.loads(Path(labels_path).read_text(encoding="utf-8"))["items"]}
     rules = route.load_rules(rules_path)
     weights = criteria.load()["release"]["track_a_weights"]
@@ -69,7 +75,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
     if frules and frules["split"]["seed"] != rules["split"]["seed"]:
         raise SystemExit("6-a 규칙 파일의 [split] seed 가 1-a 규칙 파일과 다릅니다 (6-a 계획 §4: 1-a와 같은 분할)")
     out = []
-    for path in log_paths:
+    for i, path in enumerate(log_paths):
         rows, _ = score_logs([path], labels_path)
         recs = {r["eval_id"]: r for r in json.loads(Path(path).read_text(encoding="utf-8"))["results"]}
         routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
@@ -91,6 +97,21 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
             for name in combos[0]:
                 rs = [t + c[name] for t, c in zip(routes, combos)]
                 out[-1]["fab"][name] = {"all": release.summarize(rows, rs, items, weights), "halves": [part(0, rs), part(1, rs)]}
+        if second_paths:
+            key = lambda r: (r["item_id"], r["run_index"], r["seed"])  # noqa: E731
+            second = second_paths[i]
+            srows, _ = score_logs([second], labels_path)
+            by = {key(r): r for r in srows}
+            if len(by) != len(srows) or sorted(by) != sorted(key(r) for r in rows):
+                raise SystemExit(f"{rel(second)} 의 문항·회차·seed 가 {rel(path)} 와 짝이 맞지 않습니다 (설계 의도 7)")
+            srecs = {r["eval_id"]: r for r in json.loads(Path(second).read_text(encoding="utf-8"))["results"]}
+            out[-1]["second_log"] = rel(second)
+            out[-1]["second"] = {}
+            for name, fields in (("A1", release.AUTO_FIELDS), ("느슨", ("우선순위", "처리"))):
+                rs = [t + ["A1"] * route.disagree(recs[r["eval_id"]]["response_text"], srecs[s["eval_id"]]["response_text"],
+                                                  s["success"] and s["format"]["strict_pass"], fields)
+                      for t, r, s in zip(routes, rows, (by[key(r)] for r in rows))]
+                out[-1]["second"][name] = {"all": release.summarize(rows, rs, items, weights), "halves": [part(0, rs), part(1, rs)]}
     return out
 
 
@@ -109,6 +130,10 @@ def render_route(res: list[dict]) -> str:
               f"  A 환산 전 {pct(*a['auto_rate']['A_raw'])}% · 환산에서 뺀 유형 {a['auto_rate']['A_excluded']}",
               *(f"  {k} 빼면 " + line(s) for k, s in r["without"].items()),
               *(f"  [6-a {k}] {w} " + line(s) for k, c in r.get("fab", {}).items()
+                for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1]))),
+              *([f"  [2-a 확인] {r['second_log']}"] if "second" in r else []),
+              *(f"  [2-a {k}] {w} " + line(s) + f" · 합의 안 됨 {s['rule_hits']['A1']}(1-a 규칙과 겹침 포함)"
+                for k, c in r.get("second", {}).items()
                 for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1]))), ""]
     return "\n".join(L)
 
@@ -139,11 +164,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--route", action="store_true", help="(v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③ 출력")
     p.add_argument("--fab", action="store_true", help="(v1.7 6-a, --route 와 함께) 날조 대조 조합 S1~S3·n별 결과도 출력")
+    p.add_argument("--second", type=Path, action="append", default=None,
+                   help="(v1.7 2-a, --route 와 함께) 확인 모델 기록. --log 와 같은 순서로 같은 수만큼")
     args = p.parse_args(argv)
-    if args.fab and not args.route:
-        p.error("--fab 는 --route 와 함께 씁니다")
+    if (args.fab or args.second) and not args.route:
+        p.error("--fab·--second 는 --route 와 함께 씁니다")
     if args.route:
-        res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None)
+        res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None, second_paths=args.second)
         print(render_route(res))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

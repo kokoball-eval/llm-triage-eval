@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="문서/이미지/배너.jpg" alt="llm-triage-eval" width="100%" />
+</p>
+
 # LLM 트리아지 평가 체계
 
 > **로컬 LLM이 버그 리포트를 1차 트리아지(분류·우선순위·처리 경로 결정)하고, 그 판단을 평가셋·회귀 게이트로 검증하며, 사람 검토 후 Jira·Redmine에 등록·추적하는 오픈소스 QA 도구**

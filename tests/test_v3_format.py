@@ -211,3 +211,44 @@ def test_half_needs_groups(capsys):
     from triage_eval.evaluation.runner import main
     assert main(["--dataset", str(DEV_INPUTS), "--half", "0"]) == 2
     assert "group" in capsys.readouterr().out
+
+
+# ── v3.1 (5-b): 모듈 하나·누락 항목 개수 상한 (보고서/v1.7_5b_계획.md §2·§5) ──
+
+def test_v31_schema_single_module_and_max_items():
+    s = v3_schema(TEXTS, single_module=True, max_items=8)
+    assert s["properties"]["모듈"] == {"type": "string", "enum": MODULES + [NO_MODULE]}
+    assert s["properties"]["누락 정보 및 권장 조치"]["maxItems"] == 8
+    assert JSON_PROMPTS["v3.1"] == s and "oneOf" not in json.dumps(s)
+
+
+def test_v30_schema_unchanged():
+    """5-a 기록을 같은 코드로 다시 낼 수 있게 v3.0 스키마는 그대로다."""
+    s = JSON_PROMPTS["v3.0"]
+    assert s["properties"]["모듈"]["type"] == "array" and "maxItems" not in s["properties"]["누락 정보 및 권장 조치"]
+
+
+def test_v31_render_module_string_as_is():
+    text = render(answer(모듈="네트워크"))
+    assert parse_response(text)["모듈"] == "네트워크" and check_format(text)["strict_pass"]
+    assert not check_format(render(answer(모듈="네트워크/해당 없음")))["strict_pass"]   # 고치지 않고 R6
+    assert parse_response(render(answer(모듈="네트워크", **{"누락 정보 및 권장 조치": ["기기 모델"] * 8})))[
+        "누락 정보 및 권장 조치"] == "기기 모델"
+
+
+def test_v31_prompt_changes_only_module_wording():
+    from triage_eval.triage.prompt import V31_LIST, V31_LIST_OLD, V31_MODULE, V31_MODULE_OLD
+    rules = SYSTEM_PROMPT[SYSTEM_PROMPT.index("판정 규칙"):]
+    v31 = PROMPTS["v3.1"]
+    assert v31.endswith(rules) and V31_MODULE in v31 and V31_LIST in v31 and '"/"로 병기' not in v31
+    assert v31.replace(V31_LIST, V31_LIST_OLD, 1).replace(V31_MODULE, V31_MODULE_OLD, 1) == PROMPTS["v3.0"]
+
+
+def test_v31_schema_only_on_first_call():
+    c = Recorder(answer(모듈="네트워크", 처리="폐기", 분류="결함"))
+    res = first_answer(c, "m", ITEM, {}, "v3.1")
+    res = critical_check(c, "m", ITEM, res, {}, "v3.1")
+    res = discard_check(c, "m", ITEM, res, {}, "v3.1")
+    assert c.formats[0] == JSON_PROMPTS["v3.1"] and c.formats[1:] == [checklist.SCHEMA, DISCARD_CHECK_SCHEMA]
+    assert "first_schema_sha256" in run_config("v3.1")
+    assert run_config("v3.1")["first_schema_sha256"] != run_config("v3.0")["first_schema_sha256"]

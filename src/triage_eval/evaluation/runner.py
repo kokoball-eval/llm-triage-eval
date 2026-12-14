@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--repeat", type=int, default=REPEAT)
     p.add_argument("--model", choices=sorted(MODEL_PROFILES), default=MODEL, help=f"모델 프로필 이름 (기본: {MODEL})")
     p.add_argument("--prompt", choices=sorted(PROMPTS), default=PROMPT_VERSION,
-                   help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c, v3.0은 5-a 측정용)")
+                   help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c, v3.0은 5-a, v3.1은 5-b 측정용)")
     p.add_argument("--half", type=int, choices=[0, 1], default=None, help="(v1.7 5-a) 묶음 2분할의 한 절반만 실행")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)

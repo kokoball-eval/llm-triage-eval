@@ -25,6 +25,10 @@
    JSON 이 깨졌거나, 칸이 빠졌거나, 목록 칸이 목록이 아니거나 비었거나, 누락 항목이 목록 밖이면 빈 글을 돌려준다.
    [누락 정보 및 권장 조치]는 자유 서술 칸이라 R6 가 보지 않으므로, 목록 밖 문장을 여기서 막지 않으면 형식 실패로
    드러나지 않고 자동 처리될 수 있다. 고쳐 주지 않는다(설계 의도 2) — 빈 글은 형식 실패로 사람에게 간다.
+6. (v1.7 5-b) v3.1 스키마는 [모듈]을 값 하나(enum)로 받는다. 5-a 에서 배열이 "여러 개를 넣어도 된다"는 신호가 되어
+   여러 모듈을 덧붙인 오답이 늘었다. 정답표는 허용 모듈 목록이라 하나만 골라도 정답 기회는 줄지 않는다.
+   누락 항목은 maxItems 로 개수를 막아, 같은 항목을 생성 길이 상한까지 되풀이하는 고리를 끊는다(보고서/v1.7_5b_계획.md §2).
+   render_v3 는 [모듈]이 문자열이면 그대로 쓴다(허용 값인지는 R6). v3.0 스키마와 변환은 바꾸지 않는다.
 """
 
 import json
@@ -95,15 +99,17 @@ NONE_ITEM = "없음"   # [누락 정보 및 권장 조치]에 고를 것이 없�
 V3_SEP = "; "        # 고른 누락 항목을 이을 때
 
 
-def v3_schema(missing_items: list[str]) -> dict:
-    """설계 의도 5 — 첫 생성용 JSON 스키마. 칸 순서는 FIELDS 와 같다."""
+def v3_schema(missing_items: list[str], single_module: bool = False, max_items: int | None = None) -> dict:
+    """설계 의도 5·6 — 첫 생성용 JSON 스키마. 칸 순서는 FIELDS 와 같다. v3.1 은 모듈 하나·누락 항목 개수 상한."""
     def prop(f):
         if f == "요약":
             return {"type": "string"}
         if f == "모듈":
-            return {"type": "array", "items": {"type": "string", "enum": MODULES + [NO_MODULE]}, "minItems": 1}
+            values = {"type": "string", "enum": MODULES + [NO_MODULE]}
+            return values if single_module else {"type": "array", "items": values, "minItems": 1}
         if f == "누락 정보 및 권장 조치":
-            return {"type": "array", "items": {"type": "string", "enum": missing_items + [NONE_ITEM]}, "minItems": 1}
+            return {"type": "array", "items": {"type": "string", "enum": missing_items + [NONE_ITEM]}, "minItems": 1,
+                    **({"maxItems": max_items} if max_items else {})}
         return {"type": "string", "enum": ENUMS[f]}
     return {"type": "object", "properties": {f: prop(f) for f in FIELDS}, "required": list(FIELDS)}
 
@@ -120,7 +126,7 @@ def render_v3(json_text: str, missing_items: list[str]) -> str:
     lines = []
     for f in FIELDS:
         v = data[f]
-        if f in ("모듈", "누락 정보 및 권장 조치"):
+        if f in ("모듈", "누락 정보 및 권장 조치") and not (f == "모듈" and isinstance(v, str)):   # 설계 의도 6
             if not isinstance(v, list) or not v or not all(isinstance(x, str) for x in v):
                 return ""
             if f == "모듈":

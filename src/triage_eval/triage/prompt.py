@@ -18,6 +18,8 @@
 8. (v1.7 5-a) v3.0은 v2.3에서 출력 형식 문단만 바꾼 측정용 판이다(보고서/v1.7_5a_계획.md §2). 판정 규칙 문단은 글자 그대로
    같다. 응답은 JSON(contracts.v3_schema)으로 받고, [누락 정보 및 권장 조치]는 기준 파일의 항목 목록에서만 고른다.
    목록은 기준 파일에서 읽어 프롬프트에 넣으므로, 목록이 바뀌면 프롬프트 지문(system_prompt_sha256)도 바뀐다.
+9. (v1.7 5-b) v3.1은 v3.0에서 [모듈]을 하나만 고르게 한 두 곳만 바꾼다(보고서/v1.7_5b_계획.md §2). 스키마가 값 하나만
+   받는데 프롬프트가 "/" 병기를 말하면 지시가 어긋나므로 모듈 칸 설명도 함께 바꾼다. 판정 규칙 문단은 그대로다.
 """
 
 import tomllib
@@ -118,9 +120,16 @@ V3_MISSING_OLD = "[누락 정보 및 권장 조치]: 재현에 필요한데 빠�
 V3_MISSING = ("[누락 정보 및 권장 조치]: 재현에 필요한데 빠진 정보와 QA 권장 조치를 아래 목록에서 해당하는 것을 모두 고른다. "
               f"해당하는 것이 없으면 {NONE_ITEM}만 고른다.\n"
               + "\n".join(f"  ({k}) " + ", ".join(i["text"] for i in MISSING_ITEMS if i["kind"] == k) for k in ITEM_KINDS))
+# 설계 의도 9 — v3.1: 모듈은 값 하나
+V31_LIST_OLD = "[모듈]과 [누락 정보 및 권장 조치]는 고른 값의 목록입니다."
+V31_LIST = "[누락 정보 및 권장 조치]는 고른 값의 목록입니다."
+V31_MODULE_OLD = '(복합 이슈는 "/"로 병기, 해당 모듈이 없으면 해당 없음)'
+V31_MODULE = "(복합 이슈는 가장 직접 관련된 하나, 해당 모듈이 없으면 해당 없음)"
 PROMPTS = {
     "v2.3": SYSTEM_PROMPT,
     "v3.0": SYSTEM_PROMPT.replace(V3_HEAD_OLD, V3_HEAD, 1).replace(V3_MISSING_OLD, V3_MISSING, 1),
+    "v3.1": SYSTEM_PROMPT.replace(V3_HEAD_OLD, V3_HEAD.replace(V31_LIST_OLD, V31_LIST, 1), 1)
+    .replace(V3_MISSING_OLD, V3_MISSING, 1).replace(V31_MODULE_OLD, V31_MODULE, 1),
     "v2.5": SYSTEM_PROMPT.replace("[요약]: 입력에 있는 사실만으로 1줄 요약", "[요약]: 원문(제목·본문)에 있는 사실만으로 1줄 요약", 1)
     + FREE_TEXT_RULES,
 }

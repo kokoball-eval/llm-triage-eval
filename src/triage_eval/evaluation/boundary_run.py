@@ -14,6 +14,7 @@
    실행 도중 재로드(OBS-005)를 확인한다.
 4. 응답의 elapsed_sec 에 질문 시간을 더하고 원래 값은 elapsed_sec_before_boundary 로 남긴다. 파이프라인이 단계별 호출
    시간을 합쳐 지연으로 기록하는 것과 같게 하기 위해서다(pipeline 설계 의도 4). 채점의 평균 지연이 곧 판정 값이 된다.
+5. 질문 대상 판정·호출·답 기록은 실시간 파이프라인과 같은 함수(pipeline.boundary_check)다(v1.7 3 단계 1에서 대조).
 """
 
 import argparse
@@ -24,12 +25,11 @@ from pathlib import Path
 
 from triage_eval import llm
 from triage_eval.config import RUNS_DIR, V16_DEV, V17_1A2_QUESTIONS, rel
-from triage_eval.contracts import check_format, parse_response
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
 from triage_eval.triage import boundary, route
-from triage_eval.triage.pipeline import parse_json
-from triage_eval.triage.prompt import PROMPTS, build_prompt
+from triage_eval.triage.pipeline import boundary_check
+from triage_eval.triage.prompt import PROMPTS
 
 
 def overlay(client, log: dict, dataset: dict, environment: dict, source: str) -> dict:
@@ -41,31 +41,20 @@ def overlay(client, log: dict, dataset: dict, environment: dict, source: str) ->
     if llm.model_digests(client, [model]) != rc["model_digests"]:
         raise SystemExit(f"{model} digest 가 원 기록과 다릅니다 (설계 의도 2)")
     items = {i["id"]: i for i in dataset["items"]}
-    rules, qs = route.load_rules(), boundary.load_questions()
+    bq = {"rules": route.load_rules(), "qs": boundary.load_questions()}
     llm.unload(client, model)
     first_seed = log["results"][0]["seed"]
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", {**rc["options"], "seed": first_seed})
     print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
     results, asked = [], 0
     for r in log["results"]:
-        item, text = items[r["item_id"]], r["response_text"]
-        strict = r["success"] and check_format(text)["strict_pass"]
-        auto = not route.route(item["input"], text, r["success"], strict, rules)
-        if not boundary.should_ask(parse_response(text), auto, qs):
+        out = boundary_check(client, model, items[r["item_id"]], r, {**rc["options"], "seed": r["seed"]}, prompt, bq)
+        if "boundary" not in out:
             results.append(r)
             continue
-        opts = {**rc["options"], "seed": r["seed"], "num_predict": qs["ask"]["num_predict"]}
-        ans = llm.generate(client, model, boundary.build_prompt(build_prompt(item, prompt), text, qs), opts,
-                           schema=boundary.schema(qs))
-        answers = parse_json(ans["response_text"]) if ans["success"] else {}
-        hit = boundary.flagged(answers, qs)
         asked += 1
-        results.append({**r, "elapsed_sec": round(r["elapsed_sec"] + ans["elapsed_sec"], 3),
-                        "elapsed_sec_before_boundary": r["elapsed_sec"], "boundary_flagged": hit,
-                        "boundary": {"answers": answers, "response_text": ans["response_text"], "success": ans["success"],
-                                     "error_message": ans["error_message"], "elapsed_sec": ans["elapsed_sec"],
-                                     "load_duration_sec": ans["load_duration_sec"], "eval_count": ans["eval_count"]}})
-        print(f"({asked}) {r['eval_id']}: {'사람에게' if hit else '자동'} ({ans['elapsed_sec']}s)")
+        results.append({**out, "elapsed_sec_before_boundary": r["elapsed_sec"]})
+        print(f"({asked}) {r['eval_id']}: {'사람에게' if out['boundary_flagged'] else '자동'} ({out['boundary']['elapsed_sec']}s)")
     llm.unload(client, model)
     meta = {**log["metadata"], "run_config": {**rc, "boundary_overlay": {
         "source_log": source, "plan": "보고서/v1.7_1a2_계획.md", "asked": asked, "environment": environment,

@@ -29,6 +29,11 @@
    M2 는 문항의 75%에 붙어 함께 켜면 지연이 두 배가 되고 바뀌는 곳도 둘이 된다(2-1 계획 §2). 칸 재요청·M2·폐기 확인은
    프로필 값(생각 끔)·기존 상한 그대로다. 생각 글은 attempts[0] 에만 남기고 응답 글(8칸)에는 섞지 않는다.
    생각이 상한에 걸려 답이 비거나 잘리면 형식 실패로 남는다(칸 재요청은 있는 줄만 고친다). 상한 판정은 runner 가 한다.
+8. (v1.7 3) cases 를 주면 첫 생성 프롬프트에만 비슷한 사례 k건(cases.examples_block)을 넣고, 가져온 사례 번호를
+   case_ids 로 남긴다. 칸 재요청·M2·폐기 확인·경계 질문은 사례 없는 프롬프트 그대로다(한 번에 하나만 바꾸기, 3 계획 §3).
+9. (v1.7 1-a-②·3) boundary 를 주면 안전장치 뒤 최종 응답에 1-a 경로를 적용해, 자동 처리이고 처리가 개발 배정·CS 응대·
+   폐기인 응답에만 경계 상황 질문을 묻는다(boundary.py). 답은 응답을 고치지 않고 boundary_flagged(채점의 R6)만 남긴다.
+   triage-boundary(기존 기록에 덧붙이기)도 이 함수를 써서 덧붙인 결과와 실시간 결과가 같은 코드를 지난다.
 """
 
 import json
@@ -38,7 +43,7 @@ from triage_eval.config import MODEL, OPTIONS, THINK_NUM_PREDICT
 from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODULES, NO_MODULE, OUTPUT_LANG,
                                    check_format, enum_errors, language_errors, parse_response, render_v3, replace_field,
                                    v3_schema)
-from triage_eval.triage import checklist
+from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
 from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
                                        build_discard_check_prompt, build_prompt, build_retry_prompt)
@@ -93,14 +98,16 @@ def merge_retry(first_text: str, new_values: dict, fields: list[str]) -> tuple[s
     return out, fixed
 
 
-def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION, think: bool = False) -> dict:
+def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION, think: bool = False,
+                 examples: str = "") -> dict:
     """설계 의도 1 — 1회 생성하고, R6·R7 위반이면 틀린 칸만 1회 다시 요청한다."""
     first_opts, first_think = ({**options, "num_predict": THINK_NUM_PREDICT}, True) if think else (options, None)   # 설계 의도 7
+    first_prompt = build_prompt(item, prompt, examples)   # 설계 의도 8 — 사례는 첫 생성에만
     if prompt in JSON_PROMPTS:   # 설계 의도 6
-        first = llm.generate(client, model, build_prompt(item, prompt), first_opts, schema=JSON_PROMPTS[prompt], think=first_think)
+        first = llm.generate(client, model, first_prompt, first_opts, schema=JSON_PROMPTS[prompt], think=first_think)
         first = {**first, "first_json": first["response_text"], "response_text": render_v3(first["response_text"], V3_ITEMS)}
     else:
-        first = llm.generate(client, model, build_prompt(item, prompt), first_opts, think=first_think)
+        first = llm.generate(client, model, first_prompt, first_opts, think=first_think)
     thinking = first.pop("thinking", "")
     if not first["success"]:
         return {**first, "attempts": [], "retried": False}
@@ -174,15 +181,36 @@ def discard_check(client, model: str, item: dict, res: dict, options: dict, prom
             "attempts": attempts, "discard_checked": True, "discard_held": held}
 
 
+def boundary_check(client, model: str, item: dict, res: dict, options: dict, prompt: str, boundary: dict) -> dict:
+    """설계 의도 9 — boundary = {"rules": route.load_rules(), "qs": boundary.load_questions()}. 대상이 아니면 res 그대로."""
+    qs, text = boundary["qs"], res.get("response_text", "")
+    strict = res.get("success", False) and check_format(text)["strict_pass"]
+    auto = not route.route(item["input"], text, res.get("success", False), strict, boundary["rules"])
+    if not boundary_q.should_ask(parse_response(text), auto, qs):
+        return res
+    opts = {**options, "num_predict": qs["ask"]["num_predict"]}
+    ans = llm.generate(client, model, boundary_q.build_prompt(build_prompt(item, prompt), text, qs), opts,
+                       schema=boundary_q.schema(qs))
+    answers = parse_json(ans["response_text"]) if ans["success"] else {}
+    return {**res, "elapsed_sec": round(res["elapsed_sec"] + ans["elapsed_sec"], 3),
+            "boundary_flagged": boundary_q.flagged(answers, qs),
+            "boundary": {"answers": answers, "response_text": ans["response_text"], "success": ans["success"],
+                         "error_message": ans["error_message"], "elapsed_sec": ans["elapsed_sec"],
+                         "load_duration_sec": ans["load_duration_sec"], "eval_count": ans["eval_count"]}}
+
+
 def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION,
-           think: bool = False) -> dict:
+           think: bool = False, cases: dict | None = None, boundary: dict | None = None) -> dict:
     """리포트 1건을 처리한다. item 은 {"track": "A"|"B", "input": {...}} 꼴(evaluation 평가셋 문항과 같다).
-    돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다."""
+    돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다. cases = {"index": cases.build_index(...), "k": k} (설계 의도 8)."""
     options = OPTIONS if options is None else options
-    res = first_answer(client, model, item, options, prompt, think)   # 설계 의도 7 — 첫 생성에만
+    examples, case_ids = case_q.examples_block(cases["index"], item, cases["k"]) if cases else ("", None)
+    res = first_answer(client, model, item, options, prompt, think, examples)   # 설계 의도 7·8 — 첫 생성에만
     res = critical_check(client, model, item, res, options, prompt)
     res = discard_check(client, model, item, res, options, prompt)
-    return apply_record(res, item)
+    res = apply_record(res, item)
+    res = {**res, "case_ids": case_ids} if cases else res
+    return boundary_check(client, model, item, res, options, prompt, boundary) if boundary else res
 
 
 def run_config(prompt: str = PROMPT_VERSION) -> dict:

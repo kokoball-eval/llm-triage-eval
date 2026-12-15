@@ -45,12 +45,13 @@ def loaders():
     """기준/ 폴더의 기준 파일 → 그 파일을 읽는 함수. 새 기준 파일을 추가하면 여기에 등록해야 테스트가 통과한다.
     측정이 끝난 옛 기준 파일과 읽던 코드는 태그 v1.5-archive 에 있다."""
     from triage_eval.evaluation import criteria, gate
-    from triage_eval.triage import boundary, prompt, route
+    from triage_eval.triage import boundary, cases, prompt, route
 
     return {"회귀_게이트_기준.toml": gate.load_criteria, "v1.6_기준.toml": criteria.load,
             "v1.7_1a_규칙.toml": route.load_rules, "v1.7_6a_규칙.toml": route.load_fab_rules,
             "v1.7_5a_누락항목.toml": prompt.load_missing_items, "v1.7_7a_자동티켓.toml": route.load_ticket,
-            "v1.7_1a2_경계질문.toml": boundary.load_questions}
+            "v1.7_1a2_경계질문.toml": boundary.load_questions,
+            "v1.7_3_사례검색.toml": cases.load_settings}
 
 
 def test_every_criteria_file_has_a_loader():

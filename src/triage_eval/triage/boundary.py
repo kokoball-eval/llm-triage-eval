@@ -9,6 +9,7 @@
 4. 프롬프트는 M2(checklist.build_prompt)와 같은 꼴이다: 같은 시스템 프롬프트·리포트 뒤에 최종 판정 8칸과 질문.
 """
 
+import hashlib
 import tomllib
 from pathlib import Path
 
@@ -71,3 +72,7 @@ def flagged(answers: dict, qs: dict) -> bool:
     """설계 의도 3 — 하나라도 예, 또는 답이 모자라거나 값이 예·아니오가 아니면 사람에게."""
     keys = [q["key"] for q in qs["questions"]]
     return any(answers.get(k) not in (YES, NO) for k in keys) or any(answers[k] == YES for k in keys)
+
+
+def assets_sha256(path: Path = V17_1A2_QUESTIONS) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()

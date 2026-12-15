@@ -155,9 +155,10 @@ def build_input(item: dict) -> str:
     return "\n".join(lines)
 
 
-def build_prompt(item: dict, version: str = PROMPT_VERSION) -> str:
-    """시스템 프롬프트 + 리포트. 재요청·확인 질문도 이 앞부분을 그대로 쓴다(같은 맥락에서 묻기 위해)."""
-    return f"{PROMPTS[version]}\n[리포트]\n{build_input(item)}"
+def build_prompt(item: dict, version: str = PROMPT_VERSION, examples: str = "") -> str:
+    """시스템 프롬프트 + 리포트. 재요청·확인 질문도 이 앞부분을 그대로 쓴다(같은 맥락에서 묻기 위해).
+    examples(v1.7 3 사례 블록)는 첫 생성에만 시스템 프롬프트와 리포트 사이에 넣는다(pipeline 설계 의도 8)."""
+    return f"{PROMPTS[version]}\n{examples}[리포트]\n{build_input(item)}"
 
 
 def build_retry_prompt(item: dict, previous: str, errors: list[tuple[str, str | None]],

@@ -24,6 +24,9 @@
    돌린다. 싼 1차 스크리닝에서 떨어지면 나머지 절반에 GPU 시간을 쓰지 않기 위해서다(5-a 계획 §3). 실행 조건에 남는다.
 9. (v1.7 2-1) --think 는 첫 생성에만 생각을 켠다(pipeline 설계 의도 7). 실행 조건에 first_think 로 남기고,
    상한 판정(hit_num_predict)은 첫 생성의 상한(THINK_NUM_PREDICT)으로 본다. 기록의 eval_count 가 첫 생성 값이기 때문이다.
+10. (v1.7 3) --cases K 는 첫 생성에 사례 K건을 넣고(pipeline 설계 의도 8), --boundary 는 경계 질문(R6)을 실시간으로 묻는다
+   (설계 의도 9). 사례 묶음은 읽을 때 개발용·최종용과 누수 검사를 거친다(cases 설계 의도 1). 실행 조건에 사례 파일·설정
+   해시와 K, 질문 파일 해시를 남긴다.
 """
 
 import argparse
@@ -38,7 +41,7 @@ from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
 from triage_eval.triage.pipeline import run_config, triage
-from triage_eval.triage import route
+from triage_eval.triage import boundary as boundary_q, cases as case_q, route
 from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
@@ -64,7 +67,8 @@ def options_for(seed: int | None, run_idx: int) -> dict:
 
 
 def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
-        prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False) -> dict:
+        prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False, cases_k: int = 0,
+        boundary: bool = False) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
     items = select_items(dataset, split, half)
     first_cap = THINK_NUM_PREDICT if think else OPTIONS["num_predict"]   # 설계 의도 9
@@ -77,7 +81,11 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         "seeds": None if seed is None else {str(i): seed + i - 1 for i in range(1, repeat + 1)},
         "environment": environment, **({"half": half} if half is not None else {}),
         **({"first_think": {"think": True, "num_predict": THINK_NUM_PREDICT}} if think else {}),
+        **({"cases": {"k": cases_k, "assets_sha256": case_q.assets_sha256()}} if cases_k else {}),
+        **({"boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": boundary_q.assets_sha256()}} if boundary else {}),
     }
+    cases = {"index": case_q.build_index(case_q.load_cases()), "k": cases_k} if cases_k else None   # 설계 의도 10
+    bq = {"rules": route.load_rules(), "qs": boundary_q.load_questions()} if boundary else None
     llm.unload(client, model)   # 설계 의도 2
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
     print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
@@ -85,7 +93,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts, model, prompt, think)
+            res = triage(client, item, opts, model, prompt, think, cases, bq)
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],
@@ -120,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
                    help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c, v3.0은 5-a, v3.1은 5-b 측정용)")
     p.add_argument("--half", type=int, choices=[0, 1], default=None, help="(v1.7 5-a) 묶음 2분할의 한 절반만 실행")
     p.add_argument("--think", action="store_true", help="(v1.7 2-1) 첫 생성에만 생각을 켬")
+    p.add_argument("--cases", type=int, default=0, help="(v1.7 3) 첫 생성에 비슷한 사례 K건을 넣음")
+    p.add_argument("--boundary", action="store_true", help="(v1.7 3) 경계 상황 질문(R6)을 실시간으로 묻기")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -151,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         print("  ✅ 경고 없음")
 
     print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
-    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half, args.think)
+    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half, args.think,
+              args.cases, args.boundary)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")

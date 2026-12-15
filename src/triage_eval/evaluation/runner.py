@@ -22,6 +22,8 @@
    고치면 그 사실이 실행 기록에 남지 않기 때문이다. 실행 조건에 프로필·모델 세부(양자화)·Ollama 버전을 남긴다.
 8. (v1.7 5-a) --half 0|1 은 1-a 규칙 파일의 묶음 2분할(release.halves, 채점의 --route 와 같은 함수·seed) 중 한 절반만
    돌린다. 싼 1차 스크리닝에서 떨어지면 나머지 절반에 GPU 시간을 쓰지 않기 위해서다(5-a 계획 §3). 실행 조건에 남는다.
+9. (v1.7 2-1) --think 는 첫 생성에만 생각을 켠다(pipeline 설계 의도 7). 실행 조건에 first_think 로 남기고,
+   상한 판정(hit_num_predict)은 첫 생성의 상한(THINK_NUM_PREDICT)으로 본다. 기록의 eval_count 가 첫 생성 값이기 때문이다.
 """
 
 import argparse
@@ -31,7 +33,7 @@ from datetime import datetime
 from pathlib import Path
 
 from triage_eval import llm
-from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEAT, RUNS_DIR, rel
+from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEAT, RUNS_DIR, THINK_NUM_PREDICT, rel
 from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
@@ -62,9 +64,10 @@ def options_for(seed: int | None, run_idx: int) -> dict:
 
 
 def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
-        prompt: str = PROMPT_VERSION, half: int | None = None) -> dict:
+        prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
     items = select_items(dataset, split, half)
+    first_cap = THINK_NUM_PREDICT if think else OPTIONS["num_predict"]   # 설계 의도 9
     config = {
         "contract": "v2", "options": OPTIONS, "repeat_count": repeat, "split": split,
         "set": "all", **run_config(prompt), "think": MODEL_PROFILES[model]["think"],
@@ -73,6 +76,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         "model_digests": llm.model_digests(client, [model]),
         "seeds": None if seed is None else {str(i): seed + i - 1 for i in range(1, repeat + 1)},
         "environment": environment, **({"half": half} if half is not None else {}),
+        **({"first_think": {"think": True, "num_predict": THINK_NUM_PREDICT}} if think else {}),
     }
     llm.unload(client, model)   # 설계 의도 2
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
@@ -81,14 +85,14 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts, model, prompt)
+            res = triage(client, item, opts, model, prompt, think)
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],
                 "set": item.get("set"), "track": item["track"], "split": item["split"],
                 "seed": opts.get("seed"), "timestamp": datetime.now().isoformat(),
-                "hit_num_predict": res.get("eval_count", 0) >= OPTIONS["num_predict"],
-                "context_near_limit": (res.get("prompt_eval_count") or 0) + OPTIONS["num_predict"] > OPTIONS["num_ctx"],
+                "hit_num_predict": res.get("eval_count", 0) >= first_cap,
+                "context_near_limit": (res.get("prompt_eval_count") or 0) + first_cap > OPTIONS["num_ctx"],
                 **res,
             })
             status = "성공" if res["success"] else f"실패 - {res['error_message']}"
@@ -115,6 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--prompt", choices=sorted(PROMPTS), default=PROMPT_VERSION,
                    help=f"프롬프트 판 (기본: {PROMPT_VERSION}, v2.5는 v1.7 1-c, v3.0은 5-a, v3.1은 5-b 측정용)")
     p.add_argument("--half", type=int, choices=[0, 1], default=None, help="(v1.7 5-a) 묶음 2분할의 한 절반만 실행")
+    p.add_argument("--think", action="store_true", help="(v1.7 2-1) 첫 생성에만 생각을 켬")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -146,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
         print("  ✅ 경고 없음")
 
     print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
-    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half)
+    log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half, args.think)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -158,7 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     if any(r["context_near_limit"] for r in rs):
         print("  ⚠️  입력+출력 상한이 num_ctx 를 넘을 수 있는 회차가 있습니다 — 프롬프트 길이를 확인하세요")
     if any(r["hit_num_predict"] for r in rs):
-        print(f"  ⚠️  출력이 num_predict({OPTIONS['num_predict']}) 상한에 걸린 회차가 있습니다")
+        cap = THINK_NUM_PREDICT if args.think else OPTIONS["num_predict"]
+        print(f"  ⚠️  첫 생성 출력이 num_predict({cap}) 상한에 걸린 회차가 있습니다")
     print("채점: uv run triage-eval --log " + rel(out))
     return 0
 

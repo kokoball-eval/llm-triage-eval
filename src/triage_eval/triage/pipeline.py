@@ -25,12 +25,16 @@
 6. (v1.7 5-a·5-b) 프롬프트 v3.0·v3.1 이면 첫 생성만 JSON 스키마(contracts.v3_schema)로 받고 곧바로 8칸 글로 바꾼다(render_v3).
    그 뒤 칸 재요청·체크리스트·폐기 확인·안전장치는 v2.3 과 같은 코드를 지난다. 모델이 낸 JSON 원문은 first_json 으로 남긴다.
    설계 의도 1의 "첫 응답은 제한하지 않는다"는 v2.3 에 그대로 적용된다(v3.0 은 출력 형식 자체를 바꾸는 측정용 판).
+7. (v1.7 2-1) think=True 면 첫 생성에만 생각을 켜고 출력 상한을 THINK_NUM_PREDICT 로 둔다. 판단은 첫 생성에서 정해지고,
+   M2 는 문항의 75%에 붙어 함께 켜면 지연이 두 배가 되고 바뀌는 곳도 둘이 된다(2-1 계획 §2). 칸 재요청·M2·폐기 확인은
+   프로필 값(생각 끔)·기존 상한 그대로다. 생각 글은 attempts[0] 에만 남기고 응답 글(8칸)에는 섞지 않는다.
+   생각이 상한에 걸려 답이 비거나 잘리면 형식 실패로 남는다(칸 재요청은 있는 줄만 고친다). 상한 판정은 runner 가 한다.
 """
 
 import json
 
 from triage_eval import llm
-from triage_eval.config import MODEL, OPTIONS
+from triage_eval.config import MODEL, OPTIONS, THINK_NUM_PREDICT
 from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODULES, NO_MODULE, OUTPUT_LANG,
                                    check_format, enum_errors, language_errors, parse_response, render_v3, replace_field,
                                    v3_schema)
@@ -89,18 +93,20 @@ def merge_retry(first_text: str, new_values: dict, fields: list[str]) -> tuple[s
     return out, fixed
 
 
-def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION) -> dict:
+def first_answer(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION, think: bool = False) -> dict:
     """설계 의도 1 — 1회 생성하고, R6·R7 위반이면 틀린 칸만 1회 다시 요청한다."""
+    first_opts, first_think = ({**options, "num_predict": THINK_NUM_PREDICT}, True) if think else (options, None)   # 설계 의도 7
     if prompt in JSON_PROMPTS:   # 설계 의도 6
-        first = llm.generate(client, model, build_prompt(item, prompt), options, schema=JSON_PROMPTS[prompt])
+        first = llm.generate(client, model, build_prompt(item, prompt), first_opts, schema=JSON_PROMPTS[prompt], think=first_think)
         first = {**first, "first_json": first["response_text"], "response_text": render_v3(first["response_text"], V3_ITEMS)}
     else:
-        first = llm.generate(client, model, build_prompt(item, prompt), options)
+        first = llm.generate(client, model, build_prompt(item, prompt), first_opts, think=first_think)
+    thinking = first.pop("thinking", "")
     if not first["success"]:
         return {**first, "attempts": [], "retried": False}
     fmt1 = check_format(first["response_text"])
     attempts = [{"kind": "first", "response_text": first["response_text"], "failed_rules": fmt1["failed_rules"],
-                 "elapsed_sec": first["elapsed_sec"]}]
+                 "elapsed_sec": first["elapsed_sec"], **({"thinking": thinking} if think else {})}]
     if not any(r in fmt1["failed_rules"] for r in RETRY_POLICY["trigger"]):
         return {**first, "attempts": attempts, "retried": False}
 
@@ -168,11 +174,12 @@ def discard_check(client, model: str, item: dict, res: dict, options: dict, prom
             "attempts": attempts, "discard_checked": True, "discard_held": held}
 
 
-def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION) -> dict:
+def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION,
+           think: bool = False) -> dict:
     """리포트 1건을 처리한다. item 은 {"track": "A"|"B", "input": {...}} 꼴(evaluation 평가셋 문항과 같다).
     돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다."""
     options = OPTIONS if options is None else options
-    res = first_answer(client, model, item, options, prompt)
+    res = first_answer(client, model, item, options, prompt, think)   # 설계 의도 7 — 첫 생성에만
     res = critical_check(client, model, item, res, options, prompt)
     res = discard_check(client, model, item, res, options, prompt)
     return apply_record(res, item)

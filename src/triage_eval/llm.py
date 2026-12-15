@@ -13,6 +13,8 @@
 6. (v1.7 2-0) 호출마다 생각 출력 글자 수, 올라간 모델 전체 크기(vram_mib 와 함께 보면 VRAM 밖에 있는 몫), 남은 실제 메모리를
    남긴다. 두 모델을 한 PC에 함께 올리면 지연·재적재가 메모리 배치 때문인지 가려야 하고(2-b), 생각 길이 상한은 2-1 에서 정한다.
    판정에 쓰는 값(응답 글)은 바뀌지 않는다.
+7. (v1.7 2-1) think 를 주면 프로필 값 대신 그 값으로 부른다(첫 생성에만 생각을 켜기 위해). 생각 글은 thinking 으로 돌려주고,
+   기록에 남길지는 부르는 쪽(pipeline)이 정한다. think 를 주지 않은 호출의 결과는 지금과 같다(thinking 칸 없음).
 """
 
 import hashlib
@@ -28,12 +30,13 @@ def client() -> ollama.Client:
     return ollama.Client()
 
 
-def generate(client, model: str, prompt: str, options: dict, schema: dict | None = None) -> dict:
+def generate(client, model: str, prompt: str, options: dict, schema: dict | None = None, think: bool | None = None) -> dict:
     """완성된 프롬프트로 1회 생성한다."""
     start = time.perf_counter()
     try:
-        extra = {"format": schema} if schema else {}
-        think = MODEL_PROFILES[model]["think"] if model in MODEL_PROFILES else THINK   # 설계 의도 5
+        extra, given = ({"format": schema} if schema else {}), think is not None
+        if think is None:   # 설계 의도 7
+            think = MODEL_PROFILES[model]["think"] if model in MODEL_PROFILES else THINK   # 설계 의도 5
         r = client.generate(model=model, prompt=prompt, options=options, think=think, **extra)
         eval_ns = r.get("eval_duration", 0)
         return {
@@ -46,6 +49,7 @@ def generate(client, model: str, prompt: str, options: dict, schema: dict | None
             "tokens_per_sec": round(r.get("eval_count", 0) / (eval_ns / 1e9), 2) if eval_ns > 0 else None,
             "error_message": None,
             "thinking_chars": len(r.get("thinking") or ""), **memory(client, model),   # 설계 의도 6
+            **({"thinking": r.get("thinking") or ""} if given else {}),   # 설계 의도 7
         }
     except Exception as e:  # 설계 의도 2
         return {

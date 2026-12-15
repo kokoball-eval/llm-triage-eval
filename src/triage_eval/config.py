@@ -11,6 +11,9 @@
    모델 선발(B2)은 "파이프라인 고정, 모델만 비교"라 옵션까지 바꾸면 무엇이 결과를 바꿨는지 알 수 없다(2026-12-10 검토자 결정).
    모델 카드의 권장 옵션은 card_options 에 기록만 한다. 후보는 B1에서 모델 카드를 확인하며 추가한다.
    think 가 None 이면 think 인자를 보내지 않는다(생각 모드가 없는 모델). commercial 은 상업 이용 가능 여부(B1 점검 항목).
+6. (v1.7 2-1) THINK_NUM_PREDICT 는 생각을 켠 첫 생성의 출력 상한(생각 + 답)이다. gemma4:12b 는 생각 길이 예산을 받지 않아
+   num_predict 가 유일한 상한이다. 생각을 끈 첫 생성은 B2에서 512에 닿은 적이 없어(최대 154) 상한만 올리면 응답이 같다.
+   A4 "생성 옵션 공통"의 예외로 2-1 계획 §2·§9에 등록했다. 값은 결과를 보기 전에 정한 하나다.
 """
 
 from pathlib import Path
@@ -71,6 +74,7 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
 }
 THINK = MODEL_PROFILES[MODEL]["think"]
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}
+THINK_NUM_PREDICT = 2048    # 설계 의도 6 — 생각을 켠 첫 생성에만 (triage-run --think)
 OUTPUT_LANG = "ko"          # 응답 언어 — BTS를 쓰는 팀이 읽는 언어 (contracts.py R7)
 
 # ── 평가 ──────────────────────────────────────────────

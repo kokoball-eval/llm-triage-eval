@@ -49,7 +49,7 @@ def loaders():
 
     return {"회귀_게이트_기준.toml": gate.load_criteria, "v1.6_기준.toml": criteria.load,
             "v1.7_1a_규칙.toml": route.load_rules, "v1.7_6a_규칙.toml": route.load_fab_rules,
-            "v1.7_5a_누락항목.toml": prompt.load_missing_items}
+            "v1.7_5a_누락항목.toml": prompt.load_missing_items, "v1.7_7a_자동티켓.toml": route.load_ticket}
 
 
 def test_every_criteria_file_has_a_loader():

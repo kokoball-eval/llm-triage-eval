@@ -93,6 +93,7 @@ V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 V17_1A_RULES = ROOT / "기준" / "v1.7_1a_규칙.toml"   # v1.7 1-a 경로 규칙 낱말 목록 (보고서/v1.7_1a_계획.md)
 V17_6A_RULES = ROOT / "기준" / "v1.7_6a_규칙.toml"   # v1.7 6-a 날조 대조 규칙 (보고서/v1.7_6a_계획.md)
 V17_5A_ITEMS = ROOT / "기준" / "v1.7_5a_누락항목.toml"   # v1.7 5-a 누락 정보 항목 목록 (보고서/v1.7_5a_계획.md)
+V17_7A_TICKET = ROOT / "기준" / "v1.7_7a_자동티켓.toml"   # v1.7 7-a 자동 처리 티켓 글 칸 양식 (보고서/v1.7_7a_계획.md)
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)

@@ -7,6 +7,7 @@
     uv run triage-eval --log ... --labels <평가셋.json> --route               # (v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③
     uv run triage-eval --log ... --labels <평가셋.json> --route --fab         # (v1.7 6-a) 날조 대조 조합 S1~S3·n별 결과도
     uv run triage-eval --log <작성> ... --labels <평가셋.json> --route --second <확인> ...   # (v1.7 2-a) 두 모델 합의
+    uv run triage-eval --log ... --labels <평가셋.json> --route --ticket      # (v1.7 7-a) 자동 처리 티켓 글 칸 양식
 
 [설계 의도]
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
@@ -22,6 +23,9 @@
 7. (v1.7 2-a) --second 는 --log 와 같은 순서로 확인 모델 기록을 받아 문항·회차·seed로 짝짓고, 1-a 규칙 뒤에 합의 규칙을
    붙인 결과(A1 = 우선순위·모듈·처리, 느슨 = 우선순위·처리, 기록용)를 전체와 두 절반으로 낸다(2 계획 §3). 짝이 하나라도
    맞지 않으면 멈춘다. 다른 seed 기록끼리 짝지으면 두 모델을 함께 돌린 것과 같다고 볼 수 없기 때문이다.
+8. (v1.7 7-a) --ticket 은 1-a 규칙으로 자동 처리된 응답을 route.auto_ticket 으로 BTS 8칸으로 만들고(7-a 계획 §3),
+   확인 1(티켓이 형식 검사를 지나고, 요약 = 원문 제목·누락 칸 = 양식·판단 6칸 = 모델 값)과 확인 2(자동 처리 여부·②③·
+   X-1~X-3 가 1-a 와 같음)를 낸다. ①의 날조(규칙 탐지)는 모델 응답이 아니라 티켓 글로 센다. 경로는 바꾸지 않는다.
 """
 
 from collections import Counter
@@ -32,9 +36,12 @@ import sys
 from pathlib import Path
 
 from triage_eval.config import DEV_LABELS, V17_1A_RULES, V17_6A_RULES, rel
+from triage_eval.contracts import FIELDS, check_format, clean, parse_response
+from triage_eval.evaluation.hallucination import detect
 from triage_eval.evaluation import criteria, release
 from triage_eval.evaluation.score import JUDGED, pct, score_one, summarize
 from triage_eval.triage import route
+from triage_eval.triage.prompt import build_input
 
 
 def score_logs(log_paths: list[Path], labels_path: Path) -> tuple[list[dict], dict]:
@@ -64,8 +71,8 @@ def fab_combos(sig: dict, ns: list[int]) -> dict[str, list[str]]:
 
 
 def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES,
-               fab_path: Path | None = None, second_paths: list[Path] | None = None) -> list[dict]:
-    """설계 의도 5·6·7. 실행 기록마다 {log, all, halves, without, (fab), (second)}."""
+               fab_path: Path | None = None, second_paths: list[Path] | None = None, ticket: bool = False) -> list[dict]:
+    """설계 의도 5·6·7·8. 실행 기록마다 {log, all, halves, without, (fab), (second), (ticket)}."""
     if second_paths and len(second_paths) != len(log_paths):
         raise SystemExit("--second 기록 수가 --log 기록 수와 다릅니다 (설계 의도 7)")
     items = {i["id"]: i for i in json.loads(Path(labels_path).read_text(encoding="utf-8"))["items"]}
@@ -95,6 +102,8 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
                     "halves": [part(0), part(1)],
                     "without": {k: whole([[x for x in t if x != k] for t in routes])
                                 for k in ("R2", "R3", "R4", "R5")}})
+        if ticket:
+            out[-1]["ticket"] = ticket_check(rows, routes, recs, items, weights, rc.get("half"), half)
         if frules:
             combos = [fab_combos(route.fab_signals(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], frules),
                                  frules["f2"]["n_candidates"]) for r in rows]
@@ -120,6 +129,34 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
     return out
 
 
+def ticket_check(rows, routes, recs, items, weights, only_half, half) -> dict:
+    """설계 의도 8 — 자동 처리 응답의 티켓 확인 1·2와 티켓 글 기준 출시 기준 값."""
+    tpl = route.load_ticket()
+    pick = [(r, t) for r, t in zip(rows, routes) if only_half is None or half[r["item_id"]] == only_half]
+    format_fail = mismatch = 0
+    new_rows = []
+    for r, t in pick:
+        if t:   # 사람 검토 — 모델 8칸 그대로
+            new_rows.append(r)
+            continue
+        item, text = items[r["item_id"]], recs[r["eval_id"]]["response_text"]
+        tk = route.auto_ticket(item, text, tpl)
+        got, pred = parse_response(tk), parse_response(text)
+        format_fail += not check_format(tk)["strict_pass"]
+        mismatch += (got.get("요약") != clean(route.ticket_title(item["input"], tpl))
+                     or got.get("누락 정보 및 권장 조치") != route.ticket_missing(item["track"], pred, tpl)
+                     or any(got.get(f) != pred.get(f) for f in FIELDS if f not in ("요약", "누락 정보 및 권장 조치")))
+        new_rows.append({**r, "hallucinated": detect(tk, build_input(item))["hallucinated"]})
+    present = {items[r["item_id"]].get("quality") for r, _ in pick if items[r["item_id"]]["track"] == "A"}
+    w = weights if only_half is None else {q: v for q, v in weights.items() if q in present}
+    before = release.summarize([r for r, _ in pick], [t for _, t in pick], items, w)
+    after = release.summarize(new_rows, [t for _, t in pick], items, w)
+    same = all(before[k] == after[k] for k in ("n", "auto", "auto_accuracy", "auto_rate")) and \
+        all(before["fatal"][k] == after["fatal"][k] for k in ("X-1", "X-2", "X-3"))
+    return {"summary": after, "format_fail": format_fail, "mismatch": mismatch, "same_as_1a": same,
+            "model_hallucinated_rule": before["fatal"]["hallucinated_rule"]}
+
+
 def render_route(res: list[dict]) -> str:
     def line(s):
         f, (ok, na), ar = s["fatal"], s["auto_accuracy"], s["auto_rate"]
@@ -136,6 +173,9 @@ def render_route(res: list[dict]) -> str:
               *(f"  {k} 빼면 " + line(s) for k, s in r["without"].items()),
               *(f"  [6-a {k}] {w} " + line(s) for k, c in r.get("fab", {}).items()
                 for w, s in (("전체  ", c["all"]), ("절반 0", c["halves"][0]), ("절반 1", c["halves"][1])) if s),
+              *([f"  [7-a 티켓] 형식 실패 {r['ticket']['format_fail']} · 칸 불일치 {r['ticket']['mismatch']} · "
+                 f"1-a와 판단 같음 {r['ticket']['same_as_1a']} · 모델 글 날조(규칙) {r['ticket']['model_hallucinated_rule']} → "
+                 + line(r['ticket']['summary'])] if "ticket" in r else []),
               *([f"  [2-a 확인] {r['second_log']}"] if "second" in r else []),
               *(f"  [2-a {k}] {w} " + line(s) + f" · 합의 안 됨 {s['rule_hits']['A1']}(1-a 규칙과 겹침 포함)"
                 for k, c in r.get("second", {}).items()
@@ -169,13 +209,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=None)
     p.add_argument("--route", action="store_true", help="(v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③ 출력")
     p.add_argument("--fab", action="store_true", help="(v1.7 6-a, --route 와 함께) 날조 대조 조합 S1~S3·n별 결과도 출력")
+    p.add_argument("--ticket", action="store_true", help="(v1.7 7-a, --route 와 함께) 자동 처리 티켓 글 칸 양식 확인")
     p.add_argument("--second", type=Path, action="append", default=None,
                    help="(v1.7 2-a, --route 와 함께) 확인 모델 기록. --log 와 같은 순서로 같은 수만큼")
     args = p.parse_args(argv)
-    if (args.fab or args.second) and not args.route:
-        p.error("--fab·--second 는 --route 와 함께 씁니다")
+    if (args.fab or args.second or args.ticket) and not args.route:
+        p.error("--fab·--second·--ticket 은 --route 와 함께 씁니다")
     if args.route:
-        res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None, second_paths=args.second)
+        res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None, second_paths=args.second,
+                         ticket=args.ticket)
         print(render_route(res))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -18,16 +18,22 @@
 9. (2-a) 두 번째 의견은 판단 칸만 비교한다(보고서/v1.7_2_계획.md §3). 응답 글은 작성 모델 것을 그대로 쓰므로 날조는 합의로
    거르지 않는다. 비교 칸은 출시 기준 ②의 채점 칸(release.AUTO_FIELDS)이고, 모듈은 순서와 상관없이 집합으로 본다.
    확인 모델 응답이 실패했거나 형식 완전 준수에 실패했으면 칸을 믿을 수 없으므로 합의하지 않은 것으로 본다(R1과 같은 이유).
+10. (7-a) 자동 처리 티켓의 글 칸은 모델 서술 대신 원문 제목과 고정 양식으로 채운다(보고서/v1.7_7a_계획.md §2). 경로는
+   route() 가 모델 응답으로 먼저 정하고, auto_ticket() 은 자동 처리로 정해진 응답의 BTS 8칸만 만든다. 평가(출시 기준 계산)와
+   나중의 서비스 자동 등록이 이 함수 하나를 쓴다. 8칸은 칸마다 새로 쓴다. 모델 응답의 줄을 고쳐 쓰면 칸 밖 줄이나 같은 칸이
+   두 번 나온 응답에서 모델 글이 남을 수 있기 때문이다. 제목은 공백·줄바꿈을 한 칸으로 줄여 한 줄로 만든다(제목 속 "[분류]:"
+   같은 글이 새 칸이 되지 않게). 양식 문구는 5-a 누락 항목(기준서에서만 뽑음) 글자 그대로인지 읽을 때 확인한다.
 """
 
 import re
 import tomllib
 from pathlib import Path
 
-from triage_eval.config import V17_1A_RULES, V17_6A_RULES
-from triage_eval.contracts import ENUMS, MODULES, parse_response, split_modules
+from triage_eval.config import V17_1A_RULES, V17_6A_RULES, V17_7A_TICKET
+from triage_eval.contracts import ENUMS, FIELDS, MODULES, parse_response, split_modules
 from triage_eval.evaluation.hallucination import detect
 from triage_eval.evaluation.release import AUTO_FIELDS
+from triage_eval.triage.prompt import load_missing_items
 
 ALWAYS_HUMAN = ("Critical", "판단보류")          # v1.6 [release].always_human_priorities 와 같다(시험이 확인)
 HAS_PRIORITY = ("결함", "개선 제안", "중복 의심")   # 우선순위를 매기는 분류(기준서 §4.1 해당 없음 = 분류가 결함이 아님)
@@ -92,6 +98,52 @@ def disagree(response_text: str, second_text: str, second_ok: bool, fields: tupl
     a, b = parse_response(response_text), parse_response(second_text)
     value = lambda p, f: set(split_modules(p.get(f) or "")) if f == "모듈" else p.get(f)  # noqa: E731
     return any(value(a, f) != value(b, f) for f in fields)
+
+
+TICKET_KNOWN = {
+    "meta": {"plan", "version"},
+    "summary": {"max_chars"},
+    "missing": {"prefix", "sep", "none", "when_action", "when_repro", "track_a", "track_b"},
+}
+
+
+def load_ticket(path: Path = V17_7A_TICKET) -> dict:
+    """설계 의도 10 — 자동 처리 티켓 양식. 모르는·빠진 키, 허용 값 밖 조건, 5-a 목록에 없는 요청 항목을 막는다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in TICKET_KNOWN]
+    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in TICKET_KNOWN for k in body if k not in TICKET_KNOWN[s]]
+    problems += [f"[{s}] {k} 가 없습니다" for s, keys in TICKET_KNOWN.items() for k in keys if k not in c.get(s, {})]
+    if not problems:
+        m, known = c["missing"], {i["text"] for i in load_missing_items()}
+        problems += [f"[missing] 처리 값이 아님 {v!r}" for v in m["when_action"] if v not in ENUMS["처리"]]
+        problems += [f"[missing] 재현 정보 값이 아님 {v!r}" for v in m["when_repro"] if v not in ENUMS["재현 정보"]]
+        problems += [f"[missing] 5-a 누락 항목에 없는 문구 {v!r}" for v in m["track_a"] + m["track_b"] if v not in known]
+        problems += ["[summary] max_chars 는 1 이상"] * (c["summary"]["max_chars"] < 1)
+    if problems:
+        raise ValueError("7-a 자동 티켓 양식 오류 → " + "; ".join(problems))
+    return c
+
+
+def ticket_title(item_input: dict, tpl: dict) -> str:
+    """설계 의도 10 — 원문 제목을 한 줄로. 제목이 비면 본문 첫 줄."""
+    lines = [l for l in (item_input.get("body") or "").splitlines() if l.strip()]
+    title = " ".join((item_input.get("title") or "").split()) or " ".join((lines[0] if lines else "").split())
+    return title[: tpl["summary"]["max_chars"]]
+
+
+def ticket_missing(track: str, pred: dict, tpl: dict) -> str:
+    """설계 의도 10 — [누락 정보 및 권장 조치] 고정 양식."""
+    m = tpl["missing"]
+    if pred.get("처리") in m["when_action"] or pred.get("재현 정보") in m["when_repro"]:
+        return m["prefix"] + m["sep"].join(m["track_a"] if track == "A" else m["track_b"])
+    return m["none"]
+
+
+def auto_ticket(item: dict, response_text: str, tpl: dict) -> str:
+    """설계 의도 10 — 자동 처리로 정해진 응답의 BTS 8칸. item 은 {"track", "input"}. 판단 6칸은 모델 값 그대로."""
+    pred = parse_response(response_text)
+    text = {"요약": ticket_title(item["input"], tpl), "누락 정보 및 권장 조치": ticket_missing(item["track"], pred, tpl)}
+    return "\n".join(f"[{f}]: {text[f] if f in text else pred.get(f, '')}" for f in FIELDS)
 
 
 FAB_KNOWN = {

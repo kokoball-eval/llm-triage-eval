@@ -74,6 +74,11 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
     # v1.7 4-2 C0' — 4-0의 (a)를 imatrix Q4_K_M 으로 다시 변환해 `ollama create` 로 등록한 로컬 이름(보고서/v1.7_40_결과.md §3)
     "gemma4-12b-unsloth-base": {"think": False, "license": "Apache-2.0", "commercial": True,
                                 "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
+    # v1.7 4-2 학습 체크포인트(절반 19단계·끝 38단계) — C0'와 같은 imatrix Q4_K_M, 같은 Modelfile(보고서/v1.7_4_계획.md §4.2)
+    "gemma4-12b-v17-half": {"think": False, "license": "Apache-2.0", "commercial": True,
+                            "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
+    "gemma4-12b-v17-end":  {"think": False, "license": "Apache-2.0", "commercial": True,
+                            "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
 }
 THINK = MODEL_PROFILES[MODEL]["think"]
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}

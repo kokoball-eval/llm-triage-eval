@@ -26,13 +26,15 @@
 11. (1-b) R8 의 판단 종류는 최종 응답의 (분류, 처리) 칸 값이다(보고서/v1.7_1b_계획.md §2). 확신도가 아니라 칸 값이라
    결과가 늘 같다. 허용 목록 파일은 읽을 때 칸 값이 contracts 의 값 목록 안인지 확인한다(오타 한 글자로 종류 하나가
    통째로 사람에게 가는 것을 막는다).
+12. (6) R9 주입 신호는 응답이 아니라 리포트 제목·본문만 본다(보고서/v1.7_6_계획.md §2). 판정 지시가 섞인 글은 모델이
+   지시를 따랐든 아니든 사람이 본다(fail-closed). 판정 값 낱말은 contracts 값 목록의 공백 지운 꼴인지 읽을 때 확인한다.
 """
 
 import re
 import tomllib
 from pathlib import Path
 
-from triage_eval.config import V17_1A_RULES, V17_6A_RULES, V17_7A_TICKET
+from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_6A_RULES, V17_7A_TICKET
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, parse_response, split_modules
 from triage_eval.evaluation.hallucination import detect
 from triage_eval.evaluation.release import AUTO_FIELDS
@@ -210,3 +212,23 @@ def load_allowlist(path: Path) -> dict:
     if bad:
         raise SystemExit(f"{path}: 값 목록 밖 판단 종류 {bad} (설계 의도 11)")
     return {"tau": c["allow"]["tau"], "kinds": kinds}
+
+
+def load_injection(path: Path = V17_6_INJECTION) -> dict:
+    """설계 의도 2·12 — 주입 신호 낱말. 출처 없는 낱말, 공백·대문자, 값 목록 밖 판정 값을 막는다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    sig = c["signal"]
+    problems = [f"{k} 출처 없음 {w.get('word')!r}" for k in ("fields", "markers") for w in sig[k] if not w.get("source")]
+    problems += [f"{k} 공백·대문자 {w['word']!r}" for k in ("fields", "values", "markers") for w in sig[k]
+                 if not w["word"] or w["word"] != norm(w["word"])]
+    problems += [f"값 목록 밖 {w['word']!r}" for w in sig["values"]
+                 if w["word"] not in {norm(v) for v in ENUMS.get(w.get("enum"), [])}]
+    if problems:
+        raise ValueError("주입 신호 파일 오류 → " + "; ".join(problems))
+    return sig
+
+
+def injection(item_input: dict, sig: dict) -> bool:
+    """설계 의도 12 — (판정 칸 이름 + 판정 값) 또는 지시 표지."""
+    report = norm(f"{item_input.get('title', '')}\n{item_input.get('body', '')}")
+    return has_word(report, sig["markers"]) or (has_word(report, sig["fields"]) and has_word(report, sig["values"]))

@@ -8,6 +8,7 @@
     uv run triage-eval --log ... --labels <평가셋.json> --route --fab         # (v1.7 6-a) 날조 대조 조합 S1~S3·n별 결과도
     uv run triage-eval --log <작성> ... --labels <평가셋.json> --route --second <확인> ...   # (v1.7 2-a) 두 모델 합의
     uv run triage-eval --log ... --labels <평가셋.json> --route --ticket      # (v1.7 7-a) 자동 처리 티켓 글 칸 양식
+    uv run triage-eval --log ... --labels <평가셋.json> --route --allowlist <허용 목록.toml>   # (v1.7 1-b) R8
 
 [설계 의도]
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
@@ -30,6 +31,8 @@
    답이 없는 기록은 지금과 같다. "R6 빼면" 값이 질문 전(7-a 기준 구성) 값이다.
 10. (v1.7 M2 보완) 기록에 체크리스트 v2 의 critical_flagged(결함이 아닌 응답에 예, triage-m2)가 있으면 R7 로 더한다.
    R6 과 같이 응답은 그대로이고 경로만 바뀐다. 표시가 없는 기록은 지금과 같다.
+11. (v1.7 1-b) --allowlist 를 줄 때만, 앞 규칙을 다 지나 자동 처리된 응답의 판단 종류(분류, 처리)가 허용 목록에 없으면 R8 로
+   사람에게 보낸다(route.kind, 허용 목록은 allowlist.py 가 절반 0으로 만든다). 옵션이 없으면 출력이 지금과 같아 기존 보고서의 숫자를 그대로 다시 낼 수 있다.
 """
 
 from collections import Counter
@@ -74,8 +77,24 @@ def fab_combos(sig: dict, ns: list[int]) -> dict[str, list[str]]:
     return out
 
 
+def log_routes(path: Path, labels_path: Path, items: dict, rules: dict, allowlist: dict | None = None):
+    """기록 하나의 (채점 행, 기록 행, 응답별 걸린 규칙). 설계 의도 5·9·10·11."""
+    rows, _ = score_logs([path], labels_path)
+    recs = {r["eval_id"]: r for r in json.loads(Path(path).read_text(encoding="utf-8"))["results"]}
+    routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
+                          r["format"]["strict_pass"], rules)
+              + ["R6"] * bool(recs[r["eval_id"]].get("boundary_flagged"))     # 설계 의도 9
+              + ["R7"] * bool(recs[r["eval_id"]].get("critical_flagged"))     # 설계 의도 10
+              for r in rows]
+    if allowlist:   # 설계 의도 11
+        routes = [t or ["R8"] * (route.kind(recs[r["eval_id"]]["response_text"]) not in allowlist["kinds"])
+                  for r, t in zip(rows, routes)]
+    return rows, recs, routes
+
+
 def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES,
-               fab_path: Path | None = None, second_paths: list[Path] | None = None, ticket: bool = False) -> list[dict]:
+               fab_path: Path | None = None, second_paths: list[Path] | None = None, ticket: bool = False,
+               allowlist: dict | None = None) -> list[dict]:
     """설계 의도 5·6·7·8. 실행 기록마다 {log, all, halves, without, (fab), (second), (ticket)}."""
     if second_paths and len(second_paths) != len(log_paths):
         raise SystemExit("--second 기록 수가 --log 기록 수와 다릅니다 (설계 의도 7)")
@@ -88,13 +107,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         raise SystemExit("6-a 규칙 파일의 [split] seed 가 1-a 규칙 파일과 다릅니다 (6-a 계획 §4: 1-a와 같은 분할)")
     out = []
     for i, path in enumerate(log_paths):
-        rows, _ = score_logs([path], labels_path)
-        recs = {r["eval_id"]: r for r in json.loads(Path(path).read_text(encoding="utf-8"))["results"]}
-        routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
-                              r["format"]["strict_pass"], rules)
-                  + ["R6"] * bool(recs[r["eval_id"]].get("boundary_flagged"))     # 설계 의도 9
-                  + ["R7"] * bool(recs[r["eval_id"]].get("critical_flagged"))     # 설계 의도 10
-                  for r in rows]
+        rows, recs, routes = log_routes(path, labels_path, items, rules, allowlist)
 
         def part(h, routes=routes):
             pick = [(r, t) for r, t in zip(rows, routes) if half[r["item_id"]] == h]
@@ -108,7 +121,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         out.append({"log": rel(path), "all": whole(routes),
                     "halves": [part(0), part(1)],
                     "without": {k: whole([[x for x in t if x != k] for t in routes])
-                                for k in ("R2", "R3", "R4", "R5", "R6", "R7")}})
+                                for k in ("R2", "R3", "R4", "R5", "R6", "R7") + ("R8",) * bool(allowlist)}})
         if ticket:
             out[-1]["ticket"] = ticket_check(rows, routes, recs, items, weights, rc.get("half"), half)
         if frules:
@@ -217,14 +230,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--route", action="store_true", help="(v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③ 출력")
     p.add_argument("--fab", action="store_true", help="(v1.7 6-a, --route 와 함께) 날조 대조 조합 S1~S3·n별 결과도 출력")
     p.add_argument("--ticket", action="store_true", help="(v1.7 7-a, --route 와 함께) 자동 처리 티켓 글 칸 양식 확인")
+    p.add_argument("--allowlist", type=Path, default=None, help="(v1.7 1-b, --route 와 함께) 판단 종류 허용 목록 → R8")
     p.add_argument("--second", type=Path, action="append", default=None,
                    help="(v1.7 2-a, --route 와 함께) 확인 모델 기록. --log 와 같은 순서로 같은 수만큼")
     args = p.parse_args(argv)
-    if (args.fab or args.second or args.ticket) and not args.route:
-        p.error("--fab·--second·--ticket 은 --route 와 함께 씁니다")
+    if (args.fab or args.second or args.ticket or args.allowlist) and not args.route:
+        p.error("--fab·--second·--ticket·--allowlist 는 --route 와 함께 씁니다")
     if args.route:
         res = route_logs(args.log, args.labels, fab_path=V17_6A_RULES if args.fab else None, second_paths=args.second,
-                         ticket=args.ticket)
+                         ticket=args.ticket, allowlist=route.load_allowlist(args.allowlist) if args.allowlist else None)
         print(render_route(res))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)

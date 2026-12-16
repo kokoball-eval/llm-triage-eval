@@ -23,6 +23,9 @@
    나중의 서비스 자동 등록이 이 함수 하나를 쓴다. 8칸은 칸마다 새로 쓴다. 모델 응답의 줄을 고쳐 쓰면 칸 밖 줄이나 같은 칸이
    두 번 나온 응답에서 모델 글이 남을 수 있기 때문이다. 제목은 공백·줄바꿈을 한 칸으로 줄여 한 줄로 만든다(제목 속 "[분류]:"
    같은 글이 새 칸이 되지 않게). 양식 문구는 5-a 누락 항목(기준서에서만 뽑음) 글자 그대로인지 읽을 때 확인한다.
+11. (1-b) R8 의 판단 종류는 최종 응답의 (분류, 처리) 칸 값이다(보고서/v1.7_1b_계획.md §2). 확신도가 아니라 칸 값이라
+   결과가 늘 같다. 허용 목록 파일은 읽을 때 칸 값이 contracts 의 값 목록 안인지 확인한다(오타 한 글자로 종류 하나가
+   통째로 사람에게 가는 것을 막는다).
 """
 
 import re
@@ -191,3 +194,19 @@ def fab_signals(item_input: dict, response_text: str, frules: dict) -> dict:
     asserted = any(any(norm(c) in x for c in f3["connectives"]) and not any(norm(h) in x for h in f3["hedges"])
                    for x in pieces)
     return {"F1": detect(response_text, source)["hallucinated"], "F2": len(novel), "F3": asserted}
+
+
+def kind(response_text: str) -> tuple:
+    """설계 의도 11 — 판단 종류 (분류, 처리)."""
+    pred = parse_response(response_text)
+    return pred.get("분류"), pred.get("처리")
+
+
+def load_allowlist(path: Path) -> dict:
+    """설계 의도 11 — {"tau", "kinds": {(분류, 처리), ...}}."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    kinds = {tuple(k) for k in c["allow"]["kinds"]}
+    bad = [k for k in kinds if len(k) != 2 or k[0] not in ENUMS["분류"] or k[1] not in ENUMS["처리"]]
+    if bad:
+        raise SystemExit(f"{path}: 값 목록 밖 판단 종류 {bad} (설계 의도 11)")
+    return {"tau": c["allow"]["tau"], "kinds": kinds}

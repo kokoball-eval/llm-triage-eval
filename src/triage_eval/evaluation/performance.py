@@ -28,6 +28,8 @@
    X-1~X-3 가 1-a 와 같음)를 낸다. ①의 날조(규칙 탐지)는 모델 응답이 아니라 티켓 글로 센다. 경로는 바꾸지 않는다.
 9. (v1.7 1-a-②) 기록에 경계 확인 질문 답(triage-boundary 가 덧붙인 boundary_flagged)이 있으면 R6 으로 경로에 더한다.
    답이 없는 기록은 지금과 같다. "R6 빼면" 값이 질문 전(7-a 기준 구성) 값이다.
+10. (v1.7 M2 보완) 기록에 체크리스트 v2 의 critical_flagged(결함이 아닌 응답에 예, triage-m2)가 있으면 R7 로 더한다.
+   R6 과 같이 응답은 그대로이고 경로만 바뀐다. 표시가 없는 기록은 지금과 같다.
 """
 
 from collections import Counter
@@ -89,8 +91,10 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         rows, _ = score_logs([path], labels_path)
         recs = {r["eval_id"]: r for r in json.loads(Path(path).read_text(encoding="utf-8"))["results"]}
         routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
-                              r["format"]["strict_pass"], rules) + ["R6"] * bool(recs[r["eval_id"]].get("boundary_flagged"))
-                  for r in rows]   # 설계 의도 9
+                              r["format"]["strict_pass"], rules)
+                  + ["R6"] * bool(recs[r["eval_id"]].get("boundary_flagged"))     # 설계 의도 9
+                  + ["R7"] * bool(recs[r["eval_id"]].get("critical_flagged"))     # 설계 의도 10
+                  for r in rows]
 
         def part(h, routes=routes):
             pick = [(r, t) for r, t in zip(rows, routes) if half[r["item_id"]] == h]
@@ -104,7 +108,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         out.append({"log": rel(path), "all": whole(routes),
                     "halves": [part(0), part(1)],
                     "without": {k: whole([[x for x in t if x != k] for t in routes])
-                                for k in ("R2", "R3", "R4", "R5", "R6")}})
+                                for k in ("R2", "R3", "R4", "R5", "R6", "R7")}})
         if ticket:
             out[-1]["ticket"] = ticket_check(rows, routes, recs, items, weights, rc.get("half"), half)
         if frules:

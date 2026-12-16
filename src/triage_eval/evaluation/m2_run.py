@@ -1,0 +1,129 @@
+"""Critical 체크리스트 덧붙이기(v1.7 M2 보완) — 기존 실행 기록의 M2 직전 응답에서 M2 → 폐기 확인 → 안전장치 → 경계 질문을
+다시 부르고 새 기록을 쓴다. 첫 생성은 다시 돌리지 않는다.
+
+사용법:
+    uv run triage-m2 --log <실행 기록.json> --m2 v2 --strict-env      # 기록 하나(seed 하나)씩. 대조는 --m2 v1
+
+출력: <out-dir>/m2<판>_<원 기록 이름>.json (원 기록은 고치지 않음). 채점은 triage-eval --route --ticket (R7 포함).
+
+[설계 의도]
+1. 바뀌는 것이 M2 하나라는 것을 기록 단위로 보장한다(보고서/v1.7_M2_계획.md §3.1). M2 직전 응답은 기록의 첫 응답에 재요청이
+   받아들인 칸(fixed)을 같은 순서로 넣어 복원한다. 파이프라인의 merge_retry 가 한 일과 같다. 원 기록의 M2·폐기 확인 결과를 이
+   복원 응답에 다시 적용하면 raw_response_text 와 같아야 한다(시험으로 확인).
+2. M2 뒤 단계는 실시간 파이프라인과 같은 함수(pipeline.after_first)다. v1·v2 를 같은 경로로 덧붙여 대조군으로 쓴다.
+3. 원 기록과 같은 조건인지 먼저 확인한다: 평가셋 지문, 프롬프트 판, 모델. 모델은 원 기록에 digest 가 있으면 digest 로,
+   로컬 이름이라 비어 있으면 Ollama 에 같은 이름(`:latest` 포함)이 있는지로 본다(계획 §3.1). 생성 옵션은 원 기록의 것에
+   그 회차의 seed 를 쓴다.
+4. 지연은 복원한 첫 응답·재요청 시간에 새로 부른 단계의 시간을 더한 값이다(pipeline 설계 의도 4).
+5. 측정 환경 점검·모델 내림·워밍업은 triage-boundary 와 같다.
+"""
+
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+from triage_eval import llm
+from triage_eval.config import RUNS_DIR, V16_DEV, V17_1A2_QUESTIONS, rel
+from triage_eval.contracts import replace_field
+from triage_eval.evaluation.environment import snapshot
+from triage_eval.evaluation.gate import dataset_sha256
+from triage_eval.triage import boundary, checklist, route
+from triage_eval.triage.pipeline import after_first
+from triage_eval.triage.prompt import PROMPTS
+
+PLAN = "보고서/v1.7_M2_계획.md"
+# M2 뒤 단계가 남긴 칸 — 다시 부르기 전에 지운다
+AFTER_KEYS = ("critical_checked", "critical_upgraded", "critical_flagged", "discard_checked", "discard_held",
+              "raw_response_text", "guardrail", "boundary", "boundary_flagged", "elapsed_sec_before_boundary")
+
+
+def before_m2(rec: dict) -> dict:
+    """설계 의도 1·4 — M2 직전 상태의 기록(첫 응답·재요청까지)."""
+    base = {k: v for k, v in rec.items() if k not in AFTER_KEYS}
+    if not rec.get("success"):
+        return base
+    kept = [a for a in rec["attempts"] if a["kind"] in ("first", "retry")]
+    text = kept[0]["response_text"]
+    for field, value in next((a["fixed"] for a in kept if a["kind"] == "retry"), {}).items():
+        text = replace_field(text, field, value)
+    return {**base, "response_text": text, "attempts": kept,
+            "elapsed_sec": round(sum(a["elapsed_sec"] for a in kept), 3)}
+
+
+def check_model(client, model: str, recorded: str | None) -> None:
+    """설계 의도 3."""
+    if recorded:
+        if llm.model_digests(client, [model])[model] != recorded:
+            raise SystemExit(f"{model} digest 가 원 기록과 다릅니다 (설계 의도 3)")
+        return
+    names = {m.get("model") or m.get("name", "") for m in client.list().get("models", [])}
+    if model not in names and f"{model}:latest" not in names:
+        raise SystemExit(f"{model} 이 Ollama 에 없습니다 (설계 의도 3)")
+
+
+def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2: str) -> dict:
+    """설계 의도 1~5 — M2 를 다시 부른 새 기록(dict)."""
+    rc = log["metadata"]["run_config"]
+    model, prompt = log["metadata"]["models"][0], rc["prompt_version"]
+    if dataset_sha256(dataset) != rc["dataset_sha256"]:
+        raise SystemExit("평가셋 지문이 원 기록과 다릅니다 (설계 의도 3)")
+    if prompt not in PROMPTS:
+        raise SystemExit(f"프롬프트 판 {prompt} 을 모릅니다 (설계 의도 3)")
+    check_model(client, model, rc["model_digests"].get(model))
+    items = {i["id"]: i for i in dataset["items"]}
+    bq = {"rules": route.load_rules(), "qs": boundary.load_questions()}
+    llm.unload(client, model)
+    warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력",
+                          {**rc["options"], "seed": log["results"][0]["seed"]})
+    print(f"[{model}] M2 {m2} · 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
+    results = []
+    for n, r in enumerate(log["results"], start=1):
+        out = after_first(client, model, items[r["item_id"]], before_m2(r), {**rc["options"], "seed": r["seed"]},
+                          prompt, bq, m2)
+        results.append(out)
+        if n % 50 == 0:
+            print(f"  {n}/{len(log['results'])}")
+    llm.unload(client, model)
+    policy = checklist.POLICY_V2 if m2 == "v2" else checklist.POLICY
+    rc = {k: v for k, v in rc.items() if k != "boundary_overlay"}   # 경계 질문은 새로 불렀다 — 옛 덧붙이기 정보는 지운다
+    meta = {**log["metadata"], "run_config": {
+        **rc, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": policy,
+        "m2_overlay": {"source_log": source, "plan": PLAN, "m2": m2, "environment": environment, "warmup": warmup,
+                       "boundary_questions_sha256": hashlib.sha256(Path(V17_1A2_QUESTIONS).read_bytes()).hexdigest()}}}
+    return {**{k: v for k, v in log.items() if k not in ("metadata", "results")}, "metadata": meta, "results": results}
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    p = argparse.ArgumentParser(description="Critical 체크리스트 덧붙이기 (v1.7 M2 보완)")
+    p.add_argument("--log", type=Path, required=True)
+    p.add_argument("--m2", choices=["v1", "v2"], required=True)
+    p.add_argument("--dataset", type=Path, default=V16_DEV)
+    p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
+    p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
+    args = p.parse_args(argv)
+    log = json.loads(args.log.read_text(encoding="utf-8"))
+    dataset = json.loads(args.dataset.read_text(encoding="utf-8"))
+    client = llm.client()
+    environment = snapshot(client)
+    for w in environment["warnings"]:
+        print(f"  ⚠️  {w}")
+    if environment["warnings"] and args.strict_env:
+        print("--strict-env: 측정 환경 경고가 있어 실행하지 않습니다.")
+        return 2
+    out_log = overlay(client, log, dataset, environment, rel(args.log), args.m2)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out = args.out_dir / f"m2{args.m2}_{args.log.name}"
+    out.write_text(json.dumps(out_log, ensure_ascii=False, indent=2), encoding="utf-8")
+    rs = out_log["results"]
+    print(f"\n=== 완료: M2 {sum(bool(r.get('critical_checked')) for r in rs)}회 · 올림 "
+          f"{sum(bool(r.get('critical_upgraded')) for r in rs)} · R7 {sum(bool(r.get('critical_flagged')) for r in rs)} · "
+          f"경계 질문 {sum('boundary' in r for r in rs)} → {rel(out)}")
+    print("채점: uv run triage-eval --log " + rel(out) + " --labels " + rel(args.dataset) + " --route --ticket")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

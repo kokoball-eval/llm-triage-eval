@@ -27,6 +27,8 @@
 10. (v1.7 3) --cases K 는 첫 생성에 사례 K건을 넣고(pipeline 설계 의도 8), --boundary 는 경계 질문(R6)을 실시간으로 묻는다
    (설계 의도 9). 사례 묶음은 읽을 때 개발용·최종용과 누수 검사를 거친다(cases 설계 의도 1). 실행 조건에 사례 파일·설정
    해시와 K, 질문 파일 해시를 남긴다.
+11. (v1.8 0-0) 엔진 정보를 알려 주는 클라이언트(llm.PolyStrata)면 모델을 내리기 전에 engine 으로 남긴다. 실행 도중 재적재와
+   시작 옵션을 나중에 확인할 수 있어야 하고, Ollama 실행의 기록 모양은 바뀌지 않아야 하기 때문이다.
 """
 
 import argparse
@@ -105,11 +107,12 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
             })
             status = "성공" if res["success"] else f"실패 - {res['error_message']}"
             print(f"[Run {run_idx}] ({n}/{len(items)}) {item['id']}: {status} ({res['elapsed_sec']}s)")
+    engine = {"engine": client.record()} if hasattr(client, "record") else {}   # 설계 의도 11
     llm.unload(client, model)   # 설계 의도 2
     return {
         "metadata": {"project": dataset["name"], "dataset_version": dataset["version"],
                      "executed_at": datetime.now().isoformat(), "models": [model],
-                     "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config},
+                     "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config, **engine},
         "warmup_runs": [{"model": model, "is_warmup": True, **warmup}],
         "results": results,
     }
@@ -149,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     if not items:
         print(f"{rel(args.dataset)} 에 {args.split} 문항이 없어 실행하지 않습니다.")
         return 2
-    client = llm.client()
+    client = llm.client(args.model)
     environment = snapshot(client)
     print("=== 측정 환경 점검 ===")
     for w in environment["warnings"]:

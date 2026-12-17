@@ -92,7 +92,7 @@ src/triage_eval/
 └─ evaluation/     평가
     runner.py (triage-run) · performance.py (triage-eval) · gate.py (triage-gate)
     score.py (채점) · hallucination.py (규칙 기반 날조 탐지) · environment.py (측정 환경 점검)
-    criteria.py (v1.6 기준 파일 읽기) · b1.py (triage-b1, 후보 모델 실행 점검) · release.py (출시 기준 계산)
+    criteria.py (v1.6 기준 파일 읽기) · b1.py (triage-b1, 후보 모델 실행 점검) · engine_check.py (triage-engine-check, 새 엔진 점검) · release.py (출시 기준 계산)
 ```
 
 ```
@@ -200,6 +200,7 @@ uv run triage-gate --candidate <seed1 기록> --candidate <seed11 기록> --cand
 
 ```powershell
 uv run triage-b1 --model <이름>   # 후보 모델 실행 점검 — 적재·속도·형식·생각 끄기 (정확도는 보지 않음)
+uv run triage-engine-check api|items|run|judge   # (v1.8 0-0) 새 추론 엔진의 기능·10건 점검, 200건 실행, 교체 판정 (옵션은 보고서/v1.8_0-0_계획.md §4)
 uv run triage-run --dataset 데이터/평가셋/개발용_200건_v16.json --model <이름> --seed 1 --strict-env
 uv run triage-eval --log <실행 기록>.json --labels 데이터/평가셋/개발용_200건_v16.json
 ```

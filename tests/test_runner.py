@@ -28,7 +28,7 @@ class UnloadRecordingClient(FakeClient):
 def run_fake(monkeypatch, tmp_path):
     def _run(client=None, args=()):
         client = client or FakeClient()
-        monkeypatch.setattr(runner.llm, "client", lambda: client)
+        monkeypatch.setattr(runner.llm, "client", lambda model: client)
         monkeypatch.setattr(runner, "snapshot", lambda c: {"warnings": [], "notes": []})
         assert runner.main(["--seed", "1", "--out-dir", str(tmp_path), *args]) == 0
         (log,) = tmp_path.glob("run_*.json")

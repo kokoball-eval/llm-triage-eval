@@ -1,4 +1,4 @@
-"""모델 호출 입구 — Ollama 를 부르는 코드는 이 파일에만 있다.
+"""모델 호출 입구 — 모델 서버(Ollama, PolyStrata)를 부르는 코드는 이 파일에만 있다.
 
 [설계 의도]
 1. 호출이 한 곳에 모여 있어야 모델 서버를 바꾸거나(다른 로컬 런타임, 사내 API) 시험에서 가짜 모델로 바꿔 끼우기 쉽다.
@@ -15,19 +15,125 @@
    판정에 쓰는 값(응답 글)은 바뀌지 않는다.
 7. (v1.7 2-1) think 를 주면 프로필 값 대신 그 값으로 부른다(첫 생성에만 생각을 켜기 위해). 생각 글은 thinking 으로 돌려주고,
    기록에 남길지는 부르는 쪽(pipeline)이 정한다. think 를 주지 않은 호출의 결과는 지금과 같다(thinking 칸 없음).
+8. (v1.8 0-0) PolyStrata 는 Ollama 클라이언트와 같은 모양(generate·ps·list·show)으로 OpenAI 호환 서버를 부른다. 파이프라인·
+   프롬프트·경로 규칙이 엔진을 모르게 해서 "엔진과 모델만 바뀐 비교"를 지킨다. 어느 쪽을 쓸지는 프로필의 engine 이 정한다.
+9. PolyStrata 는 호출마다 엔진 프로세스를 확인한다. 엔진이 죽으면 서버가 조용히 다시 켜므로 응답만 봐서는 재적재를 알 수 없다.
+   올라간 파일이 프로필의 model_file 이 아니면 호출을 실패로 만든다(다른 모델의 답을 이 모델 기록으로 남기지 않는다).
+   프로세스가 바뀐 호출은 걸린 시간 전체를 load_duration 으로 적는다(서버가 적재 시간만 따로 알려 주지 않아 상한값이다).
+10. 엔진 정보(record)를 읽지 못해도 예외를 내지 않고 error 로 적는다. 실행이 끝난 뒤 엔진이 죽어 있다고 몇 시간짜리 응답 기록을
+   잃으면 안 된다. 정보가 빠진 기록은 판정 쪽(engine_check)이 거른다.
 """
 
 import hashlib
 import time
+from types import SimpleNamespace
 
+import httpx2
 import ollama
 import psutil
 
-from triage_eval.config import MODEL_PROFILES, THINK
+from triage_eval.config import MODEL_PROFILES, POLYSTRATA_URL, THINK
+
+ENGINE_EXE = "strata-poly.exe"
 
 
-def client() -> ollama.Client:
+def client(model: str | None = None):
+    """모델 프로필의 engine 에 맞는 클라이언트. 이름을 주지 않으면 Ollama (설계 의도 8)."""
+    if MODEL_PROFILES.get(model, {}).get("engine") == "polystrata":
+        return PolyStrata(model)
     return ollama.Client()
+
+
+def find_engine() -> psutil.Process | None:
+    """PolyStrata 엔진 프로세스. 둘 이상이면 무엇을 재는지 알 수 없어 멈춘다."""
+    found = [p for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == ENGINE_EXE]
+    if len(found) > 1:
+        raise RuntimeError(f"{ENGINE_EXE} 가 {len(found)}개 떠 있습니다")
+    return found[0] if found else None
+
+
+class PolyStrata:
+    """설계 의도 8·9 — PolyStrata 서버를 Ollama 클라이언트처럼 부른다."""
+
+    def __init__(self, model: str, url: str = POLYSTRATA_URL, transport=None, find=find_engine):
+        self.model, self.profile, self.find = model, MODEL_PROFILES[model], find
+        self.http = httpx2.Client(base_url=url, timeout=600, transport=transport)
+        self._reset()
+
+    def _reset(self) -> None:
+        self.process, self.processes, self.thinking_chars, self.samples = None, [], 0, []
+
+    def _json(self, method: str, path: str, **kw) -> dict:
+        r = self.http.request(method, path, **kw)
+        if r.status_code != 200:
+            raise RuntimeError(f"PolyStrata {path} {r.status_code}: {r.text[:300]}")
+        return r.json()
+
+    def _check_process(self) -> bool:
+        """엔진 프로세스가 새로 떴으면 올라간 파일을 확인하고 적은 뒤 True."""
+        if self.process is not None and self.process.is_running():
+            return False
+        found = self.find()
+        if found is None:
+            raise RuntimeError("PolyStrata 엔진 프로세스가 없습니다")
+        if not any(a.replace("\\", "/").endswith("/" + self.profile["model_file"]) for a in found.cmdline()):
+            raise RuntimeError(f"엔진에 올라간 파일이 {self.profile['model_file']} 이 아닙니다")
+        self.process = found
+        self.processes.append(found.pid)
+        return True
+
+    def generate(self, model, prompt, options=None, think=None, format=None, keep_alive=None) -> dict:
+        if keep_alive == 0:   # 엔진을 내린다. 다음 호출이 새 프로세스로 올린다
+            self._json("POST", "/unload", params={"wait": 60}, json={})   # 서버는 JSON 요청만 받는다(본문이 없으면 415)
+            self._reset()
+            return {}
+        o = options or {}
+        body = {"model": self._json("GET", "/health")["model"], "messages": [{"role": "user", "content": prompt}],
+                "temperature": o["temperature"], "max_tokens": o["num_predict"], **self.profile["sampling"]}
+        if "seed" in o:
+            body["seed"] = o["seed"]
+        if think is not None:
+            body["chat_template_kwargs"] = {"enable_thinking": think}
+        if format:
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": format}}
+        start = time.perf_counter()
+        r = self._json("POST", "/v1/chat/completions", json=body)
+        took = time.perf_counter() - start
+        new = self._check_process()
+        self.samples.append((psutil.swap_memory().used / 2**20, psutil.virtual_memory().available / 2**20))
+        msg, use, timing = r["choices"][0]["message"], r.get("usage") or {}, r.get("timings") or {}
+        thinking = msg.get("reasoning_content") or ""
+        self.thinking_chars += len(thinking)
+        return {"response": msg.get("content") or "", "thinking": thinking, "load_duration": int(took * 1e9) if new else 0,
+                "prompt_eval_count": use.get("prompt_tokens"), "eval_count": use.get("completion_tokens", 0),
+                "eval_duration": int((timing.get("predicted_ms") or 0) * 1e6)}
+
+    def ps(self) -> dict:
+        """올라간 모델 이름만 알린다. 서버가 크기를 알려 주지 않아 0 이고, GPU 메모리는 nvidia-smi 로 잰다."""
+        return {"models": [{"name": self.model, "size": 0, "size_vram": 0}] if self._json("GET", "/health")["loaded"] else []}
+
+    def list(self) -> dict:
+        return {"models": [{"model": self.model, "digest": self.profile["sha256"]}]}
+
+    def show(self, model) -> SimpleNamespace:
+        return SimpleNamespace(details=SimpleNamespace(format="gguf", family="qwen4", parameter_size=None,
+                                                       quantization_level=self.profile["quantization"]))
+
+    def record(self) -> dict:
+        """실행 기록에 남기는 엔진 정보. 엔진을 내리기 전에 부른다 (설계 의도 9·10)."""
+        out = {"name": "PolyStrata", "processes": self.processes, "reloads": max(len(self.processes) - 1, 0),
+               "thinking_chars": self.thinking_chars}
+        if self.samples:   # 첫 값은 워밍업 직후다
+            swap, ram = zip(*self.samples)
+            out |= {"pagefile_growth_mib": round(max(swap) - swap[0], 1), "ram_available_min_mib": round(min(ram))}
+        try:
+            info, mem = self._json("GET", "/metrics")["engine"], self.process.memory_info()
+            out |= {"version": info.get("version"), "grammar": info.get("grammar"), "args": self.process.cmdline()[1:],
+                    "peak_working_set_mib": round(mem.peak_wset / 2**20), "peak_private_mib": round(mem.peak_pagefile / 2**20),
+                    "read_gib": round(self.process.io_counters().read_bytes / 2**30, 1)}
+        except Exception as e:
+            out["error"] = str(e) or type(e).__name__
+        return out
 
 
 def generate(client, model: str, prompt: str, options: dict, schema: dict | None = None, think: bool | None = None) -> dict:

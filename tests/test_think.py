@@ -31,7 +31,7 @@ class ThinkClient(FakeClient):
 def run_think(monkeypatch, tmp_path):
     def _run(args=(), **kw):
         client = ThinkClient(**kw)
-        monkeypatch.setattr(runner.llm, "client", lambda: client)
+        monkeypatch.setattr(runner.llm, "client", lambda model: client)
         monkeypatch.setattr(runner, "snapshot", lambda c: {"warnings": [], "notes": []})
         assert runner.main(["--seed", "1", "--out-dir", str(tmp_path), *args]) == 0
         (log,) = tmp_path.glob("run_*.json")

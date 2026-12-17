@@ -21,6 +21,7 @@ triage-user = "triage_service.auth:main"                 # 사용자 파일의 �
 triage-run = "triage_eval.evaluation.runner:main"         # 평가셋 실행 → 실행 기록
 triage-eval = "triage_eval.evaluation.performance:main"   # 실행 기록 채점 → 성능표
 triage-b1 = "triage_eval.evaluation.b1:main"              # 후보 모델 실행 점검(v1.6 B1)
+triage-engine-check = "triage_eval.evaluation.engine_check:main"   # (v1.8 0-0) 새 엔진 점검과 교체 판정
 triage-gate = "triage_eval.evaluation.gate:main"          # 후보 3건 vs 기준선 → 회귀 판정
 triage-boundary = "triage_eval.evaluation.boundary_run:main"   # (v1.7 1-a-②) 기록에 경계 확인 질문 덧붙이기
 triage-m2 = "triage_eval.evaluation.m2_run:main"         # (v1.7 M2 보완) 기록에 Critical 체크리스트 다시 붙이기

@@ -14,6 +14,10 @@
 6. (v1.7 2-1) THINK_NUM_PREDICT 는 생각을 켠 첫 생성의 출력 상한(생각 + 답)이다. gemma4:12b 는 생각 길이 예산을 받지 않아
    num_predict 가 유일한 상한이다. 생각을 끈 첫 생성은 B2에서 512에 닿은 적이 없어(최대 154) 상한만 올리면 응답이 같다.
    A4 "생성 옵션 공통"의 예외로 2-1 계획 §2·§9에 등록했다. 값은 결과를 보기 전에 정한 하나다.
+7. (v1.8 0-0) engine 이 "polystrata" 인 프로필은 Ollama 가 아니라 POLYSTRATA_URL 의 로컬 서버로 부른다(llm.PolyStrata).
+   sampling 은 공통 OPTIONS 에 없는 값만 적는다. 이 서버는 요청에 없는 값을 모델 카드 기본값으로 채우는데, 그중
+   presence_penalty 1.5 는 이미 쓴 낱말을 피하게 해 정해진 칸 이름을 쓰는 출력에 맞지 않아 0 으로 명시한다(0-0 계획 §5.3).
+   model_file 은 서버가 다른 모델을 올린 채 측정하는 것을 막는 데 쓴다.
 """
 
 from pathlib import Path
@@ -79,8 +83,16 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
                             "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
     "gemma4-12b-v17-end":  {"think": False, "license": "Apache-2.0", "commercial": True,
                             "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
+    # v1.8 0-0 (설계 의도 7) — 시험판 엔진. 0-0 탐색에만 쓰고 서비스에는 쓰지 않는다
+    **{f"qwen4-35b-a3b:{q.lower()}@polystrata": {
+        "think": False, "license": "Apache-2.0 (엔진 MIT)", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+        "engine": "polystrata", "model_file": f"Qwen4-35B-A3B-{q}-00001-of-00002.gguf", "sha256": sha, "quantization": q,
+        "sampling": {"top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0, "repetition_penalty": 1.0}}
+       for q, sha in (("UD-Q4_K_XL", "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"),
+                      ("UD-IQ2_XXS", "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b"))},
 }
 THINK = MODEL_PROFILES[MODEL]["think"]
+POLYSTRATA_URL = "http://127.0.0.1:8080"   # 설계 의도 7 — 이 PC 안에서만
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}
 THINK_NUM_PREDICT = 2048    # 설계 의도 6 — 생각을 켠 첫 생성에만 (triage-run --think)
 OUTPUT_LANG = "ko"          # 응답 언어 — BTS를 쓰는 팀이 읽는 언어 (contracts.py R7)
@@ -104,12 +116,14 @@ V17_5A_ITEMS = ROOT / "기준" / "v1.7_5a_누락항목.toml"   # v1.7 5-a 누락
 V17_7A_TICKET = ROOT / "기준" / "v1.7_7a_자동티켓.toml"   # v1.7 7-a 자동 처리 티켓 글 칸 양식 (보고서/v1.7_7a_계획.md)
 V17_1A2_QUESTIONS = ROOT / "기준" / "v1.7_1a2_경계질문.toml"   # v1.7 1-a-② 경계 유형 확인 질문 (보고서/v1.7_1a2_계획.md)
 GUIDELINE = ROOT / "문서" / "판정_기준서.md"                  # 판정 기준서 — 1-a-② 질문 문구가 여기 글자 그대로 있는지 확인
+V18_00_CRITERIA = ROOT / "기준" / "v1.8_0-0_기준.toml"        # v1.8 0-0 엔진 점검·교체 기준 (보고서/v1.8_0-0_계획.md)
 V17_3_CASES = DATA / "사례" / "v17_사례_48건.json"           # v1.7 3 사례 묶음 48건 (보고서/v1.7_3_계획.md)
 V17_3_RETRIEVAL = ROOT / "기준" / "v1.7_3_사례검색.toml"      # v1.7 3 사례 검색·주입 설정
 
 LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)
 B1_DIR = LOGS / "b1_점검"                        # v1.6 B1 후보 실행 점검 기록 (triage-b1)
+V18_00_DIR = LOGS / "v18_0-0"                    # v1.8 0-0 점검 기록 (triage-engine-check)
 V16_BASELINE_DIR = LOGS / "기준선_v16"          # v1.6 기준선 (A5, 개발용 200건 × seed 1·11·21, Ollama 0.40.21) — B2 비교 기준
 FINAL_RUNS_DIR = LOGS / "최종용"                 # 최종 평가용 세트 실행 360응답
 REFERENCE_DIR = DATA / "기준결과"                # 구조 정리 전 도구가 낸 판정·채점 (재현 시험의 정답)

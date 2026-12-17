@@ -1,0 +1,67 @@
+# v1.8 0-0 기준 — PolyStrata + Qwen4-35B-A3B 사전 점검과 200건 교체 판정.
+# 근거: 보고서/v1.8_0-0_계획.md. 엔진을 받기 전에 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.engine_check.load_criteria (모르는 키·빠진 키가 있으면 멈춘다)
+
+[meta]
+version = "v1.8-0-0"
+plan = "보고서/v1.8_0-0_계획.md"
+engine_tag = "v0.2.20-poly.16-rc.3"          # 시험판. 0-0 탐색에만 쓴다(서비스 금지, 계획 §6.3)
+
+# ── 실행 전 조건 (계획 §5.3) ──────────────────────────
+[start]
+ram_available_min_gib = 24.0                 # 엔진을 내린 상태에서
+other_vram_max_mib = 1024
+max_context = 8192                           # 서버 시작 옵션 --max-context. 공통 생성 옵션 num_ctx 와 같다
+
+# ── API 기능 점검 (계획 §5.1) — 하나라도 어기면 0-0 종료 ──
+[api]
+think_off_calls = 10                         # 생각 글 0자, <think> 없음
+schema_calls_each = 5                        # 재요청·M2·폐기 확인·R6 스키마 4종마다
+conflict_calls = 20                          # "문장으로 답하라" + 값 하나만 허용하는 스키마
+grammar = 1                                  # 엔진이 알리는 JSON 제약 지원 값
+grammar_fallback_max = 0                     # 서버 로그의 "falling back to prompt_and_validate" 줄 수
+seed_same_calls = 5                          # 같은 seed, 매번 엔진을 새로 켬. 모두 같은 글
+seed_other_calls = 5                         # 다른 seed
+seed_other_distinct_min = 2
+seed_fixed_args = ["--expert-swaps", "0", "--cpu-share", "0", "--tail-skip", "0", "--window", "1"]
+
+# ── 10건 점검 (계획 §5.2) ────────────────────────────
+[items]
+ids = ["A01", "B01", "D6-001", "D6-021", "D6-041", "D6-061", "D6-081", "D6-101", "D6-121", "S04"]
+seed = 1
+first_line_format_min = 10                   # 첫 응답, R1~R5(줄 형식)
+final_format_min = 10                        # 재요청 뒤, R1~R7 전체
+thinking_chars_max = 0
+reloads_max = 0
+pagefile_growth_max_mib = 100                # 워밍업 뒤 증가분
+ram_available_min_mib = 512
+mean_max_sec = 30.0
+common_args = ["--cold-q2-lut", "--defer-rank", "4"]
+tail_skip = [0, 4]                           # 둘 다 합격하면 앞의 값을 200건에 쓴다
+
+# ── 200건 (계획 §6) ──────────────────────────────────
+[baseline]                                   # C0 + R9, 331/472 = 70.1%
+logs = ["데이터/실행기록/v17_1a2/boundary_run_dev_20261211_155351.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_163649.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_171936.json"]
+auto_ok = 331
+auto_n = 472
+item_n = 82                                  # 한 번이라도 자동 처리된 문항
+item_ok = 54                                 # 그중 정답 문항. 후보와 같은 규칙([final] item_ok_min)으로 센다
+
+[each_seed]                                  # seed 1 선확인과 최종 판정에 모두 적용
+fatal_responses_max = 2                      # X-1·X-2·X-3 중 하나라도 있는 자동 처리 응답
+x2_max = 0                                   # 결함을 폐기
+known_fatal_items = ["D6-115"]               # 여기 없는 문항의 치명 오통과는 0건
+auto_rate_min = 0.30                         # 트랙 A(환산)·B 각각
+mean_max_sec = 30.0
+reloads_max = 0                              # 넘으면 불합격이 아니라 판정하지 않음
+
+[seed1]                                      # 추가 조건. 정답률은 같은 seed 기준선보다 높아야 한다
+seed = 1
+final_format_min = 399                       # 400응답 중
+
+[final]                                      # 추가 조건. 세 seed 합계 정답률은 기준선보다 높아야 한다
+seeds = [1, 11, 21]
+item_ok_min = 4                              # 여섯 응답 중 "자동 처리 + 세 칸 정답"이 이만큼이면 정답 문항. 기준선과 후보에 똑같이 쓴다
+net_gain_items_min = 5                       # 새로 맞힌 문항 - 새로 틀린 문항

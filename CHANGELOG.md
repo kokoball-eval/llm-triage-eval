@@ -11,6 +11,10 @@
 
 **답하려는 질문:** 링크만으로 BTS 등록·배정까지 가려면 무엇을 고도화해야 하고, 그 전에 무엇을 먼저 단단히 해야 하는가?
 
+### 추가 (평가: v1.8 1-ab①)
+
+- 경량 분류기 단독 평가의 계획·기준과 `uv run triage-classifier select|predict|judge`(`evaluation/classifier.py`, 학습·예측은 `classifier_models.py`). 후보 두 개(`multilingual-e5-small` + 로지스틱 회귀, `KcELECTRA-base`)를 v1.7 학습 300건의 교차 검증으로만 고르고, 고른 하나를 개발용 200건에서 한 번 채점한다. `처리` 칸은 기준선 오답 13문항의 정답이 모두 `폐기`·`긴급 사인 요청`이라 직접 교체하지 않고 참고 신호로만 쓴다. 모델 패키지는 선택 설치 묶음 `classifier`로 두어 기본 설치와 CI에 넣지 않는다. 내려받기·학습·평가는 아직 하지 않음([1-ab① 계획](보고서/v1.8_1-ab1_계획.md)).
+
 ### 정리 (v1.7-archive 이후)
 
 - `v1.7-archive` 태그(ccccdbe)를 남긴 뒤, 미채택 `1-b`(`allowlist.py`·`triage-1b`·`R8`·`test_1b.py`)와 `6-a`(`fab_signals`·`--fab`·`test_route.py` 6-a 시험) 실행 코드를 제거함(`기준/v1.7_6a_규칙.toml`과 보고서·실행 기록은 보존).

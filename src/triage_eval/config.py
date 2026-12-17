@@ -117,6 +117,7 @@ V17_7A_TICKET = ROOT / "기준" / "v1.7_7a_자동티켓.toml"   # v1.7 7-a 자�
 V17_1A2_QUESTIONS = ROOT / "기준" / "v1.7_1a2_경계질문.toml"   # v1.7 1-a-② 경계 유형 확인 질문 (보고서/v1.7_1a2_계획.md)
 GUIDELINE = ROOT / "문서" / "판정_기준서.md"                  # 판정 기준서 — 1-a-② 질문 문구가 여기 글자 그대로 있는지 확인
 V18_00_CRITERIA = ROOT / "기준" / "v1.8_0-0_기준.toml"        # v1.8 0-0 엔진 점검·교체 기준 (보고서/v1.8_0-0_계획.md)
+V18_1AB1_CRITERIA = ROOT / "기준" / "v1.8_1-ab1_기준.toml"    # v1.8 1-ab① 분류기 단독 평가 기준 (보고서/v1.8_1-ab1_계획.md)
 V17_3_CASES = DATA / "사례" / "v17_사례_48건.json"           # v1.7 3 사례 묶음 48건 (보고서/v1.7_3_계획.md)
 V17_3_RETRIEVAL = ROOT / "기준" / "v1.7_3_사례검색.toml"      # v1.7 3 사례 검색·주입 설정
 
@@ -124,6 +125,7 @@ LOGS = DATA / "실행기록"
 BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)
 B1_DIR = LOGS / "b1_점검"                        # v1.6 B1 후보 실행 점검 기록 (triage-b1)
 V18_00_DIR = LOGS / "v18_0-0"                    # v1.8 0-0 점검 기록 (triage-engine-check)
+V18_1AB1_DIR = LOGS / "v18_1-ab1"                # v1.8 1-ab① 후보 선택·예측·판정 (triage-classifier)
 V16_BASELINE_DIR = LOGS / "기준선_v16"          # v1.6 기준선 (A5, 개발용 200건 × seed 1·11·21, Ollama 0.40.21) — B2 비교 기준
 FINAL_RUNS_DIR = LOGS / "최종용"                 # 최종 평가용 세트 실행 360응답
 REFERENCE_DIR = DATA / "기준결과"                # 구조 정리 전 도구가 낸 판정·채점 (재현 시험의 정답)

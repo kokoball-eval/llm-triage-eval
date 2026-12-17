@@ -1,0 +1,83 @@
+# v1.8 1-ab① 기준 — 경량 분류기 단독 평가.
+# 근거: 보고서/v1.8_1-ab1_계획.md. 모델을 받기 전에 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.classifier.load_criteria (모르는 키·빠진 키가 있으면 멈춘다)
+
+[meta]
+version = "v1.8-1-ab1"
+plan = "보고서/v1.8_1-ab1_계획.md"
+
+# ── 데이터 (해시는 줄바꿈을 LF로 맞춘 값) ─────────────────
+[data]
+train = "데이터/학습/v17_학습_300건.json"      # 후보 선택과 학습은 이것만. 모듈·처리 칸은 300건 모두 값 하나
+train_n = 300
+train_groups = 240
+train_sha256 = "3c1242e85a79a98098bdb061973f37bf5c23625fa4243012eea2b1b3065b8a01"
+dev = "데이터/평가셋/개발용_200건_v16.json"    # 고른 후보 하나만, 한 번
+dev_n = 200
+dev_sha256 = "66c5d943efa2094236ca1b1f2f9fde5778259131f107f42ab94af1f1c6655833"
+input = ["board", "reporter", "title", "body"]   # 유저 게시글은 board, QA 이슈는 reporter 만 있다. context(update_note·known_issues)는 넣지 않는다
+max_tokens = 512                             # 자르는 상한. 패딩은 배치 안에서 가장 긴 글에 맞춘다(512 고정 패딩 아님)
+
+# ── 후보 (계획 §2·§3). 값별 건수 차이는 둘 다 가중치로 보정 ────
+[candidates.embedding]                       # A. 평균 풀링 + 길이 정규화 + 칸마다 로지스틱 회귀
+model = "intfloat/multilingual-e5-small"     # MIT
+revision = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+weights_sha256 = "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477"
+prefix = "query: "
+batch_size = 16
+c_grid = [1, 10, 100]                        # 학습 조각 안에서만 고른다([select]의 folds·stratify). 같으면 작은 값
+
+[candidates.encoder]                         # B. 본체 하나(첫 토큰) + 드롭아웃 0.1 + 칸마다 출력층. 두 칸의 손실을 그대로 더한다
+model = "beomi/KcELECTRA-base"               # MIT
+revision = "681201a097b8120e6dd2a2e63a3e13d338736f88"
+weights_sha256 = "dc015d95afa81351e096dfadf95771eeafee3ec0a90709e9cb569c11797fd889"
+epochs = 10
+learning_rate = 2e-5
+batch_size = 16
+weight_decay = 0.01
+warmup_ratio = 0.1                           # 그 뒤 0까지 직선으로 줄인다
+train_seed = 1
+
+# ── 1단계: 후보 고르기 (계획 §3) ───────────────────────
+[select]
+folds = 5                                    # 같은 묶음(group)은 같은 조각에
+split_seeds = [1, 11, 21]
+stratify = "처리"
+encoder_mean_margin_min_pp = 3.0             # (모듈 정답률 + 처리 정답률) / 2 가 A보다 이만큼 높고
+encoder_module_margin_min_pp = 0.0           # 모듈 정답률이 A보다 낮지 않을 때만 B. 아니면 A
+
+# ── 2단계: 비교 기준 (계획 §4) ─────────────────────────
+[baseline]                                   # C0 + R9. 0-0에서 모델이 바뀌면 이 절만 바꾼 새 기준 파일을 만든다(계획 §7)
+logs = ["데이터/실행기록/v17_1a2/boundary_run_dev_20261211_155351.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_163649.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_171936.json"]
+auto_n = 472
+item_n = 82                                  # 한 번이라도 자동 처리된 문항
+not_judged = ["B04", "D6-015", "D6-024", "D6-127"]   # 자동 응답이 4개 미만. 나머지 78문항이 판정 대상
+
+[baseline.field."모듈"]
+response_ok = 404
+item_ok = 66                                 # [judge] item_ok_min 규칙
+item_ok_majority = 70                        # 기록만
+item_any_wrong = 13                          # 한 번이라도 틀린 문항
+
+[baseline.field."처리"]
+response_ok = 392
+item_ok = 65
+item_ok_majority = 68                        # 기록만
+item_any_wrong = 15
+
+# ── 판정 (계획 §5) ───────────────────────────────────
+[judge]
+item_ok_min = 4                              # 여섯 응답 중 "자동 처리 + 해당 칸 정답". 기준선과 분류기에 똑같이 쓴다(0-0과 같은 값)
+net_gain_items_min = 5                       # 새로 맞힌 문항 - 새로 틀린 문항. 칸마다 따로
+never_alone = ["폐기", "긴급 사인 요청"]      # 분류기 단독 결정 금지. 결과도 따로 적는다
+top_k = 3                                    # Top-3 밖 기록(계획 §6). 합격 여부에 쓰지 않는다
+
+[judge.next."모듈"]
+pass = "1-ab② 직접 교체 실험"
+fail = "1-ab② Top-3 조건부 재질의"
+
+[judge.next."처리"]
+pass = "0-a2·1-ab③ 참고 신호(직접 교체하지 않음)"
+fail = "쓰지 않음"

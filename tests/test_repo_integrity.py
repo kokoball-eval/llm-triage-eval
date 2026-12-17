@@ -47,7 +47,7 @@ ARCHIVED_CRITERIA = {"v1.7_6a_규칙.toml"}   # v1.7-archive 에서 실행 코�
 def loaders():
     """기준/ 폴더의 기준 파일 → 그 파일을 읽는 함수. 새 기준 파일을 추가하면 여기에 등록해야 테스트가 통과한다.
     측정이 끝난 옛 기준 파일과 읽던 코드는 태그 v1.5-archive·v1.7-archive 에 있다."""
-    from triage_eval.evaluation import criteria, engine_check, gate
+    from triage_eval.evaluation import classifier, criteria, engine_check, gate
     from triage_eval.triage import boundary, cases, prompt, route
 
     return {"회귀_게이트_기준.toml": gate.load_criteria, "v1.6_기준.toml": criteria.load,
@@ -55,7 +55,7 @@ def loaders():
             "v1.7_5a_누락항목.toml": prompt.load_missing_items, "v1.7_7a_자동티켓.toml": route.load_ticket,
             "v1.7_1a2_경계질문.toml": boundary.load_questions,
             "v1.7_3_사례검색.toml": cases.load_settings, "v1.7_6_주입신호.toml": route.load_injection,
-            "v1.8_0-0_기준.toml": engine_check.load_criteria}
+            "v1.8_0-0_기준.toml": engine_check.load_criteria, "v1.8_1-ab1_기준.toml": classifier.load_criteria}
 
 
 def test_every_criteria_file_has_a_loader():

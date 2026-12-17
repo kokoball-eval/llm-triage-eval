@@ -13,7 +13,7 @@
 
 ### 추가 (평가: v1.8 1-ab①)
 
-- 경량 분류기 단독 평가의 계획·기준과 `uv run triage-classifier select|predict|judge`(`evaluation/classifier.py`, 학습·예측은 `classifier_models.py`). 후보 두 개(`multilingual-e5-small` + 로지스틱 회귀, `KcELECTRA-base`)를 v1.7 학습 300건의 교차 검증으로만 고르고, 고른 하나를 개발용 200건에서 한 번 채점한다. `처리` 칸은 기준선 오답 13문항의 정답이 모두 `폐기`·`긴급 사인 요청`이라 직접 교체하지 않고 참고 신호로만 쓴다. 모델 패키지는 선택 설치 묶음 `classifier`로 두어 기본 설치와 CI에 넣지 않는다. 내려받기·학습·평가는 아직 하지 않음([1-ab① 계획](보고서/v1.8_1-ab1_계획.md)).
+- 경량 분류기 단독 평가의 계획·기준과 `uv run triage-classifier select|predict|judge`(`evaluation/classifier.py`, 학습·예측은 `classifier_models.py`). 후보 두 개(`multilingual-e5-small` + 로지스틱 회귀, `KcELECTRA-base`)를 v1.7 학습 300건의 교차 검증으로만 고르고, 고른 하나를 개발용 200건에서 한 번 채점한다. `처리` 칸은 기준선 오답 13문항의 정답이 모두 `폐기`·`긴급 사인 요청`이라 직접 교체하지 않고 참고 신호로만 쓴다. 모델 패키지는 선택 설치 묶음 `classifier`로 두어 기본 설치와 CI에 넣지 않는다([1-ab① 계획](보고서/v1.8_1-ab1_계획.md)). 결과는 직접 교체 기준 미달: 교차 검증에서 `multilingual-e5-small`을 골랐고(평균 81.0% 대 55.9%), 개발용에서 순증이 `모듈` -13(66 → 53문항)·`처리` -7(65 → 58문항)로 기준 +5에 못 미침. `모듈`은 `1-ab②` Top-3 조건부 재질의로 넘기고 `처리`는 쓰지 않음. 분류기가 결함 10건(긴급 3건 포함)을 `폐기`로 답해 단독 결정 금지 규칙의 근거가 됨([1-ab① 결과](보고서/v1.8_1-ab1_결과.md), 기록 `데이터/실행기록/v18_1-ab1/`).
 
 ### 정리 (v1.7-archive 이후)
 

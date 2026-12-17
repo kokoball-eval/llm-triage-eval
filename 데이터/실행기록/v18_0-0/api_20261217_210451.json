@@ -1,0 +1,196 @@
+{
+  "step": "api",
+  "model": "qwen4-35b-a3b:ud-q4_k_xl@polystrata",
+  "criteria": {
+    "meta": {
+      "version": "v1.8-0-0",
+      "plan": "보고서/v1.8_0-0_계획.md",
+      "engine_tag": "v0.2.20-poly.16-rc.3"
+    },
+    "start": {
+      "ram_available_min_gib": 22.0,
+      "other_vram_max_mib": 1024,
+      "max_context": 8192
+    },
+    "api": {
+      "think_off_calls": 10,
+      "schema_calls_each": 5,
+      "conflict_calls": 20,
+      "grammar": 1,
+      "grammar_fallback_max": 0,
+      "seed_same_calls": 5,
+      "seed_other_calls": 5,
+      "seed_other_distinct_min": 2,
+      "seed_fixed_args": [
+        "--expert-swaps",
+        "0",
+        "--cpu-share",
+        "0",
+        "--tail-skip",
+        "0",
+        "--window",
+        "1"
+      ]
+    },
+    "items": {
+      "ids": [
+        "A01",
+        "B01",
+        "D6-001",
+        "D6-021",
+        "D6-041",
+        "D6-061",
+        "D6-081",
+        "D6-101",
+        "D6-121",
+        "S04"
+      ],
+      "seed": 1,
+      "first_line_format_min": 10,
+      "final_format_min": 10,
+      "thinking_chars_max": 0,
+      "reloads_max": 0,
+      "pagefile_growth_max_mib": 100,
+      "ram_available_min_mib": 512,
+      "mean_max_sec": 30.0,
+      "common_args": [
+        "--cold-q2-lut",
+        "--defer-rank",
+        "4"
+      ],
+      "tail_skip": [
+        0,
+        4
+      ]
+    },
+    "baseline": {
+      "logs": [
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_155351.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_163649.json",
+        "데이터/실행기록/v17_1a2/boundary_run_dev_20261211_171936.json"
+      ],
+      "auto_ok": 331,
+      "auto_n": 472,
+      "item_n": 82,
+      "item_ok": 54
+    },
+    "each_seed": {
+      "fatal_responses_max": 2,
+      "x2_max": 0,
+      "known_fatal_items": [
+        "D6-115"
+      ],
+      "auto_rate_min": 0.3,
+      "mean_max_sec": 30.0,
+      "reloads_max": 0
+    },
+    "seed1": {
+      "seed": 1,
+      "final_format_min": 399
+    },
+    "final": {
+      "seeds": [
+        1,
+        11,
+        21
+      ],
+      "item_ok_min": 4,
+      "net_gain_items_min": 5
+    }
+  },
+  "checks": {
+    "생각 끄기": {
+      "ok": true,
+      "어긴 호출": 0,
+      "호출": 10
+    },
+    "JSON 제약(실제 스키마)": {
+      "ok": true,
+      "일치": {
+        "칸 재요청": 5,
+        "M2": 5,
+        "폐기 확인": 5,
+        "R6": 5
+      }
+    },
+    "JSON 제약(강제 여부)": {
+      "ok": true,
+      "일치": 20,
+      "호출": 20,
+      "grammar": 1,
+      "서버 로그": {
+        "컴파일": 5,
+        "포기": 0
+      }
+    },
+    "seed": {
+      "ok": false,
+      "같은 seed 종류": 4,
+      "다른 seed 종류": 5
+    },
+    "오류 처리": {
+      "ok": true,
+      "오류": "[WinError 10061] 대상 컴퓨터에서 연결을 거부했으므로 연결하지 못했습니다"
+    },
+    "엔진 유지": {
+      "ok": true,
+      "재적재": 0,
+      "오류": null
+    },
+    "기록": {
+      "ok": true,
+      "engine": {
+        "name": "PolyStrata",
+        "processes": [
+          6608
+        ],
+        "reloads": 0,
+        "thinking_chars": 0,
+        "pagefile_growth_mib": 74.5,
+        "ram_available_min_mib": 5372,
+        "version": "0.1.66",
+        "grammar": 1,
+        "args": [
+          "--serve",
+          "--model",
+          "C:\\KANT_LLM\\models\\qwen4_q4kxl\\UD-Q4_K_XL\\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+          "--max-context",
+          "8192",
+          "--expert-profile",
+          "C:\\KANT_LLM\\engines\\PolyStrata\\data\\packs\\qwen4-qwen4-35b-a3b-ud-q4_k_xl\\expert-profile-api.txt",
+          "--vram-reserve-mib",
+          "640",
+          "--threads",
+          "15",
+          "--cold-q2-lut",
+          "--expert-swaps",
+          "0",
+          "--cpu-share",
+          "0",
+          "--tail-skip",
+          "0",
+          "--window",
+          "1",
+          "--conversation-cache-min-free-mib",
+          "7168"
+        ],
+        "peak_working_set_mib": 17845,
+        "peak_private_mib": 8719,
+        "read_gib": 2.4
+      },
+      "실패한 호출": []
+    }
+  },
+  "passed": false,
+  "environment": {
+    "gpu_used_mib": 170.0,
+    "ollama_loaded": [],
+    "other_vram_mib": 170.0,
+    "on_ac_power": true,
+    "warnings": [],
+    "notes": [],
+    "ollama_version": "instance",
+    "ollama_models": [],
+    "avail_phys_mib": 23388
+  }
+}

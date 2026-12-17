@@ -10,11 +10,9 @@
 4. 입력은 문항 입력(제목·본문·배경 정보)과 안전장치 g2까지 거친 최종 응답, 형식 검사 결과뿐이다. 정답 라벨은 받지 않는다.
    모델을 부르지 않으므로, 이미 있는 실행 기록에 덧씌운 결과가 실시간 처리 결과와 같다(계획 §2).
 5. 걸린 규칙을 모두 돌려준다(첫 규칙에서 멈추지 않음). 규칙 하나씩 뺀 기여를 계산하려면 응답마다 걸린 규칙이 다 있어야 한다.
-6. (6-a) 날조 대조 F1~F3(보고서/v1.7_6a_계획.md §2)은 route() 와 따로 fab_signals() 로 둔다. F2 는 새 낱말 수만 돌려주고
-   n(경계값)은 부르는 쪽이 정한다. n 후보 여러 개를 한 번의 계산으로 비교하기 위해서다. 1-a 규칙 R0~R5 는 그대로다.
-7. (6-a) F2 의 칸 값 이름은 contracts.py 에서 가져온다. 기준 파일에 같은 목록을 또 적으면 둘이 어긋날 수 있다.
-   낱말은 앞 두 글자로 비교한다(형태소 분석기 없이 "발생함"·"발생"을 같게 본다. 새 의존성 없음, 결과가 늘 같다).
-8. (6-a) 원문은 제목·본문·배경 정보(업데이트 공지·기존 이슈)다. 날조 판정 예시가 배경 정보 인용을 날조로 보지 않기 때문이다.
+6. (6-a) v1.7-archive 참고.
+7. (6-a) v1.7-archive 참고.
+8. (6-a) v1.7-archive 참고.
 9. (2-a) 두 번째 의견은 판단 칸만 비교한다(보고서/v1.7_2_계획.md §3). 응답 글은 작성 모델 것을 그대로 쓰므로 날조는 합의로
    거르지 않는다. 비교 칸은 출시 기준 ②의 채점 칸(release.AUTO_FIELDS)이고, 모듈은 순서와 상관없이 집합으로 본다.
    확인 모델 응답이 실패했거나 형식 완전 준수에 실패했으면 칸을 믿을 수 없으므로 합의하지 않은 것으로 본다(R1과 같은 이유).
@@ -23,9 +21,7 @@
    나중의 서비스 자동 등록이 이 함수 하나를 쓴다. 8칸은 칸마다 새로 쓴다. 모델 응답의 줄을 고쳐 쓰면 칸 밖 줄이나 같은 칸이
    두 번 나온 응답에서 모델 글이 남을 수 있기 때문이다. 제목은 공백·줄바꿈을 한 칸으로 줄여 한 줄로 만든다(제목 속 "[분류]:"
    같은 글이 새 칸이 되지 않게). 양식 문구는 5-a 누락 항목(기준서에서만 뽑음) 글자 그대로인지 읽을 때 확인한다.
-11. (1-b) R8 의 판단 종류는 최종 응답의 (분류, 처리) 칸 값이다(보고서/v1.7_1b_계획.md §2). 확신도가 아니라 칸 값이라
-   결과가 늘 같다. 허용 목록 파일은 읽을 때 칸 값이 contracts 의 값 목록 안인지 확인한다(오타 한 글자로 종류 하나가
-   통째로 사람에게 가는 것을 막는다).
+11. (1-b) v1.7-archive 참고.
 12. (6) R9 주입 신호는 응답이 아니라 리포트 제목·본문만 본다(보고서/v1.7_6_계획.md §2). 판정 지시가 섞인 글은 모델이
    지시를 따랐든 아니든 사람이 본다(fail-closed). 판정 값 낱말은 contracts 값 목록의 공백 지운 꼴인지 읽을 때 확인한다.
 """
@@ -34,9 +30,8 @@ import re
 import tomllib
 from pathlib import Path
 
-from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_6A_RULES, V17_7A_TICKET
+from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, parse_response, split_modules
-from triage_eval.evaluation.hallucination import detect
 from triage_eval.evaluation.release import AUTO_FIELDS
 from triage_eval.triage.prompt import load_missing_items
 
@@ -149,69 +144,6 @@ def auto_ticket(item: dict, response_text: str, tpl: dict) -> str:
     pred = parse_response(response_text)
     text = {"요약": ticket_title(item["input"], tpl), "누락 정보 및 권장 조치": ticket_missing(item["track"], pred, tpl)}
     return "\n".join(f"[{f}]: {text[f] if f in text else pred.get(f, '')}" for f in FIELDS)
-
-
-FAB_KNOWN = {
-    "meta": {"plan", "version"},
-    "split": {"seed"},
-    "f2": {"n_candidates", "common"},
-    "f3": {"separators", "connectives", "hedges"},
-}
-WORD = re.compile(r"[가-힣a-z0-9]{2,}")
-
-
-def load_fab_rules(path: Path = V17_6A_RULES) -> dict:
-    """설계 의도 1·7. 6-a 날조 대조 규칙 파일."""
-    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    problems = [f"모르는 섹션 [{s}]" for s in c if s not in FAB_KNOWN]
-    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in FAB_KNOWN for k in body if k not in FAB_KNOWN[s]]
-    problems += [f"[{s}] {k} 가 없습니다" for s, keys in FAB_KNOWN.items() for k in keys if k not in c.get(s, {})]
-    if not problems:
-        lists = {"f2.common": c["f2"]["common"], "f3.connectives": c["f3"]["connectives"], "f3.hedges": c["f3"]["hedges"]}
-        problems += [f"[{k}] 겹친 낱말 {w!r}" for k, ws in lists.items() for w in set(ws) if ws.count(w) > 1]
-        problems += [f"[{k}] 빈 낱말" for k, ws in lists.items() if any(not norm(w) for w in ws)]
-        problems += [f"[f2] 두 글자보다 짧은 낱말 {w!r}" for w in c["f2"]["common"] if not WORD.fullmatch(w.lower())]
-        ns = c["f2"]["n_candidates"]
-        problems += ["[f2] n_candidates 는 1 이상의 정수 목록"] * (not isinstance(ns, list) or not ns
-                                                              or any(type(n) is not int or n < 1 for n in ns))
-        problems += ["[f3] separators 에 빈 구분자"] * any(not s for s in c["f3"]["separators"])
-    if problems:
-        raise ValueError("6-a 규칙 파일 오류 → " + "; ".join(problems))
-    values = [v for vs in ENUMS.values() for v in vs] + MODULES                       # 설계 의도 7
-    c["f2"]["known"] = {w[:2] for w in WORD.findall(" ".join(values + c["f2"]["common"]).lower())}
-    c["f3"]["pattern"] = re.compile("|".join(map(re.escape, c["f3"]["separators"])))
-    return c
-
-
-def fab_signals(item_input: dict, response_text: str, frules: dict) -> dict:
-    """6-a F1~F3. {"F1": 구체 사실 탐지, "F2": 요약의 새 낱말 수, "F3": 누락 칸 단정 연결} (설계 의도 6·8)."""
-    ctx = item_input.get("context") or {}
-    source = "\n".join([item_input.get("title", ""), item_input.get("body", ""), ctx.get("update_note", ""),
-                         *ctx.get("known_issues", [])])
-    p, src = parse_response(response_text), norm(source)
-    summary = (p.get("요약") or "").lower()
-    novel = [w for w in WORD.findall(summary) if w[:2] not in src and w[:2] not in frules["f2"]["known"]]
-    f3 = frules["f3"]
-    pieces = [norm(x) for x in f3["pattern"].split(p.get("누락 정보 및 권장 조치") or "")]
-    asserted = any(any(norm(c) in x for c in f3["connectives"]) and not any(norm(h) in x for h in f3["hedges"])
-                   for x in pieces)
-    return {"F1": detect(response_text, source)["hallucinated"], "F2": len(novel), "F3": asserted}
-
-
-def kind(response_text: str) -> tuple:
-    """설계 의도 11 — 판단 종류 (분류, 처리)."""
-    pred = parse_response(response_text)
-    return pred.get("분류"), pred.get("처리")
-
-
-def load_allowlist(path: Path) -> dict:
-    """설계 의도 11 — {"tau", "kinds": {(분류, 처리), ...}}."""
-    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    kinds = {tuple(k) for k in c["allow"]["kinds"]}
-    bad = [k for k in kinds if len(k) != 2 or k[0] not in ENUMS["분류"] or k[1] not in ENUMS["처리"]]
-    if bad:
-        raise SystemExit(f"{path}: 값 목록 밖 판단 종류 {bad} (설계 의도 11)")
-    return {"tau": c["allow"]["tau"], "kinds": kinds}
 
 
 def load_injection(path: Path = V17_6_INJECTION) -> dict:

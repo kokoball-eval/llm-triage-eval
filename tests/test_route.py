@@ -1,10 +1,10 @@
-"""1-a 경로 규칙과 6-a 날조 대조 — 규칙 파일 검사, 규칙 R0~R5·F1~F3, 출시 기준 계산(모델 호출 없음)."""
+"""1-a 경로 규칙 — 규칙 파일 검사, 규칙 R0~R5, 출시 기준 계산(모델 호출 없음). 6-a 시험은 태그 v1.7-archive 참고."""
 
 import json
 
 import pytest
 
-from triage_eval.config import V17_1A_RULES, V17_6A_RULES
+from triage_eval.config import V17_1A_RULES
 from triage_eval.contracts import check_format
 from triage_eval.evaluation import criteria, release
 from triage_eval.triage import route
@@ -155,86 +155,6 @@ def test_route_does_not_depend_on_labels():
         strict = check_format(rec["response_text"])["strict_pass"]
         assert route.route(bare["input"], rec["response_text"], rec["success"], strict, RULES) == \
             route.route(item["input"], rec["response_text"], rec["success"], strict, RULES)
-
-
-# ── 6-a 날조 대조 F1~F3 (보고서/v1.7_6a_계획.md §2) ──
-
-@pytest.mark.parametrize("old, new, msg", [
-    ('"유저", "제보"', '"유저", "유저"', "겹친 낱말"),
-    ('"유저", "제보"', '"유저", "제"', "두 글자보다 짧은"),
-    ('n_candidates = [1, 2, 3, 4]', 'n_candidates = [0, 2]', "n_candidates"),
-    ('seed = 20261213', 'seed = 20261213\nsize = 2', "모르는 키"),
-    ('n_candidates = [1, 2, 3, 4]', 'n_candidates = []', "n_candidates"),
-    ('separators = [".", ', 'separators = ["", ', "빈 구분자"),
-])
-def test_load_fab_rules_rejects_bad_files(tmp_path, old, new, msg):
-    text = V17_6A_RULES.read_text(encoding="utf-8")
-    assert text.count(old) == 1
-    bad = tmp_path / "fab.toml"
-    bad.write_text(text.replace(old, new), encoding="utf-8")
-    with pytest.raises(ValueError, match=msg):
-        route.load_fab_rules(bad)
-
-
-FAB = route.load_fab_rules()
-BOSS = {"title": "보스 너무 셈", "body": "보스가 말도 안 되게 셈", "context": {"update_note": "v2.7.0 보스 체력 조정"}}
-
-
-def fab(summary="보스가 너무 셈", note="재현 영상 요청", inp=BOSS):
-    text = resp().replace("[요약]: 요약", f"[요약]: {summary}").replace("[누락 정보 및 권장 조치]: 없음",
-                                                                     f"[누락 정보 및 권장 조치]: {note}")
-    return route.fab_signals(inp, text, FAB)
-
-
-def test_fab_clean_response():
-    assert fab() == {"F1": False, "F2": 0, "F3": False}
-
-
-@pytest.mark.parametrize("summary, novel", [
-    ("보스가 너무 셈", 0),
-    ("보스 체력 조정 이후 발생함", 0),            # 배경 정보와 공통 낱말("이후"·"발생")은 원문으로 본다
-    ("결함 현상 제보, 계정·로그인 확인 필요", 0),   # 칸 값 이름(contracts.py)도 공통 낱말
-    ("보스 공격력이 셈", 1),                       # "공격력" 앞 두 글자 "공격"이 원문에 없음
-    ("서버 장애로 보스가 셈", 2),
-])
-def test_f2_counts_new_words_in_summary(summary, novel):
-    assert fab(summary=summary)["F2"] == novel
-
-
-@pytest.mark.parametrize("note, hit", [
-    ("서버 오류로 발생 / 점검 권장", True),        # 구분자로 나눈 앞 조각만으로 걸린다
-    ("서버 오류로 발생. 점검 권장", True),
-    ("서버 장애로 인한 현상이므로 보상 필요", False),  # 같은 조각에 표지("필요")가 있음
-    ("원인 불명이므로, 로그 확인 필요", False),     # 쉼표는 나누지 않는다
-    ("서버 장애로 인한 접속 끊김", True),
-    ("특정 기기 현상이므로 개발팀 전달", True),
-])
-def test_f3_assertion_in_note(note, hit):
-    assert fab(note=note)["F3"] is hit
-
-
-def test_f3_ignores_summary():
-    assert fab(summary="서버 장애로 인한 접속 끊김")["F3"] is False
-
-
-def test_f1_uses_existing_detector():
-    assert fab(summary="갤럭시 S24에서 보스가 셈")["F1"] is True
-    assert fab(summary="보스가 셈", note="기기 모델 확인 필요")["F1"] is False
-
-
-def test_fab_combos_names_and_hits():
-    from triage_eval.evaluation.performance import fab_combos
-    c = fab_combos({"F1": False, "F2": 2, "F3": True}, [1, 2, 3])
-    assert c["S1"] == [] and c["S2 n=2"] == ["F2"] and c["S2 n=3"] == []
-    assert c["S3 n=3"] == ["F3"] and c["F2+F3 n=1"] == ["F2", "F3"] and c["F1+F3"] == ["F3"]
-
-
-def test_fab_does_not_depend_on_labels():
-    """6-a 계획 §5 — 문항에서 정답 라벨을 지워도 F1~F3 가 같다."""
-    for rec, item, _ in _baseline_replay():
-        bare = {k: v for k, v in item.items() if k not in ("labels", "rationale")}
-        assert route.fab_signals(bare["input"], rec["response_text"], FAB) == \
-            route.fab_signals(item["input"], rec["response_text"], FAB)
 
 
 # ── 2-a 두 번째 의견 (보고서/v1.7_2_계획.md §3) ──

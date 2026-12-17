@@ -11,6 +11,10 @@
 
 **답하려는 질문:** 링크만으로 BTS 등록·배정까지 가려면 무엇을 고도화해야 하고, 그 전에 무엇을 먼저 단단히 해야 하는가?
 
+### 정리 (v1.7-archive 이후)
+
+- `v1.7-archive` 태그(ccccdbe)를 남긴 뒤, 미채택 `1-b`(`allowlist.py`·`triage-1b`·`R8`·`test_1b.py`)와 `6-a`(`fab_signals`·`--fab`·`test_route.py` 6-a 시험) 실행 코드를 제거함(`기준/v1.7_6a_규칙.toml`과 보고서·실행 기록은 보존).
+
 ### 추가 (평가: v1.7 1-a·1-c)
 
 - 1-a 경로 규칙 R0~R5(`triage/route.py`, 낱말 목록 `기준/v1.7_1a_규칙.toml`)와 출시 기준 계산(`evaluation/release.py`), `uv run triage-eval --route`. 결과는 미채택([1-a 결과](보고서/v1.7_1a_결과.md)).

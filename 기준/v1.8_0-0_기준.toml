@@ -9,7 +9,7 @@ engine_tag = "v0.2.20-poly.16-rc.3"          # 시험판. 0-0 탐색에만 쓴�
 
 # ── 실행 전 조건 (계획 §5.3) ──────────────────────────
 [start]
-ram_available_min_gib = 24.0                 # 엔진을 내린 상태에서
+ram_available_min_gib = 22.0                 # 엔진을 내린 상태에서. LLM 단독 실행 조건(분류기 제외). 2026-12-17 모델 실행 전에 24.0에서 낮춤, 더 낮추지 않는다(계획 §5.3·§5.4)
 other_vram_max_mib = 1024
 max_context = 8192                           # 서버 시작 옵션 --max-context. 공통 생성 옵션 num_ctx 와 같다
 

@@ -144,8 +144,9 @@ def test_check_items_exist_and_have_the_planned_count():
 
 
 def test_start_conditions():
-    assert ec.start_problems(GOOD_ENV, CRIT["start"]) == []
-    bad = {"other_vram_mib": 1024.0, "on_ac_power": None, "ollama_models": [{"model": "m"}], "avail_phys_mib": 23 * 1024}
+    limit = CRIT["start"]["ram_available_min_gib"] * 1024
+    assert ec.start_problems({**GOOD_ENV, "avail_phys_mib": limit}, CRIT["start"]) == []
+    bad = {"other_vram_mib": 1024.0, "on_ac_power": None, "ollama_models": [{"model": "m"}], "avail_phys_mib": limit - 1}
     assert len(ec.start_problems(bad, CRIT["start"])) == 4 and len(ec.start_problems({}, CRIT["start"])) == 4
 
 

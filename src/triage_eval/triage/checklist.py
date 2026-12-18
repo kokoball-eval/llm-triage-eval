@@ -22,6 +22,9 @@
    기준서가 P-B2 가 아니라고 정한 것(유저의 필터 우회 → 개선 제안)이라 '오타가 욕설이 된 경우'로 바꾼다. '상징'은 기준서대로
    '종교·혐오 상징'으로 한정한다. 그냥 '상징'이면 가상 길드·왕국 문양까지 민감한 것으로 읽힐 수 있다. v1 은 기준 구성과 서비스가 쓰는 판이라 자리에서 고치지 않고 판을 나눈다.
    판마다 질문·선택지·스키마·정책을 VERSIONS 한 표에 두어, 안내 문구와 지문이 판을 빠뜨리지 않게 한다. 모르는 판은 거부한다.
+8. (v1.8 0-b2, 보고서/v1.8_0-b_계획.md §4) v4 는 v2 와 질문·스키마가 글자까지 같고, 묻는 대상만 v1 처럼 결함 응답이다.
+   그래서 R7(결함 아닌 응답의 flag)이 생기지 않는다. 문구·스키마만 해시하면 v2 와 지문이 같아지므로, v4 부터는 정책의
+   asked_when 도 지문에 넣는다(v1~v3 계산식은 그대로, 지난 기록의 값과 비교되기 때문).
 """
 
 import hashlib
@@ -65,11 +68,15 @@ CHECKLIST_V3 = CHECKLIST[:5] + [Q6_V3]
 SCHEMA_V3 = {**SCHEMA, "properties": {**SCHEMA["properties"], "q6": {"type": "string", "enum": Q6_CHOICES_V3}}}
 POLICY_V3 = {**POLICY, "q6": "기준서 v1.7 P-B2(V17-3)"}
 
+POLICY_V4 = {**POLICY, "rule": "upgrade_only(결함, 질문 7 + 빈도 항상·간헐적 포함)", "r7": False}
+
 VERSIONS = {
     "v1": {"questions": CHECKLIST, "keys": KEYS, "q6": Q6_CHOICES, "schema": SCHEMA, "policy": POLICY},
     "v2": {"questions": CHECKLIST_V2, "keys": KEYS_V2, "q6": Q6_CHOICES, "schema": SCHEMA_V2, "policy": POLICY_V2},
     "v3": {"questions": CHECKLIST_V3, "keys": KEYS, "q6": Q6_CHOICES_V3, "schema": SCHEMA_V3, "policy": POLICY_V3},
+    "v4": {"questions": CHECKLIST_V2, "keys": KEYS_V2, "q6": Q6_CHOICES, "schema": SCHEMA_V2, "policy": POLICY_V4},
 }
+LEGACY_SHA = ("v1", "v2", "v3")   # 설계 의도 8 — 정책을 지문에 넣지 않던 판
 
 
 def spec(version: str) -> dict:
@@ -133,4 +140,6 @@ def apply_upgrade(text: str) -> str:
 def assets_sha256(version: str = "v1") -> str:
     """설계 의도 4. 계산식은 방법 비교 때와 같다(예시 블록 자리는 빈 문자열) — 기준선 실행 기록의 값과 비교되기 때문이다."""
     parts = ["", checklist_text(version), repr(spec(version)["schema"])]
+    if version not in LEGACY_SHA:   # 설계 의도 8
+        parts.append(f"asked_when={spec(version)['policy']['asked_when']}")
     return hashlib.sha256("\x00".join(parts).encode("utf-8")).hexdigest()

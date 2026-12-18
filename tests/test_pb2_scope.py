@@ -66,7 +66,7 @@ def test_v1_v2_assets_unchanged():
                                   lambda v: m.build_prompt("리포트", "응답", v)])
 def test_unknown_version_refused(call):
     with pytest.raises(ValueError, match="모르는 체크리스트 판"):
-        call("v4")
+        call("v9")   # v4 는 0-b2 에서 생겼다
 
 
 def test_v3_changes_only_question_6():

@@ -118,6 +118,7 @@ V17_1A2_QUESTIONS = ROOT / "기준" / "v1.7_1a2_경계질문.toml"   # v1.7 1-a-
 GUIDELINE = ROOT / "문서" / "판정_기준서.md"                  # 판정 기준서 — 1-a-② 질문 문구가 여기 글자 그대로 있는지 확인
 V18_0B1_QUESTIONS = ROOT / "기준" / "v1.8_0-b1_경계질문.toml"   # v1.8 0-b1 경계 질문 — pb2 만 기준서 v1.7 P-B2 (보고서/v1.8_0-b_계획.md §3.1)
 V18_0B1_CRITERIA = ROOT / "기준" / "v1.8_0-b1_기준.toml"       # v1.8 0-b1 판정 기준 (계획 §3.3·§3.4)
+V18_0B2_CRITERIA = ROOT / "기준" / "v1.8_0-b2_기준.toml"       # v1.8 0-b2 판정 기준 (계획 §4)
 V18_00_CRITERIA = ROOT / "기준" / "v1.8_0-0_기준.toml"        # v1.8 0-0 엔진 점검·교체 기준 (보고서/v1.8_0-0_계획.md)
 V18_1AB1_CRITERIA = ROOT / "기준" / "v1.8_1-ab1_기준.toml"    # v1.8 1-ab① 분류기 단독 평가 기준 (보고서/v1.8_1-ab1_계획.md)
 V18_0A_CRITERIA = ROOT / "기준" / "v1.8_0-a_기준.toml"        # v1.8 0-a 분류·처리 칸 모순 표(R10)와 재생 판정 기준 (보고서/v1.8_0-a_계획.md)

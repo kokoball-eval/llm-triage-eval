@@ -20,6 +20,8 @@
 6. (v1.8 0-b1) --questions 로 경계 질문 파일을 고른다(기본은 지금 기준 구성의 v1.7 파일). 대조(v1 + 옛 pb2)와 후보(v3 + 새 pb2),
    기여 분리(계획 §3.5)를 같은 명령으로 만든다. 기록의 질문 파일 지문과 경로는 실제로 읽은 파일의 것이다. 출력 이름에 질문 파일
    이름을 붙여 같은 원 기록에서 만든 두 구성이 서로 덮어쓰지 않게 한다.
+7. (v1.8 0-b2) 덧붙인 시점의 모델 digest 를 m2_overlay.model_digest 에 남긴다. 로컬 이름 모델(gemma4-12b-unsloth-base 등)은
+   원 기록의 digest 칸이 비어 있어(설계 의도 3) 판정이 기준 파일의 digest 와 대조할 값이 따로 필요하다. 원 run_config 는 고치지 않는다.
 """
 
 import argparse
@@ -37,7 +39,7 @@ from triage_eval.triage.pipeline import after_first
 from triage_eval.triage.prompt import PROMPTS
 
 PLAN = "보고서/v1.7_M2_계획.md"
-PLAN_V3 = "보고서/v1.8_0-b_계획.md"
+PLAN_V3 = "보고서/v1.8_0-b_계획.md"   # v3(0-b1)·v4(0-b2)
 # M2 뒤 단계가 남긴 칸 — 다시 부르기 전에 지운다
 AFTER_KEYS = ("critical_checked", "critical_upgraded", "critical_flagged", "discard_checked", "discard_held",
               "raw_response_text", "guardrail", "boundary", "boundary_flagged", "elapsed_sec_before_boundary")
@@ -67,6 +69,12 @@ def check_model(client, model: str, recorded: str | None) -> None:
         raise SystemExit(f"{model} 이 Ollama 에 없습니다 (설계 의도 3)")
 
 
+def local_digest(client, model: str) -> str | None:
+    """설계 의도 7 — ollama list 는 태그 없는 로컬 이름을 '<이름>:latest' 로 돌려준다."""
+    d = llm.model_digests(client, [model, f"{model}:latest"])
+    return d[model] or d[f"{model}:latest"]
+
+
 def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2: str,
             questions: Path = V17_1A2_QUESTIONS) -> dict:
     """설계 의도 1~6 — M2 를 다시 부른 새 기록(dict)."""
@@ -82,7 +90,8 @@ def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2
     llm.unload(client, model)
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력",
                           {**rc["options"], "seed": log["results"][0]["seed"]})
-    print(f"[{model}] M2 {m2} · 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
+    print(f"[{model}] digest {local_digest(client, model)} · M2 {m2} · 워밍업 {warmup['elapsed_sec']}s "
+          f"(로드 {warmup['load_duration_sec']}s)")   # 설계 의도 7 — 실행 시작에 기준 파일 값과 눈으로 맞춰 본다
     results = []
     for n, r in enumerate(log["results"], start=1):
         out = after_first(client, model, items[r["item_id"]], before_m2(r), {**rc["options"], "seed": r["seed"]},
@@ -94,7 +103,9 @@ def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2
     rc = {k: v for k, v in rc.items() if k != "boundary_overlay"}   # 경계 질문은 새로 불렀다 — 옛 덧붙이기 정보는 지운다
     meta = {**log["metadata"], "run_config": {
         **rc, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": checklist.spec(m2)["policy"],
-        "m2_overlay": {"source_log": source, "plan": PLAN_V3 if m2 == "v3" else PLAN, "m2": m2, "environment": environment, "warmup": warmup,
+        "m2_overlay": {"source_log": source, "plan": PLAN_V3 if m2 in ("v3", "v4") else PLAN,
+                       "model": model, "model_digest": local_digest(client, model), "m2": m2, "environment": environment,
+                       "warmup": warmup,
                        "boundary_questions": rel(Path(questions)), "boundary_questions_sha256": boundary.assets_sha256(questions)}}}
     return {**{k: v for k, v in log.items() if k not in ("metadata", "results")}, "metadata": meta, "results": results}
 

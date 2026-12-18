@@ -34,6 +34,7 @@
 9. (v1.7 1-a-②·3) boundary 를 주면 안전장치 뒤 최종 응답에 1-a 경로를 적용해, 자동 처리이고 처리가 개발 배정·CS 응대·
    폐기인 응답에만 경계 상황 질문을 묻는다(boundary.py). 답은 응답을 고치지 않고 boundary_flagged(채점의 R6)만 남긴다.
    triage-boundary(기존 기록에 덧붙이기)도 이 함수를 써서 덧붙인 결과와 실시간 결과가 같은 코드를 지난다.
+11. (v1.8 0-b1) 체크리스트·폐기 확인 시도에도 로드 시간을 남긴다. 덧붙이기 도중 모델 재적재(OBS-005)를 판정 전에 찾기 위해서다.
 10. (v1.7 M2 보완) m2="v2" 는 체크리스트 v2(checklist 설계 의도 5·6)로 묻는다. 결함이 아닌 응답에 예가 나오면 응답은
    그대로 두고 critical_flagged(채점의 R7)만 남긴다. 기본값 v1 이 지금 기준 구성이다. triage-m2(기록에 덧붙이기)가
    M2 뒤 단계(after_first)를 이 파일의 함수 그대로 부른다.
@@ -157,7 +158,7 @@ def critical_check(client, model: str, item: dict, res: dict, options: dict, pro
         return {**res, "critical_checked": False}
     opts = {**options, "num_predict": checklist.POLICY["num_predict"]}
     ans = llm.generate(client, model, checklist.build_prompt(build_prompt(item, prompt), res["response_text"], m2), opts,
-                       schema=checklist.SCHEMA_V2 if m2 == "v2" else checklist.SCHEMA)
+                       schema=checklist.spec(m2)["schema"])
     answers = parse_json(ans["response_text"]) if ans["success"] else {}
     if m2 == "v2":
         upgraded, flagged, reason = checklist.decide_v2(pred, answers)
@@ -167,7 +168,8 @@ def critical_check(client, model: str, item: dict, res: dict, options: dict, pro
     attempts = res.get("attempts", []) + [{"kind": "critical_check", "response_text": ans["response_text"],
                                           "answers": answers, "upgraded": upgraded, "reason": reason,
                                           "elapsed_sec": ans["elapsed_sec"], "error_message": ans["error_message"],
-                                          **({"m2": m2, "flagged": flagged} if m2 == "v2" else {})}]
+                                          "load_duration_sec": ans["load_duration_sec"],
+                                          **({"m2": m2} if m2 != "v1" else {}), **({"flagged": flagged} if m2 == "v2" else {})}]
     return {**res, "response_text": text, "elapsed_sec": round(res["elapsed_sec"] + ans["elapsed_sec"], 3),
             "attempts": attempts, "critical_checked": True, "critical_upgraded": upgraded,
             **({"critical_flagged": flagged} if m2 == "v2" else {})}
@@ -185,7 +187,7 @@ def discard_check(client, model: str, item: dict, res: dict, options: dict, prom
     text = replace_field(res["response_text"], "처리", DISCARD_CHECK_POLICY["on_report"]) if held else res["response_text"]
     attempts = res.get("attempts", []) + [{"kind": "discard_check", "response_text": ans["response_text"],
                                           "verdict": verdict, "held": held, "elapsed_sec": ans["elapsed_sec"],
-                                          "error_message": ans["error_message"]}]
+                                          "error_message": ans["error_message"], "load_duration_sec": ans["load_duration_sec"]}]
     return {**res, "response_text": text, "elapsed_sec": round(res["elapsed_sec"] + ans["elapsed_sec"], 3),
             "attempts": attempts, "discard_checked": True, "discard_held": held}
 

@@ -3,6 +3,7 @@
 
 사용법:
     uv run triage-m2 --log <실행 기록.json> --m2 v2 --strict-env      # 기록 하나(seed 하나)씩. 대조는 --m2 v1
+    uv run triage-m2 --log <기록> --m2 v3 --questions 기준/v1.8_0-b1_경계질문.toml --strict-env   # (v1.8 0-b1) 후보
 
 출력: <out-dir>/m2<판>_<원 기록 이름>.json (원 기록은 고치지 않음). 채점은 triage-eval --route --ticket (R7 포함).
 
@@ -16,10 +17,12 @@
    그 회차의 seed 를 쓴다.
 4. 지연은 복원한 첫 응답·재요청 시간에 새로 부른 단계의 시간을 더한 값이다(pipeline 설계 의도 4).
 5. 측정 환경 점검·모델 내림·워밍업은 triage-boundary 와 같다.
+6. (v1.8 0-b1) --questions 로 경계 질문 파일을 고른다(기본은 지금 기준 구성의 v1.7 파일). 대조(v1 + 옛 pb2)와 후보(v3 + 새 pb2),
+   기여 분리(계획 §3.5)를 같은 명령으로 만든다. 기록의 질문 파일 지문과 경로는 실제로 읽은 파일의 것이다. 출력 이름에 질문 파일
+   이름을 붙여 같은 원 기록에서 만든 두 구성이 서로 덮어쓰지 않게 한다.
 """
 
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -34,6 +37,7 @@ from triage_eval.triage.pipeline import after_first
 from triage_eval.triage.prompt import PROMPTS
 
 PLAN = "보고서/v1.7_M2_계획.md"
+PLAN_V3 = "보고서/v1.8_0-b_계획.md"
 # M2 뒤 단계가 남긴 칸 — 다시 부르기 전에 지운다
 AFTER_KEYS = ("critical_checked", "critical_upgraded", "critical_flagged", "discard_checked", "discard_held",
               "raw_response_text", "guardrail", "boundary", "boundary_flagged", "elapsed_sec_before_boundary")
@@ -63,8 +67,9 @@ def check_model(client, model: str, recorded: str | None) -> None:
         raise SystemExit(f"{model} 이 Ollama 에 없습니다 (설계 의도 3)")
 
 
-def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2: str) -> dict:
-    """설계 의도 1~5 — M2 를 다시 부른 새 기록(dict)."""
+def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2: str,
+            questions: Path = V17_1A2_QUESTIONS) -> dict:
+    """설계 의도 1~6 — M2 를 다시 부른 새 기록(dict)."""
     rc = log["metadata"]["run_config"]
     model, prompt = log["metadata"]["models"][0], rc["prompt_version"]
     if dataset_sha256(dataset) != rc["dataset_sha256"]:
@@ -73,7 +78,7 @@ def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2
         raise SystemExit(f"프롬프트 판 {prompt} 을 모릅니다 (설계 의도 3)")
     check_model(client, model, rc["model_digests"].get(model))
     items = {i["id"]: i for i in dataset["items"]}
-    bq = {"rules": route.load_rules(), "qs": boundary.load_questions()}
+    bq = {"rules": route.load_rules(), "qs": boundary.load_questions(questions)}
     llm.unload(client, model)
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력",
                           {**rc["options"], "seed": log["results"][0]["seed"]})
@@ -86,12 +91,11 @@ def overlay(client, log: dict, dataset: dict, environment: dict, source: str, m2
         if n % 50 == 0:
             print(f"  {n}/{len(log['results'])}")
     llm.unload(client, model)
-    policy = checklist.POLICY_V2 if m2 == "v2" else checklist.POLICY
     rc = {k: v for k, v in rc.items() if k != "boundary_overlay"}   # 경계 질문은 새로 불렀다 — 옛 덧붙이기 정보는 지운다
     meta = {**log["metadata"], "run_config": {
-        **rc, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": policy,
-        "m2_overlay": {"source_log": source, "plan": PLAN, "m2": m2, "environment": environment, "warmup": warmup,
-                       "boundary_questions_sha256": hashlib.sha256(Path(V17_1A2_QUESTIONS).read_bytes()).hexdigest()}}}
+        **rc, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": checklist.spec(m2)["policy"],
+        "m2_overlay": {"source_log": source, "plan": PLAN_V3 if m2 == "v3" else PLAN, "m2": m2, "environment": environment, "warmup": warmup,
+                       "boundary_questions": rel(Path(questions)), "boundary_questions_sha256": boundary.assets_sha256(questions)}}}
     return {**{k: v for k, v in log.items() if k not in ("metadata", "results")}, "metadata": meta, "results": results}
 
 
@@ -99,7 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description="Critical 체크리스트 덧붙이기 (v1.7 M2 보완)")
     p.add_argument("--log", type=Path, required=True)
-    p.add_argument("--m2", choices=["v1", "v2"], required=True)
+    p.add_argument("--m2", choices=sorted(checklist.VERSIONS), required=True)
+    p.add_argument("--questions", type=Path, default=V17_1A2_QUESTIONS, help="경계 질문 파일 (설계 의도 6)")
     p.add_argument("--dataset", type=Path, default=V16_DEV)
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
@@ -113,9 +118,10 @@ def main(argv: list[str] | None = None) -> int:
     if environment["warnings"] and args.strict_env:
         print("--strict-env: 측정 환경 경고가 있어 실행하지 않습니다.")
         return 2
-    out_log = overlay(client, log, dataset, environment, rel(args.log), args.m2)
+    out_log = overlay(client, log, dataset, environment, rel(args.log), args.m2, args.questions)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out = args.out_dir / f"m2{args.m2}_{args.log.name}"
+    tag = "" if Path(args.questions).resolve() == V17_1A2_QUESTIONS.resolve() else f"_{Path(args.questions).stem}"
+    out = args.out_dir / f"m2{args.m2}{tag}_{args.log.name}"
     out.write_text(json.dumps(out_log, ensure_ascii=False, indent=2), encoding="utf-8")
     rs = out_log["results"]
     print(f"\n=== 완료: M2 {sum(bool(r.get('critical_checked')) for r in rs)}회 · 올림 "

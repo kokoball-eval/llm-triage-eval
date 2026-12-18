@@ -17,6 +17,11 @@
 6. v2 에서 분류가 결함이 아닌데 예가 나오면 응답을 고치지 않고 flag 만 세운다(채점의 R7, 사람에게).
    코드가 분류·우선순위를 바꾸면 "해당 없음인데 Critical" 같은 앞뒤가 맞지 않는 응답이 생긴다. 답을 읽지 못하면 v1 과 같이
    아무것도 바꾸지 않는다(계획은 "예가 하나라도 있으면"만 정했다). v1 은 지금 기준 구성이라 그대로 둔다.
+7. (v1.8 0-b1, 보고서/v1.8_0-b_계획.md §3.1) v3 는 v1 과 같게 결함에만 묻고 올리기만 하되, 6번 문구와 선택지만 기준서 v1.7
+   P-B2(V17-3, 개발사 제작물)로 넓힌다. 예시는 기준서 P-B2 를 따른다: 분쟁 지역 명칭은 남기고, v1 의 '필터를 우회한 욕설'은
+   기준서가 P-B2 가 아니라고 정한 것(유저의 필터 우회 → 개선 제안)이라 '오타가 욕설이 된 경우'로 바꾼다. '상징'은 기준서대로
+   '종교·혐오 상징'으로 한정한다. 그냥 '상징'이면 가상 길드·왕국 문양까지 민감한 것으로 읽힐 수 있다. v1 은 기준 구성과 서비스가 쓰는 판이라 자리에서 고치지 않고 판을 나눈다.
+   판마다 질문·선택지·스키마·정책을 VERSIONS 한 표에 두어, 안내 문구와 지문이 판을 빠뜨리지 않게 한다. 모르는 판은 거부한다.
 """
 
 import hashlib
@@ -51,14 +56,36 @@ SCHEMA_V2 = {**SCHEMA, "properties": {**SCHEMA["properties"], "q7": {"type": "st
 POLICY_V2 = {"asked_when": "모든 응답", "rule": "upgrade_only(결함) · flag R7(결함 아님)", "num_predict": 96}
 REPEATED = ("항상", "간헐적")
 
+# v3 (설계 의도 7) — 6번만 기준서 v1.7 P-B2 로 바꾼다
+Q6_V3 = ("여러 유저가 동시에 겪는 서버 장애로 보이는가, 또는 분쟁 지역 명칭·국기·지도·종교·혐오 상징, 오타가 욕설이 된 경우를 포함해 "
+         "개발사가 만든 글이나 그림의 민감한 오류인가? "
+         "해상도·색·위치 오류처럼 민감하지 않은 그래픽 오류는 아니다.")
+Q6_CHOICES_V3 = ["서버 장애", "민감한 제작물", NO]
+CHECKLIST_V3 = CHECKLIST[:5] + [Q6_V3]
+SCHEMA_V3 = {**SCHEMA, "properties": {**SCHEMA["properties"], "q6": {"type": "string", "enum": Q6_CHOICES_V3}}}
+POLICY_V3 = {**POLICY, "q6": "기준서 v1.7 P-B2(V17-3)"}
+
+VERSIONS = {
+    "v1": {"questions": CHECKLIST, "keys": KEYS, "q6": Q6_CHOICES, "schema": SCHEMA, "policy": POLICY},
+    "v2": {"questions": CHECKLIST_V2, "keys": KEYS_V2, "q6": Q6_CHOICES, "schema": SCHEMA_V2, "policy": POLICY_V2},
+    "v3": {"questions": CHECKLIST_V3, "keys": KEYS, "q6": Q6_CHOICES_V3, "schema": SCHEMA_V3, "policy": POLICY_V3},
+}
+
+
+def spec(version: str) -> dict:
+    """설계 의도 7 — 판의 질문·선택지·스키마·정책. 모르는 판은 거부한다."""
+    if version not in VERSIONS:
+        raise ValueError(f"모르는 체크리스트 판 {version!r} (가능: {', '.join(VERSIONS)})")
+    return VERSIONS[version]
+
 
 def checklist_text(version: str = "v1") -> str:
-    qs, last = (CHECKLIST_V2, "q7") if version == "v2" else (CHECKLIST, "q6")
+    s = spec(version)
     lines = ["", "[Critical 확인 질문]",
              "위 리포트와 1차 판정을 보고, 리포트에 적힌 내용만으로 답하세요. 확실하지 않으면 아니오입니다."]
-    lines += [f"{n}. {q}" for n, q in enumerate(qs, start=1)]
-    lines.append(f"JSON으로 답하세요. 키는 q1~{last}입니다. q1~q5" + (", q7" if version == "v2" else "") +
-                 "의 값은 예 또는 아니오, q6의 값은 서버 장애, 민감한 텍스트, 아니오 중 하나입니다.")
+    lines += [f"{n}. {q}" for n, q in enumerate(s["questions"], start=1)]
+    lines.append(f"JSON으로 답하세요. 키는 q1~{s['keys'][-1]}입니다. q1~q5" + (", q7" if "q7" in s["keys"] else "") +
+                 f"의 값은 예 또는 아니오, q6의 값은 {', '.join(s['q6'])} 중 하나입니다.")
     return "\n".join(lines)
 
 
@@ -67,7 +94,7 @@ def build_prompt(base_prompt: str, first_response: str, version: str = "v1") -> 
 
 
 def should_ask(pred: dict, version: str = "v1") -> bool:
-    return version == "v2" or pred.get("분류") == "결함"
+    return spec(version)["policy"]["asked_when"] == "모든 응답" or pred.get("분류") == "결함"
 
 
 def decide_v2(pred: dict, answers: dict) -> tuple[bool, bool, str]:
@@ -105,5 +132,5 @@ def apply_upgrade(text: str) -> str:
 
 def assets_sha256(version: str = "v1") -> str:
     """설계 의도 4. 계산식은 방법 비교 때와 같다(예시 블록 자리는 빈 문자열) — 기준선 실행 기록의 값과 비교되기 때문이다."""
-    parts = ["", checklist_text(version), repr(SCHEMA_V2 if version == "v2" else SCHEMA)]
+    parts = ["", checklist_text(version), repr(spec(version)["schema"])]
     return hashlib.sha256("\x00".join(parts).encode("utf-8")).hexdigest()

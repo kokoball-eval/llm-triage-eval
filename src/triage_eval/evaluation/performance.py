@@ -7,6 +7,7 @@
     uv run triage-eval --log ... --labels <평가셋.json> --route               # (v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③
     uv run triage-eval --log ... --labels <평가셋.json> --route --ticket      # (v1.7 7-a) 자동 처리 티켓 글 칸 양식
     uv run triage-eval --log ... --labels <평가셋.json> --route --injection   # (v1.7 6) R9 주입 신호
+    uv run triage-eval --log ... --labels <평가셋.json> --route --injection --conflict   # (v1.8 0-a) R10 칸 모순 + 판정
 
 [설계 의도]
 1. 지표 정의는 score.py 한 곳에 있다. 이 파일은 묶어서 보여 주기만 한다. 회귀 게이트와 성능표가 같은 채점을 쓴다.
@@ -31,6 +32,8 @@
 11. (v1.7 1-b) v1.7-archive 참고.
 12. (v1.7 6) --injection 을 줄 때만, 리포트 제목·본문에 주입 신호(route.injection)가 있으면 응답과 관계없이 R9 로 사람에게
    보낸다. 옵션이 없으면 출력이 지금과 같다(설계 의도 11과 같은 이유).
+13. (v1.8 0-a) --conflict 를 줄 때만 형식을 통과한 응답의 (분류, 처리)가 막힌 칸이면 R10a~e 로 사람에게 보낸다(route 설계
+   의도 13). 옵션이 없으면 출력이 지금과 같다. 판정은 conflict.judge 가 기준 파일의 기록으로 따로 낸다.
 """
 
 from collections import Counter
@@ -65,8 +68,9 @@ def score_logs(log_paths: list[Path], labels_path: Path) -> tuple[list[dict], di
     return rows, summarize(rows, items)
 
 
-def log_routes(path: Path, labels_path: Path, items: dict, rules: dict, injection: dict | None = None):
-    """기록 하나의 (채점 행, 기록 행, 응답별 걸린 규칙). 설계 의도 5·9·10·12."""
+def log_routes(path: Path, labels_path: Path, items: dict, rules: dict, injection: dict | None = None,
+               conflict: dict | None = None):
+    """기록 하나의 (채점 행, 기록 행, 응답별 걸린 규칙). 설계 의도 5·9·10·12·13."""
     rows, _ = score_logs([path], labels_path)
     recs = {r["eval_id"]: r for r in json.loads(Path(path).read_text(encoding="utf-8"))["results"]}
     routes = [route.route(items[r["item_id"]]["input"], recs[r["eval_id"]]["response_text"], r["success"],
@@ -74,13 +78,23 @@ def log_routes(path: Path, labels_path: Path, items: dict, rules: dict, injectio
               + ["R6"] * bool(recs[r["eval_id"]].get("boundary_flagged"))     # 설계 의도 9
               + ["R7"] * bool(recs[r["eval_id"]].get("critical_flagged"))     # 설계 의도 10
               + ["R9"] * bool(injection and route.injection(items[r["item_id"]]["input"], injection))   # 설계 의도 12
+              + r10(recs[r["eval_id"]]["response_text"], r, conflict)   # 설계 의도 13
               for r in rows]
     return rows, recs, routes
 
 
+def r10(text: str, row: dict, table: dict | None) -> list[str]:
+    """설계 의도 13. 형식이 깨진 응답은 R1 이 이미 막으므로 보지 않는다."""
+    if not table or not (row["success"] and row["format"]["strict_pass"]):
+        return []
+    p = parse_response(text)
+    code = route.conflict(p.get("분류"), p.get("처리"), table)
+    return [code] if code else []
+
+
 def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_1A_RULES,
                second_paths: list[Path] | None = None, ticket: bool = False,
-               injection: dict | None = None) -> list[dict]:
+               injection: dict | None = None, conflict: dict | None = None) -> list[dict]:
     """설계 의도 5·7·8. 실행 기록마다 {log, all, halves, without, (second), (ticket)}."""
     if second_paths and len(second_paths) != len(log_paths):
         raise SystemExit("--second 기록 수가 --log 기록 수와 다릅니다 (설계 의도 7)")
@@ -90,7 +104,7 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
     half = release.halves(items, rules["split"]["seed"])
     out = []
     for i, path in enumerate(log_paths):
-        rows, recs, routes = log_routes(path, labels_path, items, rules, injection)
+        rows, recs, routes = log_routes(path, labels_path, items, rules, injection, conflict)
 
         def part(h, routes=routes):
             pick = [(r, t) for r, t in zip(rows, routes) if half[r["item_id"]] == h]
@@ -104,7 +118,8 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
         out.append({"log": rel(path), "all": whole(routes),
                     "halves": [part(0), part(1)],
                     "without": {k: whole([[x for x in t if x != k] for t in routes])
-                                for k in ("R2", "R3", "R4", "R5", "R6", "R7") + ("R9",) * bool(injection)}})
+                                for k in ("R2", "R3", "R4", "R5", "R6", "R7") + ("R9",) * bool(injection)
+                                + tuple(conflict["codes"] if conflict else ())}})
         if ticket:
             out[-1]["ticket"] = ticket_check(rows, routes, recs, items, weights, rc.get("half"), half)
         if second_paths:
@@ -204,15 +219,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--route", action="store_true", help="(v1.7 1-a) 경로 규칙을 덧씌워 출시 기준 ①②③ 출력")
     p.add_argument("--ticket", action="store_true", help="(v1.7 7-a, --route 와 함께) 자동 처리 티켓 글 칸 양식 확인")
     p.add_argument("--injection", action="store_true", help="(v1.7 6, --route 와 함께) 주입 신호 → R9")
+    p.add_argument("--conflict", action="store_true", help="(v1.8 0-a, --route 와 함께) 분류·처리 칸 모순 → R10, 판정")
     p.add_argument("--second", type=Path, action="append", default=None,
                    help="(v1.7 2-a, --route 와 함께) 확인 모델 기록. --log 와 같은 순서로 같은 수만큼")
     args = p.parse_args(argv)
-    if (args.second or args.ticket or args.injection) and not args.route:
-        p.error("--second·--ticket·--injection 은 --route 와 함께 씁니다")
+    if (args.second or args.ticket or args.injection or args.conflict) and not args.route:
+        p.error("--second·--ticket·--injection·--conflict 는 --route 와 함께 씁니다")
     if args.route:
+        table = route.load_conflict() if args.conflict else None
         res = route_logs(args.log, args.labels, second_paths=args.second, ticket=args.ticket,
-                         injection=route.load_injection() if args.injection else None)
+                         injection=route.load_injection() if args.injection else None, conflict=table)
         print(render_route(res))
+        if table:
+            from triage_eval.evaluation import conflict   # 순환 import 를 피한다(conflict 가 이 파일을 쓴다)
+            print(conflict.render(conflict.judge(args.log, args.labels, table)))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2, default=list), encoding="utf-8")

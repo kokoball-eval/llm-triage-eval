@@ -55,7 +55,8 @@ def loaders():
             "v1.7_5a_누락항목.toml": prompt.load_missing_items, "v1.7_7a_자동티켓.toml": route.load_ticket,
             "v1.7_1a2_경계질문.toml": boundary.load_questions,
             "v1.7_3_사례검색.toml": cases.load_settings, "v1.7_6_주입신호.toml": route.load_injection,
-            "v1.8_0-0_기준.toml": engine_check.load_criteria, "v1.8_1-ab1_기준.toml": classifier.load_criteria}
+            "v1.8_0-0_기준.toml": engine_check.load_criteria, "v1.8_1-ab1_기준.toml": classifier.load_criteria,
+            "v1.8_0-a_기준.toml": route.load_conflict}
 
 
 def test_every_criteria_file_has_a_loader():

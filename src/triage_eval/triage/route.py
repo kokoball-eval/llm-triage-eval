@@ -24,13 +24,17 @@
 11. (1-b) v1.7-archive 참고.
 12. (6) R9 주입 신호는 응답이 아니라 리포트 제목·본문만 본다(보고서/v1.7_6_계획.md §2). 판정 지시가 섞인 글은 모델이
    지시를 따랐든 아니든 사람이 본다(fail-closed). 판정 값 낱말은 contracts 값 목록의 공백 지운 꼴인지 읽을 때 확인한다.
+13. (v1.8 0-a) R10 칸 모순은 처리마다 기준서가 허용한 분류 표(기준/v1.8_0-a_기준.toml)로 정한다(보고서/v1.8_0-a_계획.md §2).
+   R2 와 개념은 같지만 따로 둔다. R2 의 뜻을 바꾸면 v1.7 보고서의 숫자가 같은 명령으로 다시 나오지 않기 때문이다.
+   막힌 조합은 표의 코드 순서대로 처음 맞는 코드 하나만 받는다. 0-a2 가 R10a 만 정확히 골라 쓸 수 있게 하기 위해서다.
+   읽을 때 막힌 칸마다 코드가 있는지, 코드가 허용 칸을 가리키지 않는지 확인한다(표와 코드가 어긋나면 조용히 새는 칸이 생긴다).
 """
 
 import re
 import tomllib
 from pathlib import Path
 
-from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET
+from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, parse_response, split_modules
 from triage_eval.evaluation.release import AUTO_FIELDS
 from triage_eval.triage.prompt import load_missing_items
@@ -164,3 +168,46 @@ def injection(item_input: dict, sig: dict) -> bool:
     """설계 의도 12 — (판정 칸 이름 + 판정 값) 또는 지시 표지."""
     report = norm(f"{item_input.get('title', '')}\n{item_input.get('body', '')}")
     return has_word(report, sig["markers"]) or (has_word(report, sig["fields"]) and has_word(report, sig["values"]))
+
+
+CONFLICT_KNOWN = {
+    "meta": {"version", "plan", "guideline"},
+    "allowed": set(ENUMS["처리"]),
+    "baseline": {"logs", "seeds", "auto_ok", "auto_n"},
+    "each_seed": {"auto_rate_min", "x2_max", "fatal_increase_max", "wrong_block_max"},
+    "total": {"accuracy_must_exceed_baseline", "item_ok_min", "lost_items_max"},
+}
+CODE_KEYS = {"classes", "actions", "about"}
+
+
+def load_conflict(path: Path = V18_0A_CRITERIA) -> dict:
+    """설계 의도 13 — 칸 모순 표와 0-a 판정 기준. 모르는·빠진 키, 값 목록 밖 글자, 코드 없는 막힌 칸을 막는다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    known = CONFLICT_KNOWN | {"codes": set(c.get("codes", {}))}
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in known]
+    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in known for k in body if k not in known[s]]
+    problems += [f"[{s}] {k} 가 없습니다" for s, keys in known.items() for k in keys if k not in c.get(s, {})]
+    if not problems:
+        codes = c["codes"]
+        problems += ["[codes] 코드가 없습니다"] * (not codes)
+        problems += [f"[allowed] 분류 값이 아님 {v!r}" for vs in c["allowed"].values() for v in vs if v not in ENUMS["분류"]]
+        for name, code in codes.items():
+            problems += [f"[codes] {name} 모르는 키 {k!r}" for k in code if k not in CODE_KEYS]
+            problems += [f"[codes] {name} {k} 가 없습니다" for k in CODE_KEYS if k not in code]
+            problems += [f"[codes] {name} 분류 값이 아님 {v!r}" for v in code.get("classes", []) if v not in ENUMS["분류"]]
+            problems += [f"[codes] {name} 처리 값이 아님 {v!r}" for v in code.get("actions", []) if v not in ENUMS["처리"]]
+            problems += [f"[codes] {name} 가 허용 칸을 가리킴 ({v}, {a})" for a in code.get("actions", []) if a in c["allowed"]
+                         for v in code.get("classes", []) if v in c["allowed"][a]]
+        if not problems:
+            problems += [f"막힌 칸에 코드가 없음 ({v}, {a})" for a in ENUMS["처리"] for v in ENUMS["분류"]
+                         if v not in c["allowed"][a] and conflict(v, a, c) is None]
+    if problems:
+        raise ValueError("0-a 기준 파일 오류 → " + "; ".join(problems))
+    return c
+
+
+def conflict(cls: str | None, act: str | None, table: dict) -> str | None:
+    """설계 의도 13 — (분류, 처리)가 막힌 칸이면 사유 코드 하나, 허용 칸이면 None. 값 목록 밖 칸은 R1 이 막으므로 보지 않는다."""
+    if act not in table["allowed"] or cls not in ENUMS["분류"] or cls in table["allowed"][act]:
+        return None
+    return next((name for name, c in table["codes"].items() if act in c["actions"] and (not c["classes"] or cls in c["classes"])), None)

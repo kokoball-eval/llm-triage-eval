@@ -119,6 +119,18 @@ GUIDELINE = ROOT / "문서" / "판정_기준서.md"                  # 판정 �
 V18_00_CRITERIA = ROOT / "기준" / "v1.8_0-0_기준.toml"        # v1.8 0-0 엔진 점검·교체 기준 (보고서/v1.8_0-0_계획.md)
 V18_1AB1_CRITERIA = ROOT / "기준" / "v1.8_1-ab1_기준.toml"    # v1.8 1-ab① 분류기 단독 평가 기준 (보고서/v1.8_1-ab1_계획.md)
 V18_0A_CRITERIA = ROOT / "기준" / "v1.8_0-a_기준.toml"        # v1.8 0-a 분류·처리 칸 모순 표(R10)와 재생 판정 기준 (보고서/v1.8_0-a_계획.md)
+# v1.8 Phase 0 — 게임 단위 분할·2인 IAA (보고서/v1.8_phase0_계획.md). 본문이 든 파일은 모두 git 제외(.local)
+V18_PHASE0_CRITERIA = ROOT / "기준" / "v1.8_phase0_기준.toml"
+V18_POOL = DATA / "외부" / "v18_정제풀.local.csv"            # 실제 문체 정제 풀 593건 (저장소 밖 원문)
+V16_BLIND_LABELS = SETS / "v16_블라인드_라벨.local.json"    # 2026-12-10 블라인드 라벨 50건 원본 (라벨러 A, IAA 기존 30건)
+V18_SEALED = SETS / "v18_봉인_최종용_100건.local.json"      # 신설 실제 문체 봉인 최종용 — Phase 4 전 실행 금지
+V18_DEV = SETS / "v18_개발용_120건.local.json"              # 신규 실제 문체 개발셋 (IAA 신규 20 + 개발 100)
+V18_SPLIT_RECORD = SETS / "v18_분할_기록.md"                # 분할 결과: 문항 번호·게임·해시만 (커밋)
+V18_IAA_SHEET_B = SETS / "v18_IAA_시트_B.local.csv"         # 라벨러 B 시트 50건
+V18_IAA_SHEET_A = SETS / "v18_IAA_시트_A.local.csv"         # 라벨러 A 시트 신규 20건
+V18_IAA_KEY = SETS / "v18_IAA_키.local.json"                # 시트 번호 → 문항 번호 (라벨러에게 주지 않음)
+V18_PRACTICE_SHEET = SETS / "v18_연습_시트.local.csv"       # 라벨러 B 연습 4건 (답은 V18_PRACTICE_KEY)
+V18_PRACTICE_KEY = SETS / "v18_연습_답.local.json"
 V17_3_CASES = DATA / "사례" / "v17_사례_48건.json"           # v1.7 3 사례 묶음 48건 (보고서/v1.7_3_계획.md)
 V17_3_RETRIEVAL = ROOT / "기준" / "v1.7_3_사례검색.toml"      # v1.7 3 사례 검색·주입 설정
 

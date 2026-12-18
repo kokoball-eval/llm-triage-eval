@@ -1,0 +1,53 @@
+# v1.8 Phase 0 — 게임 단위 분할 · 2인 IAA 50건 기준 (보고서/v1.8_phase0_계획.md)
+# 분할 실행 전에 커밋한다. 결과를 본 뒤에는 고치지 않는다.
+
+[meta]
+version = "v1.8-phase0"
+plan = "보고서/v1.8_phase0_계획.md"
+guideline = "문서/판정_기준서.md"
+
+[pool]
+# 정제 풀 파일(저장소 밖). 내용이 바뀌면 분할하지 않는다.
+sha256 = "f8b3720ebf0e24e4338098154fbcbd955ce56a707f3132182469c670bfb576b2"
+track_a = 400
+track_b = 193
+# 게임 이름은 group_hint 가 아니라 source_meta 에서 읽는다(계획 §6.1).
+track_a_games = 7
+track_b_games = 6
+
+[split]
+seed = 20261218                  # 단계마다 "20261218:<단계>" 로 난수기를 따로 만든다
+sealed_games = 2
+sealed_n = 100
+iaa_new_n = 20
+dev_n = 100                      # IAA 신규 20건과 별도. 개발셋 = 120건
+never_sealed = ["WildRift"]      # 수집 이질성(잡담 1/29)
+sealed_profanity_min = 1
+sealed_profanity_max = 4
+risk_rate_band = 0.10            # 봉인 쪽 위험 후보 비율이 풀 전체 값 ± 이 값 안
+risk_topics = ["payment_item", "save_progress", "crash_freeze", "network_server"]
+expected_eligible = 10           # 배제 조건을 통과하는 2게임 조합 수. 다르면 추첨하지 않는다
+
+[dedup]
+ngram = 3
+jaccard_min = 0.8                # 개발 쪽과 봉인 후보 사이 쌍은 봉인 추첨에서 뺀다. 정제 뒤 3자 미만 글은 유사도 0
+# 뺀 뒤 봉인 후보가 sealed_n 보다 적으면 멈춘다
+
+[sealed_floor]
+# 라벨 기준. 미달해도 게임을 바꾸거나 다시 뽑지 않고 기록만 한다(계획 §4).
+risk_items_min = 15
+critical_first_min = 5
+
+[iaa]
+existing_n = 30                  # 개발용 200건 중 2026-12-10 블라인드 30건. 라벨러 A 쪽은 원래 블라인드 라벨
+new_n = 20
+existing_track_a = 16
+existing_track_b = 14
+practice_n = 4
+core_fields = ["처리", "모듈"]
+record_fields = ["분류", "우선순위", "재현 정보", "발생 빈도"]
+low = 0.75
+high = 0.90
+kappa_warn = 0.60              # 처리·모듈 중 하나라도 합산 또는 신규 κ 가 이보다 낮으면 편중 착시 경고
+bootstrap = 2000
+# 판정 값 = 칸마다 min(합산 50건 일치율, 신규 20건 일치율). 일치율·κ는 단일 최선 답(모듈은 첫 모듈) 기준

@@ -1,0 +1,390 @@
+"""v1.8 Phase 0 — 게임 단위 분할, 2인 IAA 시트, IAA 집계 (보고서/v1.8_phase0_계획.md). LLM 을 부르지 않는다.
+
+사용법:
+    uv run triage-phase0 split     # 정제 풀 → 봉인 최종용 100건·개발용 120건(.local.json) + 분할 기록(.md). 한 번만
+    uv run triage-phase0 sheet     # IAA 시트(라벨러 B 50건·라벨러 A 신규 20건)와 연습 4건 시트
+    uv run triage-phase0 iaa --a <라벨러 A 시트> --b <라벨러 B 시트>   # 칸별 일치율·κ·구간·판정
+
+[설계 의도]
+1. 숫자는 모두 기준 파일(기준/v1.8_phase0_기준.toml)에서 읽는다. 정제 풀의 해시·건수·게임 수가 기준과 다르면 분할하지 않는다.
+2. 게임 이름은 group_hint 가 아니라 source_meta 에서 읽는다. group_hint 는 '게임::주제' 인데 라벨 안의 '::' 때문에
+   잘린 문항이 있다(계획 §6.1). 원본 파일은 고치지 않는다.
+3. 난수기는 단계마다 "시드:단계" 문자열로 새로 만든다. 하나를 이어 쓰면 앞 단계 후보가 하나만 바뀌어도 뒤 단계 추첨이
+   모두 바뀐다(계획 §3.2). 후보는 번호 순으로 정렬한 뒤 뽑는다.
+4. 추첨은 한 번만 한다. 결과 파일이 이미 있으면 덮어쓰지 않고 멈춘다. 교차 유사 중복을 뺀 봉인 후보가 모자라면 조합을
+   다시 고르지 않고 멈춘다.
+5. 시트의 입력 문안은 모델 입력과 같은 prompt.build_input 으로 만든다. 트랙과 배경 정보가 있어야 기준서 H-2b·H-2c·H-5 를
+   판정할 수 있다. domain_tag·group_hint·욕설 표시·출처·원래 번호는 넣지 않는다.
+6. IAA 의 일치율과 κ 는 칸마다 첫 값(최선 답)으로만 센다. 모듈은 첫 모듈, 비면 '해당 없음'. 집합·허용 범위 일치는 참고값.
+   라벨러가 적은 값은 신뢰 경계 밖이므로 값 목록 밖 글자와 빈칸을 막는다. 모듈도 빈칸을 막는다(빼먹은 행이 '해당 없음'으로
+   숨지 않게). 해당 모듈이 없으면 '해당 없음'을 적는다. 원래 블라인드 라벨의 빈 모듈 목록만 '해당 없음'으로 맞춘다.
+7. κ 편중 경고는 합산과 신규 묶음을 모두 본다. 비버그가 많은 신규 실제 리뷰의 편중을 기존 30건이 가리지 않게.
+"""
+
+import argparse
+import csv
+import hashlib
+import io
+import itertools
+import json
+import random
+import re
+import sys
+import tomllib
+from collections import Counter
+from pathlib import Path
+
+from triage_eval.config import (ROOT, V16_BLIND_LABELS, V16_DEV, V18_DEV, V18_IAA_KEY, V18_IAA_SHEET_A, V18_IAA_SHEET_B,
+                                V18_PHASE0_CRITERIA, V18_POOL, V18_PRACTICE_KEY, V18_PRACTICE_SHEET, V18_SEALED,
+                                V18_SPLIT_RECORD)
+from triage_eval.contracts import ENUMS, MODULES, NO_MODULE
+from triage_eval.evaluation.score import JUDGED
+from triage_eval.triage.prompt import build_input
+
+KNOWN = {
+    "meta": {"version", "plan", "guideline"},
+    "pool": {"sha256", "track_a", "track_b", "track_a_games", "track_b_games"},
+    "split": {"seed", "sealed_games", "sealed_n", "iaa_new_n", "dev_n", "never_sealed", "sealed_profanity_min",
+              "sealed_profanity_max", "risk_rate_band", "risk_topics", "expected_eligible"},
+    "dedup": {"ngram", "jaccard_min"},
+    "sealed_floor": {"risk_items_min", "critical_first_min"},
+    "iaa": {"existing_n", "new_n", "existing_track_a", "existing_track_b", "practice_n", "core_fields",
+            "record_fields", "low", "high", "kappa_warn", "bootstrap"},
+}
+VALUES = {f: MODULES + [NO_MODULE] if f == "모듈" else ENUMS[f] for f in JUDGED}
+
+
+def load_criteria(path: Path = V18_PHASE0_CRITERIA) -> dict:
+    """모르는·빠진 섹션과 키, 칸 이름 오류를 막는다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in KNOWN]
+    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in KNOWN for k in body if k not in KNOWN[s]]
+    problems += [f"[{s}] {k} 가 없습니다" for s, keys in KNOWN.items() for k in sorted(keys) if k not in c.get(s, {})]
+    if not problems:
+        i = c["iaa"]
+        if sorted(i["core_fields"] + i["record_fields"]) != sorted(JUDGED):
+            problems.append(f"[iaa] core_fields + record_fields 가 6칸 {JUDGED} 와 다릅니다")
+        if not 0 < i["low"] < i["high"] <= 1:
+            problems.append("[iaa] low < high 가 아닙니다")
+        if i["existing_track_a"] + i["existing_track_b"] != i["existing_n"]:
+            problems.append("[iaa] existing_track_a + existing_track_b ≠ existing_n")
+        if not (ROOT / c["meta"]["plan"]).is_file():
+            problems.append(f"파일이 없습니다: {c['meta']['plan']}")
+    if problems:
+        raise ValueError("v1.8 Phase 0 기준 파일 오류 → " + "; ".join(problems))
+    return c
+
+
+def rng(crit: dict, stage: str) -> random.Random:
+    """설계 의도 3."""
+    return random.Random(f"{crit['split']['seed']}:{stage}")
+
+
+def game_of(row: dict) -> str:
+    """설계 의도 2. 트랙 A 'appid=…(게임)', 트랙 B 'repo=소유자/저장소#…'."""
+    m = re.match(r"appid=\d+\((.+)\)$", row["source_meta"]) or re.match(r"repo=([^#]+)", row["source_meta"])
+    if not m:
+        raise ValueError(f"{row['clean_id']}: source_meta 에서 게임을 읽지 못함")
+    return m.group(1)
+
+
+def read_pool(crit: dict, path: Path = V18_POOL) -> list[dict]:
+    """설계 의도 1."""
+    raw = Path(path).read_bytes()
+    p = crit["pool"]
+    if hashlib.sha256(raw).hexdigest() != p["sha256"]:
+        raise SystemExit(f"정제 풀 해시가 기준과 다릅니다: {path}")
+    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+    for r in rows:
+        r["game"] = game_of(r)
+        r["topic"] = r["group_hint"].rsplit("::", 1)[-1]
+    for t, n, g in (("A", p["track_a"], p["track_a_games"]), ("B", p["track_b"], p["track_b_games"])):
+        mine = [r for r in rows if r["track_hint"] == t]
+        if len(mine) != n or len({r["game"] for r in mine}) != g:
+            raise SystemExit(f"트랙 {t}: {len(mine)}건·게임 {len({r['game'] for r in mine})}개, 기준 {n}건·{g}개")
+    return rows
+
+
+def grams(text: str, n: int) -> set[str]:
+    """공백·문장부호를 지운 글자 n-gram. n 자 미만이면 빈 집합(계획 §6.2)."""
+    s = re.sub(r"[\W_]+", "", text.lower())
+    return {s[i:i + n] for i in range(len(s) - n + 1)}
+
+
+def jaccard(a: set, b: set) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def near_dups(rows: list[dict], crit: dict) -> list[tuple[str, str, float]]:
+    """번호와 점수만 낸다. 본문은 밖으로 내지 않는다."""
+    n, cut = crit["dedup"]["ngram"], crit["dedup"]["jaccard_min"]
+    g = {r["clean_id"]: grams(r["title"] + r["body"], n) for r in rows}
+    return [(a, b, round(s, 3)) for a, b in itertools.combinations(sorted(g), 2) if (s := jaccard(g[a], g[b])) >= cut]
+
+
+def eligible(rows: list[dict], crit: dict) -> list[tuple[str, ...]]:
+    """계획 §3.2 배제 조건을 통과하는 게임 조합(트랙 A, 이름 순)."""
+    s = crit["split"]
+    a = [r for r in rows if r["track_hint"] == "A"]
+    risk = lambda rs: sum(r["topic"] in s["risk_topics"] for r in rs) / len(rs)   # noqa: E731
+    overall, games = risk(a), sorted({r["game"] for r in a} - set(s["never_sealed"]))
+    out = []
+    for combo in itertools.combinations(games, s["sealed_games"]):
+        pick = [r for r in a if r["game"] in combo]
+        prof = sum(r["profanity_flag"] == "1" for r in pick)
+        if s["sealed_profanity_min"] <= prof <= s["sealed_profanity_max"] and abs(risk(pick) - overall) <= s["risk_rate_band"]:
+            out.append(combo)
+    return out
+
+
+def split(rows: list[dict], crit: dict) -> dict:
+    """계획 §3.2 절차 1~3. 설계 의도 3·4."""
+    s, key = crit["split"], (lambda r: r["clean_id"])
+    combos = eligible(rows, crit)
+    if len(combos) != s["expected_eligible"]:
+        raise SystemExit(f"배제 조건을 통과한 조합 {len(combos)}개, 기준 {s['expected_eligible']}개 — 추첨하지 않음")
+    combo = rng(crit, "combo").choice(combos)
+    a = [r for r in rows if r["track_hint"] == "A"]
+    pairs = near_dups(a, crit)
+    side = {r["clean_id"]: r["game"] in combo for r in a}
+    cross = {x for p in pairs if side[p[0]] != side[p[1]] for x in p[:2] if side[x]}
+    cand = sorted((r for r in a if side[r["clean_id"]] and r["clean_id"] not in cross), key=key)
+    if len(cand) < s["sealed_n"]:
+        raise SystemExit(f"교차 유사 중복을 뺀 봉인 후보 {len(cand)}건 < {s['sealed_n']}건 — 멈춤(조합을 다시 고르지 않음)")
+    sealed = sorted(rng(crit, "sealed").sample(cand, s["sealed_n"]), key=key)
+    dev_pool = sorted((r for r in a if not side[r["clean_id"]]), key=key)
+    iaa_new = sorted(rng(crit, "iaa_new").sample(dev_pool, s["iaa_new_n"]), key=key)
+    rest = [r for r in dev_pool if r not in iaa_new]
+    dev = sorted(rng(crit, "dev").sample(rest, s["dev_n"]), key=key)
+    short = sum(not grams(r["title"] + r["body"], crit["dedup"]["ngram"]) for r in a)
+    return {"combo": list(combo), "sealed": sealed, "iaa_new": iaa_new, "dev": dev, "pairs": pairs,
+            "cross_removed": sorted(cross), "short_texts": short,
+            "sealed_leftover": sorted(r["clean_id"] for r in a if side[r["clean_id"]] and r not in sealed)}
+
+
+ITEM_KEYS = ("clean_id", "pool_id", "game", "source", "lang", "title", "body", "text_sha256")
+
+
+def write_new(path: Path, text: str) -> None:
+    """설계 의도 4 — 있는 파일은 덮어쓰지 않는다."""
+    if path.exists():
+        raise SystemExit(f"이미 있습니다(한 번만 만든다): {path}")
+    path.write_text(text, encoding="utf-8-sig" if path.suffix == ".csv" else "utf-8", newline="")
+
+
+def write_split(res: dict, crit: dict, sealed_path: Path = V18_SEALED, dev_path: Path = V18_DEV,
+                record_path: Path = V18_SPLIT_RECORD) -> None:
+    pick = lambda rs, **extra: [{k: r[k] for k in ITEM_KEYS} | extra for r in rs]   # noqa: E731
+    sealed = json.dumps({"plan": crit["meta"]["plan"], "items": pick(res["sealed"])}, ensure_ascii=False, indent=1)
+    dev = json.dumps({"plan": crit["meta"]["plan"],
+                      "items": pick(res["iaa_new"], iaa=True) + pick(res["dev"], iaa=False)}, ensure_ascii=False, indent=1)
+    sha = lambda t: hashlib.sha256(t.encode("utf-8")).hexdigest()   # noqa: E731
+    ids = lambda rs: ", ".join(r["clean_id"] for r in rs)   # noqa: E731
+    games = lambda rs: dict(sorted(Counter(r["game"] for r in rs).items()))   # noqa: E731
+    record = "\n".join([
+        "# v1.8 Phase 0 분할 기록", "",
+        f"[Phase 0 계획](../../{crit['meta']['plan']}) §3.2에 따라 `triage-phase0 split`이 만든 기록이다. 본문이 든 세트 파일은 "
+        "저장소에 올리지 않고, 번호·게임·지문(SHA-256)만 남긴다.", "",
+        f"- 시드 `{crit['split']['seed']}`(단계별), 정제 풀 SHA-256 `{crit['pool']['sha256']}`",
+        f"- 봉인 게임: {', '.join(res['combo'])} · 봉인 {len(res['sealed'])}건 {games(res['sealed'])}",
+        f"- 봉인 게임 잔여(사용 금지) {len(res['sealed_leftover'])}건: {', '.join(res['sealed_leftover'])}",
+        f"- 개발 쪽: IAA 신규 {len(res['iaa_new'])}건 {games(res['iaa_new'])} · 개발 {len(res['dev'])}건 {games(res['dev'])}",
+        f"- 유사 중복 쌍(3-gram 자카드 ≥ {crit['dedup']['jaccard_min']}) {len(res['pairs'])}개: "
+        + (", ".join(f"{a}–{b} ({s})" for a, b, s in res["pairs"]) or "없음"),
+        f"- 교차 중복으로 봉인 후보에서 뺀 문항: {', '.join(res['cross_removed']) or '없음'} · 3자 미만 글 {res['short_texts']}건", "",
+        "| 파일 | 건수 | SHA-256 |", "| :--- | ---: | :--- |",
+        f"| `{sealed_path.name}` | {len(res['sealed'])} | `{sha(sealed)}` |",
+        f"| `{dev_path.name}` | {len(res['iaa_new']) + len(res['dev'])} | `{sha(dev)}` |", "",
+        f"- 봉인 문항: {ids(res['sealed'])}",
+        f"- IAA 신규 문항: {ids(res['iaa_new'])}",
+        f"- 개발 문항: {ids(res['dev'])}", ""])
+    for path in (sealed_path, dev_path, record_path):
+        if path.exists():
+            raise SystemExit(f"이미 있습니다(한 번만 만든다): {path}")
+    write_new(sealed_path, sealed)
+    write_new(dev_path, dev)
+    write_new(record_path, record)
+
+
+def new_item_input(item: dict) -> dict:
+    """신규 문항을 build_input 이 읽는 모양으로(계획 §5.2: 트랙 A, 배경 정보 '없음')."""
+    return {"track": "A", "input": {"board": f"앱스토어 리뷰 — {item['game']}", "posted_at": "미기재",
+                                    "title": item["title"], "body": item["body"],
+                                    "context": {"update_note": "없음", "known_issues": ["없음"]}}}
+
+
+def existing_items(crit: dict, blind_path: Path = V16_BLIND_LABELS, dev_path: Path = V16_DEV) -> tuple[list, dict]:
+    """(개발용 200건 중 블라인드 문항, 그 문항의 2026-12-10 라벨). 계획 §5.1 실물 조건을 확인한다."""
+    blind = {lab["id"]: lab for d in json.loads(Path(blind_path).read_text(encoding="utf-8"))["days"] for lab in d["labels"]}
+    dev = [i for i in json.loads(Path(dev_path).read_text(encoding="utf-8"))["items"] if i["id"] in blind]
+    i = crit["iaa"]
+    tracks = Counter(x["track"] for x in dev)
+    if len(dev) != i["existing_n"] or tracks != {"A": i["existing_track_a"], "B": i["existing_track_b"]}:
+        raise SystemExit(f"블라인드 ∩ 개발용 {len(dev)}건 {dict(tracks)} — 기준과 다름, 시트를 만들지 않음")
+    return sorted(dev, key=lambda x: x["id"]), {x["id"]: blind[x["id"]] for x in dev}
+
+
+def sheet_csv(rows: list[tuple[int, str]]) -> str:
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["번호", "입력", *JUDGED, "메모"])
+    w.writerows([n, text, *[""] * len(JUDGED), ""] for n, text in rows)
+    return out.getvalue()
+
+
+def make_sheets(crit: dict, dev_path: Path = V18_DEV, blind_path: Path = V16_BLIND_LABELS,
+                v16_path: Path = V16_DEV, out: dict | None = None) -> dict:
+    """설계 의도 5. 칸에는 '최선 답 | 허용 답 …' 으로 적는다."""
+    out = out or {"b": V18_IAA_SHEET_B, "a": V18_IAA_SHEET_A, "key": V18_IAA_KEY,
+                  "practice": V18_PRACTICE_SHEET, "practice_key": V18_PRACTICE_KEY}
+    old, _ = existing_items(crit, blind_path, v16_path)
+    new = [x for x in json.loads(Path(dev_path).read_text(encoding="utf-8"))["items"] if x["iaa"]]
+    if len(new) != crit["iaa"]["new_n"]:
+        raise SystemExit(f"IAA 신규 {len(new)}건 — 기준 {crit['iaa']['new_n']}건")
+    entries = [(x["id"], "기존", build_input(x)) for x in old]
+    entries += [(x["clean_id"], "신규", build_input(new_item_input(x))) for x in sorted(new, key=lambda x: x["clean_id"])]
+    rng(crit, "sheet").shuffle(entries)
+    key = {str(n): {"id": i, "group": g} for n, (i, g, _) in enumerate(entries, 1)}
+    v16 = json.loads(Path(v16_path).read_text(encoding="utf-8"))["items"]
+    blind_ids = {lab["id"] for d in json.loads(Path(blind_path).read_text(encoding="utf-8"))["days"] for lab in d["labels"]}
+    pool = sorted((x for x in v16 if x["id"] not in blind_ids), key=lambda x: x["id"])
+    practice = rng(crit, "practice").sample(pool, crit["iaa"]["practice_n"])
+    write_new(out["b"], sheet_csv([(n, t) for n, (_, _, t) in enumerate(entries, 1)]))
+    write_new(out["a"], sheet_csv([(n, t) for n, (_, g, t) in enumerate(entries, 1) if g == "신규"]))
+    write_new(out["key"], json.dumps(key, ensure_ascii=False, indent=1))
+    write_new(out["practice"], sheet_csv([(n, build_input(x)) for n, x in enumerate(practice, 1)]))
+    write_new(out["practice_key"], json.dumps(
+        {str(n): {"id": x["id"], "labels": {f: x["labels"][f] for f in JUDGED}, "rationale": x.get("rationale")}
+         for n, x in enumerate(practice, 1)}, ensure_ascii=False, indent=1))
+    return key
+
+
+def parse_cell(field: str, cell: str) -> list[str]:
+    """설계 의도 6. '최선 | 허용 …'. 모든 칸에서 빈칸은 오류."""
+    vals = [v.strip() for v in (cell or "").split("|") if v.strip()]
+    if not vals or any(v not in VALUES[field] for v in vals) or len(set(vals)) != len(vals):
+        raise ValueError(f"{field}: {cell!r} — 값 목록 밖이거나 비었거나 중복")
+    return vals
+
+
+def read_sheet(path: Path) -> dict[str, dict]:
+    """채운 시트 → {시트 번호: {칸: [값…]}}. 오류는 모아서 한 번에 알린다."""
+    rows = list(csv.DictReader(io.StringIO(Path(path).read_text(encoding="utf-8-sig"))))
+    out, problems = {}, []
+    for r in rows:
+        try:
+            out[r["번호"]] = {f: parse_cell(f, r.get(f, "")) for f in JUDGED}
+        except ValueError as e:
+            problems.append(f"{r['번호']}번 {e}")
+    if problems:
+        raise ValueError(f"{path}: " + "; ".join(problems))
+    return out
+
+
+def best(vals: list[str]) -> str:
+    return vals[0] if vals else NO_MODULE
+
+
+def kappa(pairs: list[tuple[str, str]]) -> float | None:
+    """Cohen's κ. 우연 일치가 1이면(두 사람 모두 한 범주만 씀) 계산할 수 없어 None."""
+    n = len(pairs)
+    if not n:
+        return None
+    po = sum(a == b for a, b in pairs) / n
+    ca, cb = Counter(a for a, _ in pairs), Counter(b for _, b in pairs)
+    pe = sum(ca[c] * cb[c] for c in ca) / n / n
+    return None if pe == 1 else (po - pe) / (1 - pe)
+
+
+def interval(values: list[float]) -> tuple[float, float] | None:
+    v = sorted(x for x in values if x is not None)
+    return (v[int(0.025 * (len(v) - 1))], v[int(0.975 * (len(v) - 1))]) if v else None
+
+
+def field_stats(a: list[list[str]], b: list[list[str]], field: str, crit: dict, group: str = "") -> dict:
+    """한 칸, 한 묶음. 설계 의도 6. 허용 범위 일치 = 서로의 최선 답이 상대 목록 안(모듈은 집합 겹침과 같다)."""
+    pairs = [(best(x), best(y)) for x, y in zip(a, b)]
+    n = len(pairs)
+    r = rng(crit, f"bootstrap:{group}:{field}")
+    boot = [[pairs[r.randrange(n)] for _ in range(n)] for _ in range(crit["iaa"]["bootstrap"])]
+    out = {"n": n, "일치": sum(x == y for x, y in pairs), "κ": kappa(pairs),
+           "일치율 구간": interval([sum(x == y for x, y in s) / n for s in boot]),
+           "κ 구간": interval([kappa(s) for s in boot]),
+           "허용 범위 일치": sum(best(x) in y and best(y) in x for x, y in zip(a, b))}
+    out["일치율"] = out["일치"] / n
+    if field == "모듈":
+        out["집합 완전 일치"] = sum(set(x) == set(y) for x, y in zip(a, b))
+    return out
+
+
+def band(rate: float, crit: dict) -> str:
+    i = crit["iaa"]
+    return "75% 미만" if rate < i["low"] else "75~90%" if rate < i["high"] else "90% 이상"
+
+
+def iaa(a_sheet: Path, b_sheet: Path, crit: dict, key_path: Path = V18_IAA_KEY,
+        blind_path: Path = V16_BLIND_LABELS, v16_path: Path = V16_DEV) -> dict:
+    """계획 §5.3·§5.5. 기존 30건의 라벨러 A 값은 2026-12-10 원래 블라인드 라벨."""
+    key = json.loads(Path(key_path).read_text(encoding="utf-8"))
+    _, blind = existing_items(crit, blind_path, v16_path)
+    a_new, b = read_sheet(a_sheet), read_sheet(b_sheet)
+    a = {n: {f: blind[k["id"]][f] or [NO_MODULE] for f in JUDGED} if k["group"] == "기존" else a_new.get(n)
+         for n, k in key.items()}   # 설계 의도 6: 빈 모듈 목록 → 해당 없음
+    missing = [f"A {n}" for n, v in a.items() if v is None] + [f"B {n}" for n in key if n not in b]
+    if missing:
+        raise ValueError(f"라벨이 빠진 시트 번호: {missing}")
+    groups = {"합산": list(key), "기존": [n for n, k in key.items() if k["group"] == "기존"],
+              "신규": [n for n, k in key.items() if k["group"] == "신규"]}
+    stats = {g: {f: field_stats([a[n][f] for n in ns], [b[n][f] for n in ns], f, crit, g) for f in JUDGED}
+             for g, ns in groups.items()}
+    i, verdict = crit["iaa"], {}
+    for f in i["core_fields"]:
+        rate = min(stats["합산"][f]["일치율"], stats["신규"][f]["일치율"])
+        ks = [stats[g][f]["κ"] for g in ("합산", "신규")]   # 설계 의도 7
+        verdict[f] = {"판정 값": rate, "구간": band(rate, crit),
+                      "κ 경고": any(k is None or k < i["kappa_warn"] for k in ks)}
+    return {"stats": stats, "verdict": verdict}
+
+
+def render(res: dict) -> str:
+    pct = lambda x: f"{x:.1%}"   # noqa: E731
+    ci = lambda c: f"[{c[0]:.2f}, {c[1]:.2f}]" if c else "—"   # noqa: E731
+    lines = []
+    for g, fields in res["stats"].items():
+        lines.append(f"[{g}]")
+        for f, s in fields.items():
+            extra = f" · 집합 완전 일치 {s['집합 완전 일치']}" if f == "모듈" else ""
+            k = "계산 불가" if s["κ"] is None else f"{s['κ']:.2f}"
+            lines.append(f"  {f:6s} 일치 {s['일치']}/{s['n']} = {pct(s['일치율'])} {ci(s['일치율 구간'])} · κ {k} "
+                         f"{ci(s['κ 구간'])} · 허용 범위 {s['허용 범위 일치']}{extra}")
+    for f, v in res["verdict"].items():
+        lines.append(f"[판정] {f}: min(합산, 신규) {pct(v['판정 값'])} → {v['구간']}"
+                     + (" · κ 편중 경고 — 불일치 원인을 먼저 점검" if v["κ 경고"] else ""))
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="triage-phase0", description="v1.8 Phase 0 게임 단위 분할·IAA")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("split", help="정제 풀을 게임 단위로 나눔(한 번만)")
+    sub.add_parser("sheet", help="IAA 시트·연습 시트 만들기")
+    q = sub.add_parser("iaa", help="채운 시트로 IAA 집계·판정")
+    q.add_argument("--a", type=Path, required=True, help="라벨러 A 시트(신규 20건)")
+    q.add_argument("--b", type=Path, required=True, help="라벨러 B 시트(50건)")
+    args = p.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")
+    crit = load_criteria()
+    if args.cmd == "split":
+        res = split(read_pool(crit), crit)
+        write_split(res, crit)
+        print(f"봉인 게임 {res['combo']} · 봉인 {len(res['sealed'])} · IAA 신규 {len(res['iaa_new'])} · 개발 {len(res['dev'])}"
+              f" · 유사 중복 쌍 {len(res['pairs'])} · 교차 제거 {len(res['cross_removed'])}")
+    elif args.cmd == "sheet":
+        print(f"시트 {len(make_sheets(crit))}건")
+    else:
+        print(render(iaa(args.a, args.b, crit)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

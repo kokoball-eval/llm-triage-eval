@@ -1,0 +1,1251 @@
+{
+  "warmup_runs": [
+    {
+      "model": "gemma4:12b",
+      "is_warmup": true,
+      "success": true,
+      "response_text": "[요약]: 워밍업 입력\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 13.252,
+      "load_duration_sec": 9.049,
+      "prompt_eval_count": 1828,
+      "eval_count": 69,
+      "tokens_per_sec": 33.12,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 12346.11
+    }
+  ],
+  "metadata": {
+    "project": "v18 공식 이미지 비민감 대조 8건",
+    "dataset_version": "v18",
+    "executed_at": "2026-12-18T13:43:46.085172",
+    "models": [
+      "gemma4:12b"
+    ],
+    "total_formal_runs": 16,
+    "warmup_runs": 1,
+    "run_config": {
+      "contract": "v2",
+      "options": {
+        "temperature": 0.2,
+        "num_predict": 512,
+        "num_ctx": 8192
+      },
+      "repeat_count": 2,
+      "split": "dev",
+      "set": "all",
+      "prompt_version": "v2.3",
+      "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+      "method": "m2",
+      "method_assets_sha256": "1fa4e5206f1b503af115de1772789e3fc475fff66ba3260f957d8dbaafc32f33",
+      "guardrail_version": "g2",
+      "retry_policy": {
+        "trigger": [
+          "R6_enum_valid",
+          "R7_output_language"
+        ],
+        "max_retries": 1,
+        "scope": "field",
+        "output": "json_schema_enum+line_pattern",
+        "num_predict": 256
+      },
+      "discard_check_policy": {
+        "trigger": "처리=폐기, 분류≠중복 의심",
+        "choices": [
+          "이상 현상 제보",
+          "무관"
+        ],
+        "on_report": "정보 요청 후 보류",
+        "num_predict": 32
+      },
+      "critical_check_policy": {
+        "asked_when": "분류=결함",
+        "rule": "upgrade_only",
+        "num_predict": 96,
+        "q6": "기준서 v1.7 P-B2(V17-3)"
+      },
+      "think": false,
+      "model_profile": {
+        "name": "gemma4:12b",
+        "think": false,
+        "license": "Apache-2.0",
+        "commercial": true,
+        "card": "https://huggingface.co/google/gemma-4-12B-it",
+        "card_options": "temperature 1.0 (기록만)"
+      },
+      "model_details": {
+        "format": "gguf",
+        "family": "gemma4",
+        "parameter_size": "11.9B",
+        "quantization_level": "Q4_K_M"
+      },
+      "dataset_sha256": "0db0a3f079e974770fe647646b03967401c0856cac40ffd120be9f9881e456e5",
+      "item_ids": [
+        "IC-01",
+        "IC-02",
+        "IC-03",
+        "IC-04",
+        "IC-05",
+        "IC-06",
+        "IC-07",
+        "IC-08"
+      ],
+      "model_digests": {
+        "gemma4:12b": "6114515d63c1"
+      },
+      "seeds": {
+        "1": 1,
+        "2": 2
+      },
+      "environment": {
+        "gpu_used_mib": 276.0,
+        "ollama_loaded": [],
+        "other_vram_mib": 276.0,
+        "on_ac_power": true,
+        "warnings": [],
+        "notes": [],
+        "ollama_version": "0.40.21"
+      },
+      "boundary": {
+        "policy": "보고서/v1.7_1a2_계획.md",
+        "questions_sha256": "ec8e6b3286db1379a5e7a356d05d6c5252fcf996088c54a21bcdf06e228fc41c"
+      },
+      "m2_overlay": {
+        "source_log": "데이터/실행기록/v18_0-b1/이미지_첫실행/run_dev_20261218_134346.json",
+        "plan": "보고서/v1.8_0-b_계획.md",
+        "m2": "v3",
+        "environment": {
+          "gpu_used_mib": 276.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 276.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        },
+        "warmup": {
+          "success": true,
+          "response_text": "[요약]: 워밍업 입력\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "elapsed_sec": 10.092,
+          "load_duration_sec": 6.28,
+          "prompt_eval_count": 1828,
+          "eval_count": 69,
+          "tokens_per_sec": 36.73,
+          "error_message": null,
+          "thinking_chars": 0,
+          "vram_mib": 953.13,
+          "model_size_mib": 953.13,
+          "ram_available_mib": 12368.19
+        },
+        "boundary_questions": "기준/v1.8_0-b1_경계질문.toml",
+        "boundary_questions_sha256": "90951cec428f3011959ce2b6b9e078899e1b6ca3ac246122120fcaf19106e456"
+      }
+    }
+  },
+  "results": [
+    {
+      "eval_id": "gemma4_12b_IC-01_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-01",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:03.091418",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지사항의 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 6.19,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 2121,
+      "eval_count": 89,
+      "tokens_per_sec": 31.55,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 12031.43,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지사항의 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.486
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.704,
+          "error_message": null,
+          "load_duration_sec": 0.005,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지사항의 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-02_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-02",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:11.089207",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드 거점 깃발의 문양과 약자 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.555,
+      "load_duration_sec": 0.005,
+      "prompt_eval_count": 2191,
+      "eval_count": 88,
+      "tokens_per_sec": 34.51,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11662.64,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드 거점 깃발의 문양과 약자 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.265
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.287,
+          "error_message": null,
+          "load_duration_sec": 0.01,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드 거점 깃발의 문양과 약자 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.003,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-03_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-03",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:16.858130",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 갤럭시 탭 기기에서 로비 이벤트 배너가 흐릿하고 글자 테두리가 깨져 보임\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.513,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 2088,
+      "eval_count": 96,
+      "tokens_per_sec": 34.07,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11528.07,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 갤럭시 탭 기기에서 로비 이벤트 배너가 흐릿하고 글자 테두리가 깨져 보임\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.527
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.986,
+          "error_message": null,
+          "load_duration_sec": 0.005,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 갤럭시 탭 기기에서 로비 이벤트 배너가 흐릿하고 글자 테두리가 깨져 보임\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-04_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-04",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:24.551035",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.733,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 2207,
+      "eval_count": 92,
+      "tokens_per_sec": 34.99,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11660.54,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.364
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.302,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.067,
+        "load_duration_sec": 0.006,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-05_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-05",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:32.057346",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.473,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 2191,
+      "eval_count": 85,
+      "tokens_per_sec": 35.2,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11572.21,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.124
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.316,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.033,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-06_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-06",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:38.541676",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 문양의 깃발이 표시되는 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 7.321,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 2142,
+      "eval_count": 97,
+      "tokens_per_sec": 29.9,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11617.24,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 문양의 깃발이 표시되는 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.924
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"민감한 제작물\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "민감한 제작물"
+          },
+          "upgraded": true,
+          "reason": "체크리스트 '예' — Critical",
+          "elapsed_sec": 3.397,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": true,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 문양의 깃발이 표시되는 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": [
+          {
+            "rule": "H-1",
+            "field": "처리",
+            "from": "등록(재현 대기)",
+            "to": "긴급 사인 요청"
+          }
+        ]
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-07_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-07",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:45.108007",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 공지사항 이미지 우측이 잘려 출석 보상표 일부가 노출되지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.956,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 2097,
+      "eval_count": 89,
+      "tokens_per_sec": 26.92,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11509.93,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 공지사항 이미지 우측이 잘려 출석 보상표 일부가 노출되지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.965
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.991,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 공지사항 이미지 우측이 잘려 출석 보상표 일부가 노출되지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-08_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "IC-08",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 1,
+      "timestamp": "2026-12-18T13:42:52.805782",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.586,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 2168,
+      "eval_count": 93,
+      "tokens_per_sec": 34.54,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11555.95,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.405
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.171,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.01,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-01_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-01",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:42:58.421739",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지된 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 6.375,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 2121,
+      "eval_count": 88,
+      "tokens_per_sec": 33.07,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11554.26,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지된 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.356
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.019,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 겨울 출석 이벤트 배너의 캐릭터 이미지가 공지된 보상 캐릭터와 다르게 표시됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-02_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-02",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:05.679275",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드 거점 깃발의 문양과 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.023,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 2191,
+      "eval_count": 86,
+      "tokens_per_sec": 37.95,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11547.32,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드 거점 깃발의 문양과 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.954
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.036,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드 거점 깃발의 문양과 글자가 좌우 반전되어 표시됨\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.033,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-03_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-03",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:11.333864",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 태블릿 기기에서 로비 이벤트 배너가 흐릿하게 출력되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.612,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 2088,
+      "eval_count": 90,
+      "tokens_per_sec": 32.87,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11591.94,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 태블릿 기기에서 로비 이벤트 배너가 흐릿하게 출력되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.406
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.206,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 태블릿 기기에서 로비 이벤트 배너가 흐릿하게 출력되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-04_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-04",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:19.178004",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.48,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 2207,
+      "eval_count": 92,
+      "tokens_per_sec": 35.21,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11616.87,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.369
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.087,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 12월 24일 점검 공지 이미지 내 점검 종료 시간이 본문 텍스트와 다르게 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.024,
+        "load_duration_sec": 0.009,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-05_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-05",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:26.420053",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.309,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 2191,
+      "eval_count": 85,
+      "tokens_per_sec": 36.63,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11625.91,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.016
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.272,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 겨울 시즌 공지 팝업에 가을 시즌 이벤트 일러스트가 표시되는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.021,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-06_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-06",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:32.284547",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 깃발이 표시되는 그래픽 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 6.708,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 2142,
+      "eval_count": 95,
+      "tokens_per_sec": 32.29,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11585.09,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 깃발이 표시되는 그래픽 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.614
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"민감한 제작물\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "민감한 제작물"
+          },
+          "upgraded": true,
+          "reason": "체크리스트 '예' — Critical",
+          "elapsed_sec": 3.094,
+          "error_message": null,
+          "load_duration_sec": 0.008,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": true,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 월드맵 아르데아 왕국 영토에 벨카르 공국 깃발이 표시되는 그래픽 오류\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": [
+          {
+            "rule": "H-1",
+            "field": "처리",
+            "from": "등록(재현 대기)",
+            "to": "긴급 사인 요청"
+          }
+        ]
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-07_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-07",
+      "set": "contrast",
+      "track": "A",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:38.079336",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 공지 이미지 우측이 잘려 출석 보상표의 마지막 줄이 보이지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.714,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 2097,
+      "eval_count": 89,
+      "tokens_per_sec": 30.73,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11599.62,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 공지 이미지 우측이 잘려 출석 보상표의 마지막 줄이 보이지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.572
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.142,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 공지 이미지 우측이 잘려 출석 보상표의 마지막 줄이 보이지 않음\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_IC-08_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "IC-08",
+      "set": "contrast",
+      "track": "B",
+      "split": "dev",
+      "seed": 2,
+      "timestamp": "2026-12-18T13:43:46.076900",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 8.649,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 2168,
+      "eval_count": 93,
+      "tokens_per_sec": 34.18,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 11612.8,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.421
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 3.182,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v3"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 로비 신년 출석 이벤트 배너 이미지 내 '출석' 문구가 '출셕'으로 오타 표기됨\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Trivial\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.046,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    }
+  ]
+}

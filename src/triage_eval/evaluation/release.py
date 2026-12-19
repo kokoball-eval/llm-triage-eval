@@ -7,6 +7,10 @@
    응답 수, 환산 전 처리율을 함께 돌려준다. 환산이 결과를 어떻게 바꿨는지 볼 수 있어야 하기 때문이다(Antigravity 검토).
 3. ①의 날조는 여기서 규칙 탐지 값만 센다. 사람 확인 날조는 따로 확인한다(계획 §4, D에서는 자동 처리 응답 전부).
 4. 2분할은 묶음(group) 단위다. 같은 원인 묶음이 두 절반에 갈리면 확인이 독립적이지 않다(M16-7).
+5. (v1.8) 품질 유형이 한 문항에도 없는 세트(실제 문체 v18, 자연 분포)는 환산하지 않고 A_weighted = None 이다. 처리율은
+   A_raw(원비율)로 본다(v1.8 계획 §4). 유형이 일부만 있으면 예전처럼 막는다 — 합성 세트에서 유형이 빠진 것을 숨기지 않게.
+   트랙 B 가 0건이면 B 는 (0, 0) 그대로다. A_weighted·B 비율로 판정하는 기존 명령(conflict·m2_q7·pb2_scope·
+   engine_check·performance 표시)은 합성 세트용이라 v18 세트를 넣으면 멈춘다. v18 처리율은 A_raw 로 따로 낸다.
 """
 
 import random
@@ -34,10 +38,11 @@ def summarize(rows: list[dict], routes: list[list[str]], items: dict, weights: d
     a_rows = [r for r in rows if track(r) == "A"]
     q_n = Counter(quality(r) for r in a_rows)
     q_auto = Counter(quality(r) for r in auto if track(r) == "A")
+    natural = set(q_n) == {None}   # 설계 의도 5 — 트랙 A 가 없는 세트는 예전과 같다
     missing = [q for q in weights if not q_n[q]]
-    if missing:
+    if missing and not natural:
         raise ValueError(f"트랙 A 가중치 유형이 세트에 없습니다: {missing}")
-    weighted = sum(weights[q] * q_auto[q] / q_n[q] for q in weights) / sum(weights.values())
+    weighted = None if natural else sum(weights[q] * q_auto[q] / q_n[q] for q in weights) / sum(weights.values())
     excluded = {q: n for q, n in q_n.items() if q not in weights}
     ok = sum(all(r["fields"][f]["ok"] for f in AUTO_FIELDS) for r in auto)
     return {

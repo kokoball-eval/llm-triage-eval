@@ -134,6 +134,13 @@ V18_IAA_SHEET_A = SETS / "v18_IAA_시트_A.local.csv"         # 라벨러 A 시�
 V18_IAA_KEY = SETS / "v18_IAA_키.local.json"                # 시트 번호 → 문항 번호 (라벨러에게 주지 않음)
 V18_PRACTICE_SHEET = SETS / "v18_연습_시트.local.csv"       # 라벨러 B 연습 4건 (답은 V18_PRACTICE_KEY)
 V18_PRACTICE_KEY = SETS / "v18_연습_답.local.json"
+V18_SEALED_LABELS = SETS / "v18_봉인_100건_라벨.local.json"   # P0-D 봉인 100건 라벨(라벨러 A 블라인드) — 본문·라벨 값 출력 금지
+V18_DEV_LABELS = SETS / "v18_개발_100건_라벨.local.json"      # P0-D 개발 100건 라벨
+V18_IAA_FINAL = SETS / "v18_IAA_신규20_최종.local.json"       # IAA 신규 20건 최종 라벨(6칸, risk 없음)
+V18_IAA_RISK = SETS / "v18_IAA_신규20_risk.local.json"        # IAA 신규 20건 risk 보충 라벨
+V18_IAA_RESULT = ROOT / "보고서" / "v1.8_iaa_결과.md"         # IAA 최종 라벨 파일 지문(앞 16자)이 적힌 기록
+V18_SEALED_MERGED = SETS / "v18_봉인_최종용_100건_라벨.local.json"   # 병합 봉인 100건(split final) — Phase 4 전 실행 금지
+V18_DEV_MERGED = SETS / "v18_개발용_120건_라벨.local.json"    # 병합 개발 120건(subset iaa_20·dev_100)
 V17_3_CASES = DATA / "사례" / "v17_사례_48건.json"           # v1.7 3 사례 묶음 48건 (보고서/v1.7_3_계획.md)
 V17_3_RETRIEVAL = ROOT / "기준" / "v1.7_3_사례검색.toml"      # v1.7 3 사례 검색·주입 설정
 

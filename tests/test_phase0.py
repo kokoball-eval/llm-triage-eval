@@ -290,3 +290,178 @@ def test_kappa_warning_catches_new_group_only(iaa_files, tmp_path):
     res = phase0.iaa(tmp_path / "a.csv", tmp_path / "b.csv", crit, out["key"], paths["blind"], paths["v16"])
     assert res["stats"]["합산"]["처리"]["κ"] >= 0.60 and res["stats"]["신규"]["처리"]["κ"] < 0.60
     assert res["verdict"]["처리"]["κ 경고"] is True
+
+
+# ── P0-D merge (설계 의도 8·9) ─────────────────────────────
+
+def lab7(cls="결함", pri="Minor", act="개발 배정", risk=()):
+    return {**labels(cls=cls, act=act), "우선순위": [pri], "risk": list(risk)}
+
+
+@pytest.fixture
+def merge_files(tmp_path):
+    """봉인 2건 + 개발 3건(IAA 1·개발 2). 출처 지문을 적은 가짜 기록까지."""
+    row = lambda i, **kw: {"clean_id": i, "pool_id": i, "game": "Roblox", "source": "x", "lang": "ko",   # noqa: E731
+                           "title": f"제목 {i}", "body": f"비밀본문 {i}", "text_sha256": f"h{i}", **kw}
+    files = {
+        "sealed": {"plan": "p", "items": [row("C9001"), row("C9002")]},
+        "dev": {"plan": "p", "items": [row("C0001", iaa=True), row("C0002", iaa=False), row("C0003", iaa=False)]},
+        "sealed_labels": {"guideline": "판정 기준서 v1.7", "complete": True, "items": [
+            {"id": "C9001", "done": True, "labels": lab7(), "rationale": ""},
+            {"id": "C9002", "done": True, "labels": lab7(cls="문의·건의", pri="해당 없음", act="CS 응대"), "rationale": ""}]},
+        "dev_labels": {"guideline": "판정 기준서 v1.7", "complete": True, "items": [
+            {"id": "C0002", "done": True, "labels": lab7(pri="Critical", act="긴급 사인 요청", risk=("X-1",)),
+             "rationale": "유사: C0003"},
+            {"id": "C0003", "done": True, "labels": lab7(), "rationale": ""}]},
+        "iaa_final": {"items": [{"id": "C0001", "status": "확정", "labels": labels(), "rationale": ""}]},
+        "iaa_risk": {"items": [{"id": "C0001", "risk": ["X-2"]}]},
+    }
+    paths = {k: tmp_path / f"{k}.json" for k in files}
+    for k, v in files.items():
+        paths[k].write_text(json.dumps(v, ensure_ascii=False), encoding="utf-8")
+    paths |= {"sealed_out": tmp_path / "sealed_out.json", "dev_out": tmp_path / "dev_out.json"}
+    record = tmp_path / "record.md"
+    record.write_text(" ".join(phase0.file_sha(paths[k])[:16] for k in files if k != "iaa_risk"), encoding="utf-8")
+    return files, paths, record
+
+
+def rewrite(paths, record, key, payload):
+    """출처 하나를 바꾸고 기록 지문도 새로 적는다(검증 규칙만 시험하려고)."""
+    paths[key].write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    record.write_text(" ".join(phase0.file_sha(p)[:16] for k, p in paths.items() if k in (
+        "sealed", "dev", "sealed_labels", "dev_labels", "iaa_final")), encoding="utf-8")
+
+
+def test_merge_writes_v16_shaped_sets(merge_files):
+    _, paths, record = merge_files
+    res = phase0.merge(paths, (record,))
+    assert "problems" not in res
+    sealed = json.loads(paths["sealed_out"].read_text(encoding="utf-8"))
+    dev = json.loads(paths["dev_out"].read_text(encoding="utf-8"))
+    assert {i["split"] for i in sealed["items"]} == {"final"} and {i["split"] for i in dev["items"]} == {"dev"}
+    by = {i["id"]: i for i in dev["items"]}
+    assert {i: x["subset"] for i, x in by.items()} == {"C0001": "iaa_20", "C0002": "dev_100", "C0003": "dev_100"}
+    assert {i: x["group"] for i, x in by.items()} == {"C0001": "C0001", "C0002": "C0002", "C0003": "C0002"}   # 유사 쌍만
+    assert by["C0001"]["labels"]["risk"] == ["X-2"]                       # IAA risk 는 보충 파일에서
+    assert by["C0002"]["input"]["board"] == "앱스토어 리뷰 — Roblox" and by["C0002"]["track"] == "A"
+    assert all(by["C0003"]["labels"][k] == [] for k in ("must_facts", "forbidden", "must_request", "must_recommend"))
+    assert res["dev"]["dev_100"] == {"risk_items": 1, "critical_first": 1} and res["sealed"]["risk_items"] == 0
+    assert res["dev"]["similar_groups"] == 1 and len(res["dev"]["sha256"]) == 64
+    with pytest.raises(SystemExit, match="이미 있습니다"):
+        phase0.merge(paths, (record,))
+
+
+def test_merge_sealed_problems_show_ids_and_codes_only(merge_files):
+    """봉인 세트는 문항 번호·규칙 코드만 나오고, 라벨 값·본문은 나오지 않는다. 아무 파일도 쓰지 않는다."""
+    files, paths, record = merge_files
+    sl = copy.deepcopy(files["sealed_labels"])
+    sl["items"][0]["labels"]["우선순위"] = ["Blocker"]                               # 값 목록 밖
+    sl["items"][1]["labels"] = lab7(cls="무관", pri="해당 없음", act="CS 응대")        # R10a
+    rewrite(paths, record, "sealed_labels", sl)
+    dl = copy.deepcopy(files["dev_labels"])
+    dl["items"][1]["labels"] = lab7(cls="무관", act="폐기", risk=("X-2",))              # 위험 모순
+    rewrite(paths, record, "dev_labels", dl)
+    res = phase0.merge(paths, (record,))
+    out = phase0.render_merge(res)
+    assert res["problems"]["sealed"] == [("C9001", "M2 값 목록 밖·중복"), ("C9002", "M4 R10 모순")]
+    assert "Blocker" not in out and "무관" not in out.split("개발")[0] and "비밀본문" not in out
+    assert ("C0003", "M3 위험 모순", "X-1·X-2 인데 분류에 결함 없음") in res["problems"]["dev"]
+    assert not paths["sealed_out"].exists() and not paths["dev_out"].exists()
+
+
+def test_merge_refuses_unrecorded_sources_and_missing_iaa_risk(merge_files):
+    _, paths, record = merge_files
+    record.write_text("", encoding="utf-8")
+    with pytest.raises(SystemExit, match="지문이 없는"):
+        phase0.merge(paths, (record,))
+    paths["iaa_risk"].unlink()
+    with pytest.raises(SystemExit, match="risk 라벨 파일이 없습니다"):
+        phase0.merge(paths, (record,))
+
+
+def test_similar_groups_follow_chains_and_report_outside_ids():
+    g, stray = phase0.similar_groups(["C3", "C2", "C1", "C4"], {"C3": "유사: C2", "C2": "유사:C1", "C4": "유사: C9"})
+    assert g == {"C1": "C1", "C2": "C1", "C3": "C1", "C4": "C4"} and stray == [("C4", "C9")]
+
+
+def test_merged_v18_set_runs_scores_and_summarizes(merge_files):
+    """병합 세트를 runner 가 읽고(봉인은 dev 로 고르면 0건), 빈 정답표 칸으로 채점이 돌고, 품질 유형이 없는 세트의
+    처리율은 A_raw 로 나온다(release 설계 의도 5). 합성 세트에서 유형 일부가 빠지면 예전처럼 막는다."""
+    from conftest import FakeClient
+    from triage_eval.evaluation import release, runner
+    from triage_eval.evaluation.score import score_one
+    from triage_eval.evaluation.score import summarize as score_summary
+    _, paths, record = merge_files
+    phase0.merge(paths, (record,))
+    dev = json.loads(paths["dev_out"].read_text(encoding="utf-8"))
+    sealed = json.loads(paths["sealed_out"].read_text(encoding="utf-8"))
+    assert runner.select_items(sealed, "dev") == [] and runner.blocked_split("final", final=False)
+    log = runner.run(FakeClient(), dev, "dev", 1, 1, {"warnings": [], "notes": []})
+    assert [r["item_id"] for r in log["results"]] == ["C0001", "C0002", "C0003"]
+    assert log["metadata"]["dataset_version"] == "v1.8"
+    items = {i["id"]: i for i in dev["items"]}
+    text = "\n".join(["[요약]: 튕김"] + [f"[{f}]: {v}" for f, v in (("분류", "결함"), ("모듈", "UI·텍스트"), (
+        "우선순위", "Minor"), ("재현 정보", "부족"), ("발생 빈도", "미기재"), ("처리", "개발 배정"))] + ["[누락 정보 및 권장 조치]: 없음"])
+    rows = [score_one({"eval_id": f"m_{i}_run1", "run_index": 1, "success": True, "response_text": text}, items[i])
+            for i in items]
+    assert all(r["facts_total"] == 0 and r["forbidden_flagged"] == [] and r["required_total"] == 0 for r in rows)
+    s = score_summary(rows, items)
+    assert s["facts_coverage_pct"] is None and s["required_coverage_pct"] is None and s["forbidden_flagged"] == 0
+    weights = {"bug": 1.0, "chat": 1.0}
+    rate = release.summarize(rows, [[] for _ in rows], items, weights)["auto_rate"]
+    assert rate["A_weighted"] is None and rate["A_raw"] == (3, 3) and rate["B"] == (0, 0)
+    items["C0001"]["quality"] = "bug"
+    with pytest.raises(ValueError, match="가중치 유형"):
+        release.summarize(rows, [[] for _ in rows], items, weights)
+    assert set(release.halves(items, 1).values()) <= {0, 1}
+
+
+def test_merge_reports_missing_fields_and_overlaps_instead_of_crashing(merge_files):
+    """검토 지적 — 칸이 빠진 라벨(봉인)·risk 파일에 없는 IAA 문항·개발·IAA 양쪽에 있는 번호는 문제로 나오고, 쓰지 않는다."""
+    files, paths, record = merge_files
+    sl = copy.deepcopy(files["sealed_labels"])
+    del sl["items"][0]["labels"]["risk"]
+    sl["complete"] = False
+    rewrite(paths, record, "sealed_labels", sl)
+    dl = copy.deepcopy(files["dev_labels"])
+    dl["items"].append({"id": "C0001", "done": True, "labels": lab7(), "rationale": ""})
+    rewrite(paths, record, "dev_labels", dl)
+    paths["iaa_risk"].write_text(json.dumps({"items": []}), encoding="utf-8")
+    res = phase0.merge(paths, (record,))
+    assert ("C9001", "M1 칸 누락") in res["problems"]["sealed"] and ("파일", "M6 미완료") in res["problems"]["sealed"]
+    dev = {(i, c, d) for i, c, d in res["problems"]["dev"]}
+    assert ("C0001", "M0 문항 불일치", "risk 파일") in dev and ("C0001", "M0 문항 불일치", "IAA 문항이 개발 라벨에 있음") in dev
+    assert "봉인 파일 M6 미완료" in phase0.render_merge(res)
+    assert not paths["sealed_out"].exists() and not paths["dev_out"].exists()
+
+
+def test_similar_note_with_several_ids():
+    g, _ = phase0.similar_groups(["C1", "C2", "C3"], {"C3": "유사: C2, C1 — 같은 증상"})
+    assert set(g.values()) == {"C1"}
+
+
+def test_merge_main_exit_code(monkeypatch, capsys):
+    monkeypatch.setattr(phase0, "merge", lambda: {"problems": {"sealed": [("C9", "M2 값 목록 밖·중복")], "dev": []}})
+    assert phase0.main(["merge"]) == 1 and "봉인 C9 M2" in capsys.readouterr().out
+
+
+def test_merge_extra_checks_reverse_x1_null_risk_and_guideline(merge_files):
+    """첫 우선순위 Critical 인데 X-1 없음, risk 가 null(템플릿 미입력)·키 없음, 봉인·개발 기준서 판 다름은 문제로 나온다."""
+    files, paths, record = merge_files
+    dl = copy.deepcopy(files["dev_labels"])
+    dl["items"][0]["labels"]["risk"] = []                      # C0002: Critical 인데 X-1 없음
+    dl["guideline"] = "판정 기준서 v1.6"
+    rewrite(paths, record, "dev_labels", dl)
+    paths["iaa_risk"].write_text(json.dumps({"items": [{"id": "C0001", "risk": None}]}), encoding="utf-8")
+    res = phase0.merge(paths, (record,))
+    dev = {(i, c) for i, c, _ in res["problems"]["dev"]}
+    assert {("C0002", "M3 위험 모순"), ("C0001", "M1 칸 누락"), ("파일", "M7 기준서 판 불일치")} <= dev
+    paths["iaa_risk"].write_text(json.dumps({"items": [{"id": "C0001"}]}), encoding="utf-8")
+    assert ("C0001", "M1 칸 누락") in {(i, c) for i, c, _ in phase0.merge(paths, (record,))["problems"]["dev"]}
+
+
+def test_merged_dev_header_names_subset_guidelines(merge_files):
+    _, paths, record = merge_files
+    phase0.merge(paths, (record,))
+    head = json.loads(paths["dev_out"].read_text(encoding="utf-8"))["subset_guideline"]
+    assert set(head) == {"iaa_20", "dev_100"} and head["dev_100"] == "판정 기준서 v1.7"

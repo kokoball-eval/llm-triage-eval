@@ -57,7 +57,8 @@ def loaders():
             "v1.7_3_사례검색.toml": cases.load_settings, "v1.7_6_주입신호.toml": route.load_injection,
             "v1.8_0-0_기준.toml": engine_check.load_criteria, "v1.8_1-ab1_기준.toml": classifier.load_criteria,
             "v1.8_0-a_기준.toml": route.load_conflict, "v1.8_phase0_기준.toml": phase0.load_criteria,
-            "v1.8_0-b1_기준.toml": pb2_scope.load_criteria, "v1.8_0-b2_기준.toml": m2_q7.load_criteria, "v1.8_0-b1_경계질문.toml": boundary.load_questions}
+            "v1.8_0-b1_기준.toml": pb2_scope.load_criteria, "v1.8_0-b2_기준.toml": m2_q7.load_criteria, "v1.8_0-b1_경계질문.toml": boundary.load_questions,
+            "v1.8_v18확인_기준.toml": m2_q7.load_v18_criteria}
 
 
 def test_every_criteria_file_has_a_loader():

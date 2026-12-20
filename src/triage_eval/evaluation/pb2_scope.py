@@ -102,9 +102,9 @@ def check_overlays(paths: list[Path], sources: list[str] | None, config: tuple) 
     return None
 
 
-def scored(path: Path, items: dict, rules: dict, injection: dict, table: dict) -> dict:
-    """설계 의도 3 — 응답별 경로(R9·R10 포함), R10 만, 정답 여부."""
-    rows, recs, base = performance.log_routes(ROOT / path, V16_DEV, items, rules, injection)
+def scored(path: Path, items: dict, rules: dict, injection: dict, table: dict, labels: Path = V16_DEV) -> dict:
+    """설계 의도 3 — 응답별 경로(R9·R10 포함), R10 만, 정답 여부. labels 는 정답표(v18 확인은 v18 개발셋)."""
+    rows, recs, base = performance.log_routes(ROOT / path, labels, items, rules, injection)
     r10 = [performance.r10(recs[r["eval_id"]]["response_text"], r, table) for r in rows]
     routes = [b + x for b, x in zip(base, r10)]
     ok = [all(r["fields"][f]["ok"] for f in release.AUTO_FIELDS) for r in rows]

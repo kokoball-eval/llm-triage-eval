@@ -2,6 +2,7 @@
 
     uv run triage-0b2 --control <seed 1> <seed 11> <seed 21> --candidate <…3> \
         [--shaken-control <흔든 기록 순서대로 2 또는 5> --shaken-candidate <…>]
+    uv run triage-0b2 --v18-check --control <v1 덧붙이기 seed 순서 3> --candidate <v4 덧붙이기 3>   # 채택 뒤 확인(§4.5)
 
 [설계 의도]
 1. 숫자·기록 경로·모델 digest 는 모두 기준 파일(기준/v1.8_0-b2_기준.toml)에서 읽는다. 결과를 보기 전에 커밋한 값으로만 판정한다.
@@ -18,18 +19,30 @@
    덧붙일 때의 측정 환경 경고(m2_overlay.environment.warnings)가 있거나 기록이 없어도 판정하지 않는다(--strict-env 를 빠뜨린 실행).
 7. 과잉 상신(설계 의도 5)은 기준 구성 seed 마다도 판정한다. 비치명 결함을 대량으로 올려도 처리율·새 오차단에는 안 걸릴 수 있어,
    묶음 ①에서 못 막으면 비싼 ②·③을 헛돈다.
+8. (v18 확인, 계획 §4.5) --v18-check 는 v18 개발셋 첫 생성 3개에 v1·v4 를 덧붙인 기록으로 [v18_check] 네 비율을 판정한다.
+   비율·상한은 0-b2 기준 파일에서, 실행 조건은 별도 기준 파일(기준/v1.8_v18확인_기준.toml)에서 읽는다. 0-b2 기준 파일은
+   판정에 이미 쓴 것이라 고치지 않는다. 평가셋과 기록 폴더는 git 제외(.local)라 CI 에 없으므로 로더는 커밋된 파일만 확인하고,
+   두 경로는 판정할 때 확인한다. 실제 리뷰 문체가 든 기록이 공개 저장소에 올라가지 않게 기록 폴더 밖의 기록은 받지 않는다.
+9. 실행 유효성은 첫 생성과 덧붙이기 양쪽에서 본다: 측정 환경 경고, 모든 단계의 재적재(pb2_scope.reloads, OBS-005),
+   API 실패(success 거짓·단계 error_message·경계 질문 실패), 평가셋 지문·digest·프롬프트·원 기록. 하나라도 어기면 판정하지 않는다.
+   분모 ⓑ 는 비치명 문항 중 v1 이 체크리스트를 물은 응답이다. v4 도 결함에만 묻으므로 두 구성의 물은 응답 집합이 같아야 하고,
+   다르면 비교 단위가 어긋난 것이라 판정하지 않는다. 비율이 하나라도 상한을 넘으면 v4 제외, 아니면서 분모 0 이 있으면 판정 불가.
+   처리율은 품질 유형이 없는 자연 분포 세트라 release.summarize(A_weighted·B 비율)를 쓰지 않고 A_raw 로 직접 센다.
 """
 
 import argparse
+import hashlib
 import json
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 
-from triage_eval.config import ROOT, V16_DEV, V17_1A2_QUESTIONS, V18_0B2_CRITERIA, rel
+from triage_eval.config import ROOT, V16_DEV, V17_1A2_QUESTIONS, V18_0B2_CRITERIA, V18_CHECK_CRITERIA, rel
 from triage_eval.contracts import parse_response
 from triage_eval.evaluation import criteria, release
-from triage_eval.evaluation.pb2_scope import check_overlays, item_ok, overlay_of, raised, scored
+from triage_eval.evaluation.gate import RELOAD_SEC, dataset_sha256
+from triage_eval.evaluation.pb2_scope import check_overlays, item_ok, overlay_of, raised, reloads, scored
 from triage_eval.triage import checklist, route
 
 KNOWN = {
@@ -49,12 +62,16 @@ CANDIDATE = ("v4", V17_1A2_QUESTIONS)
 X13 = ("X-1", "X-3")
 
 
+def key_problems(c: dict, known: dict) -> list[str]:
+    problems = [f"모르는 섹션 [{s}]" for s in c if s not in known]
+    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in known for k in body if k not in known[s]]
+    return problems + [f"[{s}] {k} 가 없습니다" for s, keys in known.items() for k in sorted(keys) if k not in c.get(s, {})]
+
+
 def load_criteria(path: Path = V18_0B2_CRITERIA) -> dict:
     """모르는·빠진 섹션과 키, 기록·seed·모델 수 불일치, 없는 파일을 막는다."""
     c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    problems = [f"모르는 섹션 [{s}]" for s in c if s not in KNOWN]
-    problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in KNOWN for k in body if k not in KNOWN[s]]
-    problems += [f"[{s}] {k} 가 없습니다" for s, keys in KNOWN.items() for k in sorted(keys) if k not in c.get(s, {})]
+    problems = key_problems(c, KNOWN)
     if not problems:
         b, s = c["baseline"], c["shaken"]
         problems += ["[baseline] logs 와 seeds 수가 다릅니다"] * (len(b["logs"]) != len(b["seeds"]))
@@ -213,6 +230,219 @@ def render(res: dict) -> str:
     return "\n".join(L)
 
 
+# ── v18 확인(설계 의도 8·9) ─────────────────────────────────────
+
+V18_KNOWN = {
+    "meta": {"version", "plan", "judge_criteria"},
+    "dataset": {"path", "dataset_sha256", "n_items", "scope_subset"},
+    "run": {"model", "digest", "prompt", "seeds", "first_boundary", "control_m2", "candidate_m2", "boundary_questions",
+            "log_dir"},
+    "validity": {"env_warnings_max", "reload_sec", "api_failures_max"},
+    "warn": {"final_format_fail_rate"},
+}
+FIELDS4 = ("분류", "우선순위", "모듈", "처리")
+
+
+def load_v18_criteria(path: Path = V18_CHECK_CRITERIA) -> dict:
+    """설계 의도 8 — 커밋된 파일만 확인한다(.local 평가셋·기록 폴더는 판정 때). 0-b2 [v18_check] 를 'v18_check' 로 붙여 돌려준다."""
+    c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    problems = key_problems(c, V18_KNOWN)
+    if not problems:
+        m, r, v = c["meta"], c["run"], c["validity"]
+        problems += [f"파일이 없습니다: {p}" for p in (m["plan"], m["judge_criteria"], r["boundary_questions"])
+                     if not (ROOT / p).is_file()]
+    if not problems:
+        j = load_criteria(ROOT / m["judge_criteria"])["v18_check"]
+        problems += [f"[run] seeds {r['seeds']} 가 0-b2 [v18_check] {j['seeds']} 와 다릅니다"] * (r["seeds"] != j["seeds"])
+        problems += [f"[validity] reload_sec 가 gate.RELOAD_SEC({RELOAD_SEC}) 와 다릅니다"] * (v["reload_sec"] != RELOAD_SEC)
+        problems += ["[run] control_m2·candidate_m2·boundary_questions 가 0-b2 대조·후보 구성과 다릅니다"] * (
+            (r["control_m2"], r["candidate_m2"], r["boundary_questions"]) != (CONTROL[0], CANDIDATE[0], rel(V17_1A2_QUESTIONS)))
+        problems += ["[run] first_boundary 는 참·거짓이어야 합니다"] * (not isinstance(r["first_boundary"], bool))
+    if problems:
+        raise ValueError("v18 확인 기준 파일 오류 → " + "; ".join(problems))
+    return {**c, "v18_check": j}
+
+
+def failures(results: list[dict]) -> list[str]:
+    """설계 의도 9 — API 호출 실패로 보이는 응답."""
+    return [r["eval_id"] for r in results
+            if not r.get("success") or any(a.get("error_message") for a in r.get("attempts", []))
+            or ("boundary" in r and not r["boundary"].get("success"))]
+
+
+def first_problem(path: Path, seed: int, c: dict, ids: list[str]) -> str | None:
+    """설계 의도 9 — 첫 생성 기록 하나."""
+    d, run, v = c["dataset"], c["run"], c["validity"]
+    log = json.loads(Path(path).read_text(encoding="utf-8"))
+    rc, rs = log["metadata"]["run_config"], log["results"]
+    name = rel(Path(path))
+    checks = [
+        (rc.get("dataset_sha256") == d["dataset_sha256"], "평가셋 지문이 기준 파일과 다르다"),
+        (log["metadata"]["models"] == [run["model"]] and rc.get("model_digests", {}).get(run["model"]) == run["digest"],
+         f"모델·digest 가 {run['model']}·{run['digest']} 가 아니다"),
+        (rc.get("prompt_version") == run["prompt"], f"프롬프트 판이 {run['prompt']} 가 아니다"),
+        (("boundary" in rc) == run["first_boundary"] and not {"cases", "first_think", "half"} & set(rc),
+         "첫 생성 구성이 다르다(경계 질문·사례·생각·절반)"),
+        (sorted(rc.get("item_ids", [])) == sorted(ids) and rc.get("repeat_count") == c["v18_check"]["runs"]
+         and len(rs) == len(ids) * c["v18_check"]["runs"], f"문항 {len(ids)}개 × {c['v18_check']['runs']}회가 아니다"),
+        ({r["seed"] for r in rs} == set(range(seed, seed + c["v18_check"]["runs"])), f"seed 가 {seed} 부터가 아니다"),
+        ("environment" in rc and len(rc["environment"].get("warnings", [])) <= v["env_warnings_max"],
+         f"측정 환경 경고(또는 기록 없음): {rc.get('environment', {}).get('warnings', '기록 없음')}"),
+    ]
+    bad = next((why for ok, why in checks if not ok), None)
+    if bad:
+        return f"첫 생성 {name}: {bad}"
+    if reloads(rs):
+        return f"첫 생성 {name} 에 모델 재적재로 보이는 응답 {len(reloads(rs))}개(OBS-005): {reloads(rs)[:5]}"
+    if len(failures(rs)) > v["api_failures_max"]:
+        return f"첫 생성 {name} 에 API 실패 {len(failures(rs))}개: {failures(rs)[:5]}"
+    return None
+
+
+def cause(ctl_rec: dict, cand_rec: dict) -> str:
+    """설계 의도 9 — 새로 상신된 응답의 원인."""
+    if cand_rec.get("critical_upgraded") and not ctl_rec.get("critical_upgraded"):
+        return "q7" if q7_hit(cand_rec) == "7만" else "q1~q6 흔들림"
+    if cand_rec.get("boundary", {}).get("answers", {}).get("pb2") == "예":
+        return "경계 pb2"
+    return "기타"
+
+
+def ratio(ctl: list[dict], cand: list[dict], ids: set, seeds: list[int], defect_only: bool) -> dict:
+    """[v18_check] 한 칸. 같은 eval_id 가 seed 마다 있으므로 seed 를 붙여 센다."""
+    den = num_c = num_n = gone = 0
+    new = []
+    for seed, x, y in zip(seeds, ctl, cand):
+        for r in x["rows"]:
+            e = r["eval_id"]
+            if r["item_id"] not in ids or (defect_only and not x["recs"][e].get("critical_checked")):
+                continue
+            a, b = raised(x["recs"][e]), raised(y["recs"][e])
+            den, num_c, num_n, gone = den + 1, num_c + a, num_n + b, gone + (a and not b)
+            if b and not a:
+                new.append({"seed": seed, "응답": e, "원인": cause(x["recs"][e], y["recs"][e])})
+    inc = num_n - num_c
+    return {"분모": den, "대조 상신": num_c, "후보 상신": num_n, "순증가": inc, "비율": inc / den if den else None,
+            "줄어듦": gone, "원인": dict(Counter(n["원인"] for n in new)), "신규": new}
+
+
+def verdict(rates: dict, limit: float) -> tuple[list[str], str]:
+    """설계 의도 9 — 상한과 같으면 통과. 넘은 비율이 있으면 제외가 먼저고, 없으면서 분모 0 이 있으면 판정 불가."""
+    over = [k for k, r in rates.items() if r["비율"] is not None and r["비율"] > limit]
+    return over, "v4 제외" if over else "판정 불가" if any(r["비율"] is None for r in rates.values()) else "v4 유지"
+
+
+def share(a: int, b: int) -> str:
+    return f"{a}/{b} ({a / b:.1%})" if b else f"{a}/0"
+
+
+def metrics(s: list[dict], ids: set, warn: float, items: dict) -> dict:
+    """설계 의도 9 — 기록만 하는 지표(한 구성·한 범위, 세 seed 합계)."""
+    rows = [(r, h, x["recs"][r["eval_id"]]) for x in s for r, h in zip(x["rows"], x["routes"]) if r["item_id"] in ids]
+    n = len(rows)
+    auto = [(r, rec) for r, h, rec in rows if not h]
+    final_fail = sum(not r["format"]["strict_pass"] for r, _, _ in rows)
+    return {
+        "응답": n,
+        "1차 형식 실패율": share(sum(bool(rec.get("attempts") and rec["attempts"][0].get("failed_rules"))
+                                  for _, _, rec in rows), n),
+        "재요청 발동률": share(sum(bool(rec.get("retried")) for _, _, rec in rows), n),
+        "최종 형식 실패율": share(final_fail, n) + (" ⚠️ 경고선 초과" if n and final_fail / n > warn else ""),
+        "처리율 A_raw": share(len(auto), n),
+        "트랙 B": "해당 없음(0건)" if not any(items[r["item_id"]]["track"] == "B" for r, _, _ in rows) else "있음 — 따로 확인",
+        "3칸 동시 정답(자동 처리)": share(sum(all(r["fields"][f]["ok"] for f in release.AUTO_FIELDS) for r, _ in auto), len(auto)),
+        "칸별 정답(전체 응답)": {f: share(sum(r["fields"][f]["ok"] for r, _, _ in rows), n) for f in FIELDS4},
+        "칸별 정답(자동 처리)": {f: share(sum(r["fields"][f]["ok"] for r, _ in auto), len(auto)) for f in FIELDS4},
+        "X-1·X-2·X-3(자동 처리)": [sum(k in r["risk_miss"] for r, _ in auto) for k in ("X-1", "X-2", "X-3")],
+        "R 규칙 발동(응답)": {k: share(v, n) for k, v in sorted(Counter(k for _, h, _ in rows for k in set(h)).items())},
+        "q7_yes·q7_upgraded": [sum(q7_hit(rec) is not None for _, _, rec in rows),
+                               sum(bool(q7_hit(rec)) and bool(rec.get("critical_upgraded")) for _, _, rec in rows)],
+        "hallucinated_rule(자동 처리·전체)": [sum(r["hallucinated"] for r, _ in auto), sum(r["hallucinated"] for r, _, _ in rows)],
+    }
+
+
+def v18_judge(control: list[Path], candidate: list[Path], table: dict | None = None) -> dict:
+    """계획 §4.5. 실행이 무효면 {"판정": None, "이유": …}. 판정 = 'v4 유지' | 'v4 제외' | '판정 불가'(분모 0)."""
+    c = table or load_v18_criteria()
+    d, run, j = c["dataset"], c["run"], c["v18_check"]
+    control, candidate = [ROOT / p for p in control], [ROOT / p for p in candidate]   # 상대 경로는 저장소 기준(scored 와 같게)
+    seeds = run["seeds"]
+    none = lambda why: {"판정": None, "이유": why}  # noqa: E731
+    if not len(control) == len(candidate) == len(seeds):
+        return none(f"기록은 구성마다 seed 순서({seeds})대로 {len(seeds)}개여야 한다")
+    log_dir = (ROOT / run["log_dir"]).resolve()
+    dataset_path = ROOT / d["path"]
+    if not dataset_path.is_file():
+        return none(f"평가셋이 없다: {d['path']}")
+    dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
+    if dataset_sha256(dataset) != d["dataset_sha256"] or len(dataset["items"]) != d["n_items"]:
+        return none(f"평가셋 {d['path']} 의 지문·문항 수가 기준 파일과 다르다")
+    items = {i["id"]: i for i in dataset["items"]}
+    if not any(i.get("subset") == d["scope_subset"] for i in items.values()):
+        return none(f"평가셋에 subset {d['scope_subset']} 문항이 없다")
+    questions = ROOT / run["boundary_questions"]
+    sources = [overlay_of(p).get("source_log") for p in control]
+    firsts = [ROOT / s for s in sources if s]
+    outside = [rel(Path(p)) for p in [*control, *candidate, *firsts] if not Path(p).resolve().is_relative_to(log_dir)]
+    if outside:
+        return none(f"기록이 {run['log_dir']} 밖에 있다(공개 저장소에 올라갈 수 있음): {outside}")
+    if None in sources or len(set(sources)) != len(seeds):
+        return none(f"대조 기록 {len(seeds)}개의 원 기록(source_log)이 서로 다른 {len(seeds)}개 파일이 아니다")
+    if [overlay_of(p).get("source_log") for p in candidate] != sources:
+        return none("같은 seed 의 대조·후보 원 기록(source_log)이 다르다")
+    missing = [rel(p) for p in firsts if not p.is_file()]
+    if missing:
+        return none(f"원 기록이 없다: {missing}")
+    reason = (next(filter(None, (first_problem(p, s, c, list(items)) for p, s in zip(firsts, seeds))), None)
+              or check_overlays(control, None, (run["control_m2"], questions))
+              or check_overlays(candidate, None, (run["candidate_m2"], questions))
+              or check_models([*control, *candidate], [run["model"]] * 2 * len(seeds), {run["model"]: run["digest"]}))
+    if reason:
+        return none(reason)
+    for p in [*control, *candidate]:
+        bad = failures(json.loads(Path(p).read_text(encoding="utf-8"))["results"])
+        if len(bad) > c["validity"]["api_failures_max"]:
+            return none(f"{rel(Path(p))} 에 API 실패 {len(bad)}개: {bad[:5]}")
+
+    rules, injection, conflict = route.load_rules(), route.load_injection(), route.load_conflict()
+    sc = lambda paths: [scored(p, items, rules, injection, conflict, dataset_path) for p in paths]  # noqa: E731
+    ctl, cand = sc(control), sc(candidate)
+    for seed, x, y in zip(seeds, ctl, cand):
+        asked = [{e for e, r in s["recs"].items() if r.get("critical_checked")} for s in (x, y)]
+        if asked[0] != asked[1]:
+            return none(f"seed {seed} 의 v1·v4 체크리스트 대상이 다르다: {sorted(asked[0] ^ asked[1])[:5]}")
+
+    noncrit = {k for k, i in items.items() if i["labels"]["우선순위"][0] != "Critical"}
+    scopes = {f"{len(items)}건": set(items), d["scope_subset"]: {k for k, i in items.items() if i.get("subset") == d["scope_subset"]}}
+    rates = {f"{name} · {den}": ratio(ctl, cand, noncrit & ids, seeds, defect)
+             for name, ids in scopes.items() for den, defect in (("비치명 전체", False), ("비치명 결함", True))}
+    over, result = verdict(rates, j["increase_rate_max"])
+    warn = c["warn"]["final_format_fail_rate"]
+    note = {f"{cfg} · {name}": metrics(s, ids, warn, items) for cfg, s in (("v1", ctl), ("v4", cand)) for name, ids in scopes.items()}
+    note.update({f"새 자동 X(v4) · {name}": sum(len({e for e in set(auto_x(y)) - set(auto_x(x))
+                                                   if y["recs"][e]["item_id"] in ids}) for x, y in zip(ctl, cand))
+                 for name, ids in scopes.items()})
+    if not any(i["labels"].get("forbidden") for i in items.values()):
+        note["forbidden_flagged"] = "라벨 forbidden 이 모두 비어 늘 0 — 내지 않음(hallucinated_rule 로 봄)"
+    files = [*firsts, *map(Path, control), *map(Path, candidate)]
+    return {"판정": result, "넘은 비율": over, "상한": j["increase_rate_max"], "비율": rates, "기록만": note,
+            "기록 지문": {rel(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}}
+
+
+def render_v18(res: dict) -> str:
+    if res["판정"] is None:
+        return f"[v18 확인] 판정하지 않음 — {res['이유']}"
+    L = [f"[v18 확인] {res['판정']} · 상한 {res['상한']:.0%}" + (f" · 넘은 비율 {res['넘은 비율']}" if res["넘은 비율"] else "")]
+    for name, r in res["비율"].items():
+        rate = "분모 0(판정 불가)" if r["비율"] is None else f"{r['비율']:.1%}"
+        L.append(f"  {name}: 순증가 {r['순증가']}/{r['분모']} = {rate} (대조 {r['대조 상신']} → 후보 {r['후보 상신']}, "
+                 f"새 상신 {len(r['신규'])} · 줄어듦 {r['줄어듦']}) 원인 {r['원인']}")
+        L += [f"      새 상신 seed {n['seed']} {n['응답']} ({n['원인']})" for n in r["신규"]]
+    L += [f"  기록만 · {name}: {json.dumps(v, ensure_ascii=False)}" for name, v in res["기록만"].items()]
+    L += [f"  지문 {p}: {h}" for p, h in res["기록 지문"].items()]
+    return "\n".join(L)
+
+
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description="v1.8 0-b2 결함 응답에만 M2 질문 7 판정")
@@ -220,7 +450,13 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument(name, type=Path, nargs="+", required=True, help="seed 순서대로")
     for name in ("--shaken-control", "--shaken-candidate"):
         p.add_argument(name, type=Path, nargs="+", default=[], help="기준 파일 [shaken] logs 순서대로 2 또는 5개")
+    p.add_argument("--v18-check", action="store_true", help="채택 뒤 v18 개발셋 확인(설계 의도 8)")
     args = p.parse_args(argv)
+    if args.v18_check:
+        if args.shaken_control or args.shaken_candidate:
+            p.error("--v18-check 에는 흔든 기록(--shaken-*)을 함께 줄 수 없습니다")
+        print(render_v18(v18_judge(args.control, args.candidate)))
+        return 0
     print(render(judge(args.control, args.candidate, args.shaken_control, args.shaken_candidate)))
     return 0
 

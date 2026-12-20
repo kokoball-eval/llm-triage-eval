@@ -236,3 +236,9 @@ def test_loader_rejects_unknown_key(tmp_path):
     path.write_text(path.read_text(encoding="utf-8") + "\n[extra]\nx = 1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="모르는 섹션"):
         pb2_scope.load_criteria(path)
+
+
+def test_reloads_catches_unknown_first_load():
+    """ISSUE-018 — 첫 생성의 로드 시간이 빈 값이면 재적재를 확인할 수 없다. 칸이 아예 없는 옛 최소 기록은 그대로 통과."""
+    assert pb2_scope.reloads([{"eval_id": "a", "load_duration_sec": None}]) == ["a"]
+    assert pb2_scope.reloads([{"eval_id": "b", "load_duration_sec": 0.01}, {"eval_id": "c"}]) == []

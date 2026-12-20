@@ -173,7 +173,7 @@ def api_check(client, model: str, items: list[dict], crit: dict, server_log: Pat
         "JSON 제약(강제 여부)": {"ok": conflict_ok == len(conflict) and engine.get("grammar") == c["grammar"]
                           and grammar["컴파일"] > 0 and grammar["포기"] <= c["grammar_fallback_max"],
                           "일치": conflict_ok, "호출": len(conflict), "grammar": engine.get("grammar"), "서버 로그": grammar},
-        "seed": {"ok": all(r["success"] and r["load_duration_sec"] > 0 for r in same + other)   # 매번 새로 켜졌는가
+        "seed": {"ok": all(r["success"] and (r["load_duration_sec"] or 0) > 0 for r in same + other)   # 매번 새로 켜졌는가
                  and len(texts(same)) == 1
                  and len(texts(other)) >= c["seed_other_distinct_min"],
                  "같은 seed 종류": len(texts(same)), "다른 seed 종류": len(texts(other))},

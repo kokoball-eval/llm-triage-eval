@@ -15,7 +15,8 @@
 5. 기준선과 대조의 차이, D6-115 가 사람에게 간 경로는 기록만 한다(계획 §3.2·§3.5).
 6. 덧붙인 구성은 체크리스트 지문(method_assets_sha256)까지 지금 코드의 그 판과 같아야 한다. 측정 환경이 오염된 기록은 판정하지
    않는다(OBS-005): 첫 생성과 덧붙인 단계(체크리스트·폐기 확인·경계 질문) 어디서든 로드 시간이 gate.RELOAD_SEC 를 넘으면
-   재적재로 본다. 덧붙인 단계에 로드 시간이 없으면 확인할 수 없으므로 역시 판정하지 않는다.
+   재적재로 본다. 덧붙인 단계에 로드 시간이 없거나, 어느 단계든 로드 시간이 빈 값(None)이면 확인할 수 없으므로 역시 판정하지
+   않는다(ISSUE-018). 응답 수준에 로드 시간 칸이 아예 없는 기록(옛 최소 기록)만 0으로 읽는다.
 """
 
 import argparse
@@ -77,7 +78,7 @@ def reloads(results: list[dict]) -> list[str]:
     """설계 의도 6 — 재적재로 보이는(또는 확인할 수 없는) 응답."""
     out = []
     for r in results:
-        times = [r.get("load_duration_sec") or 0, *([r["boundary"].get("load_duration_sec")] if "boundary" in r else [])]
+        times = [r.get("load_duration_sec", 0), *([r["boundary"].get("load_duration_sec")] if "boundary" in r else [])]
         times += [a.get("load_duration_sec") for a in r.get("attempts", []) if a["kind"] in STAGES]
         if any(t is None or t > RELOAD_SEC for t in times):
             out.append(r["eval_id"] if "eval_id" in r else r["item_id"])

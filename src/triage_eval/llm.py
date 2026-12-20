@@ -22,6 +22,8 @@
    프로세스가 바뀐 호출은 걸린 시간 전체를 load_duration 으로 적는다(서버가 적재 시간만 따로 알려 주지 않아 상한값이다).
 10. 엔진 정보(record)를 읽지 못해도 예외를 내지 않고 error 로 적는다. 실행이 끝난 뒤 엔진이 죽어 있다고 몇 시간짜리 응답 기록을
    잃으면 안 된다. 정보가 빠진 기록은 판정 쪽(engine_check)이 거른다.
+11. (ISSUE-018) 서버가 숫자 칸을 비워(None) 보내도 응답을 잃지 않는다. 토큰 수·생성 시간은 0으로 읽는다. 로드 시간만은
+   None 그대로 남긴다. 0으로 덮으면 재적재를 확인할 수 없는 응답이 재적재 검사(OBS-005)를 통과하기 때문이다.
 """
 
 import hashlib
@@ -144,15 +146,15 @@ def generate(client, model: str, prompt: str, options: dict, schema: dict | None
         if think is None:   # 설계 의도 7
             think = MODEL_PROFILES[model]["think"] if model in MODEL_PROFILES else THINK   # 설계 의도 5
         r = client.generate(model=model, prompt=prompt, options=options, think=think, **extra)
-        eval_ns = r.get("eval_duration", 0)
+        eval_ns, n, load_ns = r.get("eval_duration") or 0, r.get("eval_count") or 0, r.get("load_duration", 0)   # 설계 의도 11
         return {
             "success": True,
-            "response_text": r.get("response", "").strip(),
+            "response_text": (r.get("response") or "").strip(),
             "elapsed_sec": round(time.perf_counter() - start, 3),
-            "load_duration_sec": round(r.get("load_duration", 0) / 1e9, 3),
-            "prompt_eval_count": r.get("prompt_eval_count"),
-            "eval_count": r.get("eval_count", 0),
-            "tokens_per_sec": round(r.get("eval_count", 0) / (eval_ns / 1e9), 2) if eval_ns > 0 else None,
+            "load_duration_sec": None if load_ns is None else round(load_ns / 1e9, 3),
+            "prompt_eval_count": r.get("prompt_eval_count") or 0,
+            "eval_count": n,
+            "tokens_per_sec": round(n / (eval_ns / 1e9), 2) if eval_ns > 0 else None,
             "error_message": None,
             "thinking_chars": len(r.get("thinking") or ""), **memory(client, model),   # 설계 의도 6
             **({"thinking": r.get("thinking") or ""} if given else {}),   # 설계 의도 7

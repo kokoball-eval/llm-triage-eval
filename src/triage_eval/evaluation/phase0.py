@@ -30,7 +30,8 @@
    기대 건수(봉인 risk 11·Critical 0 등)는 판정하지 않고 출력하며, 기록과 맞는지는 사람이 본다. 지문을 찾는 기록 파일은
    config 가 가리키는 저장소 문서다. IAA risk 보충 파일은 새로 만드는 것이라 기록 대신 병합 결과에 지문을 남긴다.
 9. (P0-D merge) group 은 문항 번호 하나로 둔다. 게임(개발 5개라 2분할이 2:3으로 기움)이나 group_hint(메타데이터 재유입)를
-   쓰지 않고, 라벨 메모의 '유사: <번호>' 쌍만 같은 묶음으로 묶는다(계획 §6.2). 봉인은 split final 이라 runner 가 --final
+   쓰지 않고, 라벨 메모의 '유사: <번호>' 쌍만 같은 묶음으로 묶는다(계획 §6.2). 봉인 메모는 '유사'와 번호를 콜론 없이
+   적었으므로, 메모에 '유사'가 있으면 그 메모의 C번호를 모두 묶는다('유사하지 않음'·'유사 아님' 같은 부정은 묶지 않음). 봉인은 split final 이라 runner 가 --final
    없이 돌리지 않는다.
 10. (P0-D merge) P0-D 시트는 위험이 없는 문항을 risk ["없음"]으로 적었다. 라벨 파일과 분할 기록 지문을 바꾸지 않으려고
    병합이 ["없음"] 단독만 [] 로 읽고 그 건수를 출력한다. 섞이거나 겹친 값·null 은 그대로 M2·M1 이다. --check 는 같은
@@ -387,7 +388,7 @@ def render(res: dict) -> str:
 
 RISKS = ("X-1", "X-2", "X-3")
 R2_GUIDE_OK = ("문의·건의", "판단보류")   # 설계 의도 10 — 기준서 §1 예외(확인 전 문의·건의)
-SIMILAR = re.compile(r"유사\s*:\s*((?:C\d+[\s,·]*)+)")
+NOT_SIMILAR = re.compile(r"유사\s*(하지\s*않|아님|없)|비유사|유사.{0,3}아니")   # 설계 의도 9 — 부정 표현은 묶지 않음
 
 
 def label_problems(lab: dict, table: dict) -> list[tuple[str, str]]:
@@ -418,7 +419,8 @@ def label_problems(lab: dict, table: dict) -> list[tuple[str, str]]:
 def similar_groups(ids: list[str], notes: dict[str, str]) -> tuple[dict[str, str], list[tuple[str, str]]]:
     """설계 의도 9 — ({문항: 묶음}, [세트 밖을 가리킨 (문항, 번호)]). 묶음 이름은 사슬 안 가장 작은 번호."""
     g = {i: i for i in ids}
-    pairs = [(i, j) for i, n in notes.items() for m in SIMILAR.findall(n or "") for j in re.findall(r"C\d+", m)]
+    pairs = [(i, j) for i, n in notes.items() if "유사" in (n or "") and not NOT_SIMILAR.search(n)
+             for j in re.findall(r"C\d+", n) if j != i]
     for _ in pairs:   # 쌍 수만큼 돌면 사슬 끝까지 퍼진다
         for a, b in pairs:
             if a in g and b in g:

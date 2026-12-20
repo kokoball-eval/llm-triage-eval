@@ -436,6 +436,12 @@ def test_merge_reports_missing_fields_and_overlaps_instead_of_crashing(merge_fil
     assert not paths["sealed_out"].exists() and not paths["dev_out"].exists()
 
 
+def test_similar_note_without_colon_and_negation():
+    g, _ = phase0.similar_groups(["C1", "C2", "C3", "C4", "C5"],
+                                 {"C2": "C1 과 유사한 증상", "C4": "C3 과 유사하지 않음", "C5": "C3·C4 랑 유사 아님"})
+    assert g == {"C1": "C1", "C2": "C1", "C3": "C3", "C4": "C4", "C5": "C5"}
+
+
 def test_similar_note_with_several_ids():
     g, _ = phase0.similar_groups(["C1", "C2", "C3"], {"C3": "유사: C2, C1 — 같은 증상"})
     assert set(g.values()) == {"C1"}

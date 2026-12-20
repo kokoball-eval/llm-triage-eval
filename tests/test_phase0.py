@@ -503,3 +503,13 @@ def test_label_problems_r2_uses_route_rule_and_splits_codes():
             assert route.priority_conflict(cls, pri) == ("R2" in route.route(
                 {}, f"[분류]: {cls}\n[우선순위]: {pri}\n[처리]: 개발 배정", True, True,
                 {"r3": {"closing_actions": [], "words": []}, "r4": {"words": []}}))
+
+
+def test_label_problems_allows_guideline_r2_exception_only():
+    """기준서 §1 — 확인 전 문의·건의의 판단보류는 라벨로 허용. route R2 는 그대로 막는다."""
+    table = route.load_conflict()
+    codes = lambda lab: [c for c, _ in phase0.label_problems(lab, table)]   # noqa: E731
+    assert codes(lab7(cls="문의·건의", pri="판단보류", act="정보 요청 후 보류")) == []
+    assert route.priority_conflict("문의·건의", "판단보류")
+    assert codes(lab7(cls="무관", pri="Minor", act="폐기")) == ["M4 R2 모순"]
+    assert codes(lab7(pri="해당 없음", act="개발 배정")) == ["M4 R2 모순"]

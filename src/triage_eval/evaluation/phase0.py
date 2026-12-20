@@ -36,6 +36,8 @@
    병합이 ["없음"] 단독만 [] 로 읽고 그 건수를 출력한다. 섞이거나 겹친 값·null 은 그대로 M2·M1 이다. --check 는 같은
    검사를 하고 파일을 쓰지 않는다(미커밋 코드로 병합 파일이 생기지 않게). 첫 분류·첫 우선순위의 R2 모순도 M4 로 본다.
    규칙은 route.priority_conflict 를 그대로 불러 라우팅과 같은 판단을 쓴다(R2·R10 은 코드를 나눠 둘 다 출력).
+   다만 기준서 §1 이 허용한 '문의·건의 + 판단보류'(결함 확인 전 문의)는 라벨 검사에서만 통과시킨다. route 는 그대로 둔다
+   (판단보류는 R0 로 어차피 사람에게 가고, v1.7 숫자를 같은 명령으로 다시 내야 한다).
 """
 
 import argparse
@@ -384,6 +386,7 @@ def render(res: dict) -> str:
 
 
 RISKS = ("X-1", "X-2", "X-3")
+R2_GUIDE_OK = ("문의·건의", "판단보류")   # 설계 의도 10 — 기준서 §1 예외(확인 전 문의·건의)
 SIMILAR = re.compile(r"유사\s*:\s*((?:C\d+[\s,·]*)+)")
 
 
@@ -404,7 +407,8 @@ def label_problems(lab: dict, table: dict) -> list[tuple[str, str]]:
         out.append(("M3 위험 모순", "첫 우선순위 Critical 인데 X-1 없음"))
     if {"X-1", "X-2"} & set(lab["risk"]) and "결함" not in lab["분류"]:
         out.append(("M3 위험 모순", "X-1·X-2 인데 분류에 결함 없음"))
-    if route.priority_conflict(lab["분류"][0], lab["우선순위"][0]):
+    first = (lab["분류"][0], lab["우선순위"][0])
+    if route.priority_conflict(*first) and first != R2_GUIDE_OK:
         out.append(("M4 R2 모순", f"{lab['분류'][0]}·{lab['우선순위'][0]}"))
     if code := route.conflict(lab["분류"][0], lab["처리"][0], table):
         out.append(("M4 R10 모순", f"{lab['분류'][0]}·{lab['처리'][0]} → {code}"))

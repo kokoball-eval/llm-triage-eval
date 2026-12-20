@@ -71,7 +71,7 @@ def overlay_of(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))["metadata"]["run_config"].get("m2_overlay", {})
 
 
-STAGES = ("critical_check", "discard_check")
+STAGES = ("critical_check", "discard_check", "discard_fix")   # discard_fix: v1.8 0-a2 (옛 기록에는 없다)
 
 
 def reloads(results: list[dict]) -> list[str]:

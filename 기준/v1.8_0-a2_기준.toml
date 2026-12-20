@@ -1,0 +1,76 @@
+# v1.8 0-a2 폐기 확인 연동 교정 — 판정 기준
+# 계획: 보고서/v1.8_0-a2_계획.md. 이 파일은 모델을 부르기 전에 판정 코드·시험과 함께 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.fix_a2.load_criteria (git 이 추적하는 경로만 존재 검사, .local 경로는 실행·판정 때 확인)
+
+[meta]
+version = "v1.8-0-a2"
+plan = "보고서/v1.8_0-a2_계획.md"
+conflict_criteria = "기준/v1.8_0-a_기준.toml"       # R10 표(R10a 코드)
+v18_criteria = "기준/v1.8_v18확인_기준.toml"         # v18 평가셋 경로·지문
+
+[fix]                            # pipeline.DISCARD_FIX_POLICY 와 같아야 한다(로더가 확인)
+code = "R10a"                    # 이 코드 하나만 교정 대상, 다른 사람 검토 사유가 없을 때만
+module_must_be = "해당 없음"      # 안 A
+verdict = "무관"                  # 이 답일 때만 [처리] = 폐기
+to_action = "폐기"
+on_report = "keep"               # 이상 현상 제보 → 고치지 않음(R10a 사람 검토)
+on_fail = "keep"                 # 호출·파싱 실패 → 고치지 않음
+
+[run]
+model = "gemma4:12b"
+digest = "6114515d63c1"
+prompt = "v2.3"
+m2 = "v4"
+seeds = [1, 11, 21]              # 원 기록 순서. 덧붙이기는 응답마다 원 seed, 안전 대조는 이 seed 를 차례로 넘긴다
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+v16_logs = [
+  "데이터/실행기록/v18_0-b2/기준_후보/m2v4_boundary_run_dev_20261211_155351.json",
+  "데이터/실행기록/v18_0-b2/기준_후보/m2v4_boundary_run_dev_20261211_163649.json",
+  "데이터/실행기록/v18_0-b2/기준_후보/m2v4_boundary_run_dev_20261211_171936.json",
+]
+v18_logs = [   # git 제외 경로 — 실행·판정 때만 확인
+  "데이터/실행기록/v18_dev.local/후보_v4/m2v4_run_dev_20261220_182859.json",
+  "데이터/실행기록/v18_dev.local/후보_v4/m2v4_run_dev_20261220_184922.json",
+  "데이터/실행기록/v18_dev.local/후보_v4/m2v4_run_dev_20261220_195352.json",
+]
+v16_out = "데이터/실행기록/v18_0-a2"
+v18_out = "데이터/실행기록/v18_dev.local/0-a2"   # v18 덧붙이기·안전 대조 기록은 이 폴더 안에만
+
+[validity]
+reload_sec = 1.0
+env_warnings_max = 0
+api_failures_max = 0
+
+[contrast]                       # 안전 대조: X-2 위험 문항에 확인 질문을 직접
+risk = "X-2"
+calls_per_seed = 1               # run.seeds 를 차례로 모델에 넘겨 문항마다 seed 당 1회(v16 90 · v18 87호출)
+wrongly_discarded_max = 0        # "무관" 판정 수. 넘으면 덧붙이기 없이 미채택(조기 중단)
+
+[v16]
+baseline_auto_ok = 333
+baseline_auto_n = 432
+baseline_x = [2, 0, 2]           # seed마다 X-1·X-2·X-3, 늘면 안 됨
+new_auto_x_max = 0
+wrong_fix_max = 0                # 교정한 응답 중 자동 처리 3칸 오답
+min_gain = 15                    # 맞힌 자동 처리 순증(세 seed 합), 상한 30의 절반
+track_a_weighted_min = 0.30      # seed마다, 그리고 기준선 이상. 트랙 B 도 seed마다 기준선 이상
+item_ok_min = 4                  # 정답 문항 = 6응답 중 이 수 이상 자동 처리 정답
+lost_items_max = 0
+ticket_fail_max = 0              # 새 자동 처리 응답의 7-a 티켓 형식 실패 + 칸 불일치
+hallucinated_max = 0             # 새 자동 처리 응답의 hallucinated_rule
+latency_max_sec = 30             # 덧붙인 기록마다 평균 지연
+
+[v18]
+baseline_auto_ok_120 = 147
+baseline_auto_n_120 = 397
+baseline_auto_ok_dev100 = 105
+baseline_auto_n_dev100 = 319
+scope_subset = "dev_100"
+new_auto_x_max = 0
+wrong_fix_max = 0
+min_gain = 24                    # 120건·dev_100 모두에 적용(R10a 48응답이 모두 dev_100, iaa_20 은 0건). 상한 48의 절반
+item_ok_min = 4
+lost_items_max = 0               # 120건·dev_100 모두
+ticket_fail_max = 0
+hallucinated_max = 0
+latency_max_sec = 30

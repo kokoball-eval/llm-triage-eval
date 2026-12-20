@@ -140,6 +140,16 @@ def route_logs(log_paths: list[Path], labels_path: Path, rules_path: Path = V17_
     return out
 
 
+def ticket_row(item: dict, text: str, tpl: dict) -> tuple[bool, bool, bool]:
+    """설계 의도 8 — 자동 처리 응답 하나의 (티켓 형식 실패, 칸 불일치, 티켓 글 날조). 0-a2 판정도 이 함수를 쓴다."""
+    tk = route.auto_ticket(item, text, tpl)
+    got, pred = parse_response(tk), parse_response(text)
+    off = (got.get("요약") != clean(route.ticket_title(item["input"], tpl))
+           or got.get("누락 정보 및 권장 조치") != route.ticket_missing(item["track"], pred, tpl)
+           or any(got.get(f) != pred.get(f) for f in FIELDS if f not in ("요약", "누락 정보 및 권장 조치")))
+    return not check_format(tk)["strict_pass"], off, detect(tk, build_input(item))["hallucinated"]
+
+
 def ticket_check(rows, routes, recs, items, weights, only_half, half) -> dict:
     """설계 의도 8 — 자동 처리 응답의 티켓 확인 1·2와 티켓 글 기준 출시 기준 값."""
     tpl = route.load_ticket()
@@ -150,14 +160,10 @@ def ticket_check(rows, routes, recs, items, weights, only_half, half) -> dict:
         if t:   # 사람 검토 — 모델 8칸 그대로
             new_rows.append(r)
             continue
-        item, text = items[r["item_id"]], recs[r["eval_id"]]["response_text"]
-        tk = route.auto_ticket(item, text, tpl)
-        got, pred = parse_response(tk), parse_response(text)
-        format_fail += not check_format(tk)["strict_pass"]
-        mismatch += (got.get("요약") != clean(route.ticket_title(item["input"], tpl))
-                     or got.get("누락 정보 및 권장 조치") != route.ticket_missing(item["track"], pred, tpl)
-                     or any(got.get(f) != pred.get(f) for f in FIELDS if f not in ("요약", "누락 정보 및 권장 조치")))
-        new_rows.append({**r, "hallucinated": detect(tk, build_input(item))["hallucinated"]})
+        bad, off, halluc = ticket_row(items[r["item_id"]], recs[r["eval_id"]]["response_text"], tpl)
+        format_fail += bad
+        mismatch += off
+        new_rows.append({**r, "hallucinated": halluc})
     present = {items[r["item_id"]].get("quality") for r, _ in pick if items[r["item_id"]]["track"] == "A"}
     w = weights if only_half is None else {q: v for q, v in weights.items() if q in present}
     before = release.summarize([r for r, _ in pick], [t for _, t in pick], items, w)

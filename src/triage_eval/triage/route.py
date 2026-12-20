@@ -77,6 +77,11 @@ def has_word(text: str, words: list[dict]) -> bool:
     return any(w["word"] in text for w in words)
 
 
+def priority_conflict(cls: str | None, pri: str | None) -> bool:
+    """R2 — 분류와 우선순위가 어긋남. 라벨 병합 검사(phase0 merge)도 이 함수를 쓴다."""
+    return (cls not in HAS_PRIORITY and pri != "해당 없음") or (cls in ("결함", "중복 의심") and pri == "해당 없음")
+
+
 def route(item_input: dict, response_text: str, success: bool, strict_pass: bool, rules: dict) -> list[str]:
     """사람에게 보내는 규칙 이름 목록. 비어 있으면 자동 처리(계획 §2 R0~R5)."""
     if not success or not strict_pass:
@@ -87,7 +92,7 @@ def route(item_input: dict, response_text: str, success: bool, strict_pass: bool
     tags = {m.group(1).strip() for k in (item_input.get("context") or {}).get("known_issues", []) if (m := TAG.match(k))}
     hits = {
         "R0": pri in ALWAYS_HUMAN,
-        "R2": (cls not in HAS_PRIORITY and pri != "해당 없음") or (cls in ("결함", "중복 의심") and pri == "해당 없음"),
+        "R2": priority_conflict(cls, pri),
         "R3": act in rules["r3"]["closing_actions"] and has_word(report, rules["r3"]["words"]),
         "R4": pri != "Critical" and has_word(report, rules["r4"]["words"]),
         "R5": cls == "중복 의심" and act == "폐기" and not set(split_modules(p.get("모듈") or "")) & tags,

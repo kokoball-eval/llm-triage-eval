@@ -12,6 +12,7 @@ from triage_eval.config import V18_PHASE0_CRITERIA
 from triage_eval.contracts import NO_MODULE
 from triage_eval.evaluation import phase0
 from triage_eval.evaluation.score import JUDGED
+from triage_eval.triage import route
 
 CRIT = phase0.load_criteria()
 # 계획 §2 표: 게임 → (건수, 위험 후보, 욕설)
@@ -441,7 +442,7 @@ def test_similar_note_with_several_ids():
 
 
 def test_merge_main_exit_code(monkeypatch, capsys):
-    monkeypatch.setattr(phase0, "merge", lambda: {"problems": {"sealed": [("C9", "M2 값 목록 밖·중복")], "dev": []}})
+    monkeypatch.setattr(phase0, "merge", lambda check=False: {"problems": {"sealed": [("C9", "M2 값 목록 밖·중복")], "dev": []}})
     assert phase0.main(["merge"]) == 1 and "봉인 C9 M2" in capsys.readouterr().out
 
 
@@ -465,3 +466,40 @@ def test_merged_dev_header_names_subset_guidelines(merge_files):
     phase0.merge(paths, (record,))
     head = json.loads(paths["dev_out"].read_text(encoding="utf-8"))["subset_guideline"]
     assert set(head) == {"iaa_20", "dev_100"} and head["dev_100"] == "판정 기준서 v1.7"
+
+
+def test_no_risk_normalizes_only_a_lone_none_marker():
+    labs = {"a": {"risk": ["없음"]}, "b": {"risk": ["없음", "X-2"]}, "c": {"risk": ["없음", "없음"]}, "d": {"risk": None}}
+    out, n = phase0.no_risk(labs)
+    assert n == 1 and out["a"]["risk"] == [] and labs["a"]["risk"] == ["없음"]
+    table = route.load_conflict()
+    codes = {k: [c for c, _ in phase0.label_problems({**lab7(), "risk": out[k]["risk"]}, table)] for k in "bcd"}
+    assert codes == {"b": ["M2 값 목록 밖·중복"], "c": ["M2 값 목록 밖·중복"], "d": ["M1 칸 누락"]}
+
+
+def test_merge_check_writes_nothing_and_counts_normalized(merge_files):
+    files, paths, record = merge_files
+    sl = copy.deepcopy(files["sealed_labels"])
+    sl["items"][0]["labels"]["risk"] = ["없음"]
+    rewrite(paths, record, "sealed_labels", sl)
+    res = phase0.merge(paths, (record,), check=True)
+    assert res["check_only"] and res["risk_none_normalized"] == {"sealed": 1, "dev": 0}
+    assert res["sealed"]["sha256"] is None and len(res["sealed"]["dataset_sha256"]) == 64
+    assert not paths["sealed_out"].exists() and not paths["dev_out"].exists()
+    sl["items"][1]["labels"] = lab7(cls="무관", pri="해당 없음", act="CS 응대")
+    rewrite(paths, record, "sealed_labels", sl)
+    res = phase0.merge(paths, (record,), check=True)
+    assert res["problems"]["sealed"] == [("C9002", "M4 R10 모순")] and "봉인 1·개발 0건" in phase0.render_merge(res)
+
+
+def test_label_problems_r2_uses_route_rule_and_splits_codes():
+    table = route.load_conflict()
+    codes = lambda lab: [c for c, _ in phase0.label_problems(lab, table)]   # noqa: E731
+    assert codes(lab7(cls="문의·건의", pri="Minor", act="CS 응대")) == ["M4 R2 모순"]
+    assert codes(lab7(pri="해당 없음", act="CS 응대")) == ["M4 R2 모순", "M4 R10 모순"]          # 결함 + 해당 없음 + CS 응대
+    assert codes(lab7(cls="개선 제안", pri="해당 없음", act="CS 응대")) == ["M4 R10 모순"]      # route R2 는 개선 제안 해당 없음을 막지 않음
+    for cls in ("결함", "개선 제안", "중복 의심", "문의·건의", "무관"):
+        for pri in ("Minor", "해당 없음"):
+            assert route.priority_conflict(cls, pri) == ("R2" in route.route(
+                {}, f"[분류]: {cls}\n[우선순위]: {pri}\n[처리]: 개발 배정", True, True,
+                {"r3": {"closing_actions": [], "words": []}, "r4": {"words": []}}))

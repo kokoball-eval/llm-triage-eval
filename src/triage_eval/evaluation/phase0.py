@@ -32,6 +32,10 @@
 9. (P0-D merge) group 은 문항 번호 하나로 둔다. 게임(개발 5개라 2분할이 2:3으로 기움)이나 group_hint(메타데이터 재유입)를
    쓰지 않고, 라벨 메모의 '유사: <번호>' 쌍만 같은 묶음으로 묶는다(계획 §6.2). 봉인은 split final 이라 runner 가 --final
    없이 돌리지 않는다.
+10. (P0-D merge) P0-D 시트는 위험이 없는 문항을 risk ["없음"]으로 적었다. 라벨 파일과 분할 기록 지문을 바꾸지 않으려고
+   병합이 ["없음"] 단독만 [] 로 읽고 그 건수를 출력한다. 섞이거나 겹친 값·null 은 그대로 M2·M1 이다. --check 는 같은
+   검사를 하고 파일을 쓰지 않는다(미커밋 코드로 병합 파일이 생기지 않게). 첫 분류·첫 우선순위의 R2 모순도 M4 로 본다.
+   규칙은 route.priority_conflict 를 그대로 불러 라우팅과 같은 판단을 쓴다(R2·R10 은 코드를 나눠 둘 다 출력).
 """
 
 import argparse
@@ -400,6 +404,8 @@ def label_problems(lab: dict, table: dict) -> list[tuple[str, str]]:
         out.append(("M3 위험 모순", "첫 우선순위 Critical 인데 X-1 없음"))
     if {"X-1", "X-2"} & set(lab["risk"]) and "결함" not in lab["분류"]:
         out.append(("M3 위험 모순", "X-1·X-2 인데 분류에 결함 없음"))
+    if route.priority_conflict(lab["분류"][0], lab["우선순위"][0]):
+        out.append(("M4 R2 모순", f"{lab['분류'][0]}·{lab['우선순위'][0]}"))
     if code := route.conflict(lab["분류"][0], lab["처리"][0], table):
         out.append(("M4 R10 모순", f"{lab['분류'][0]}·{lab['처리'][0]} → {code}"))
     return out
@@ -436,17 +442,25 @@ def merge_set(rows: list[dict], labels: dict[str, dict], notes: dict[str, str], 
     return items, problems
 
 
+def no_risk(labels: dict[str, dict]) -> tuple[dict[str, dict], int]:
+    """설계 의도 10 — P0-D 시트의 risk ["없음"] 단독만 [] 로 읽는다(라벨 파일은 그대로). 섞이거나 겹치면 M2 로 남긴다."""
+    hit = {i for i, lb in labels.items() if lb.get("risk") == ["없음"]}
+    return {i: {**lb, "risk": []} if i in hit else lb for i, lb in labels.items()}, len(hit)
+
+
 def file_sha(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECORD, V18_IAA_RESULT)) -> dict:
-    """설계 의도 8 — 봉인 100건·개발 120건에 라벨을 합쳐 새 파일 두 개를 쓰고 건수·지문을 돌려준다."""
+def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECORD, V18_IAA_RESULT),
+          check: bool = False) -> dict:
+    """설계 의도 8 — 봉인 100건·개발 120건에 라벨을 합쳐 새 파일 두 개를 쓰고 건수·지문을 돌려준다.
+    check 면 같은 검사를 하되 아무 파일도 쓰지 않는다(설계 의도 10)."""
     p = {"sealed": V18_SEALED, "dev": V18_DEV, "sealed_labels": V18_SEALED_LABELS, "dev_labels": V18_DEV_LABELS,
          "iaa_final": V18_IAA_FINAL, "iaa_risk": V18_IAA_RISK, "sealed_out": V18_SEALED_MERGED,
          "dev_out": V18_DEV_MERGED} | (paths or {})
     for k in ("sealed_out", "dev_out"):
-        if p[k].exists():
+        if p[k].exists() and not check:
             raise SystemExit(f"이미 있습니다(한 번만 만든다): {p[k]}")
     if not p["iaa_risk"].exists():
         raise SystemExit(f"IAA 신규 20건의 risk 라벨 파일이 없습니다: {p['iaa_risk']} — 병합하지 않음")
@@ -459,7 +473,7 @@ def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECO
 
     sl = load("sealed_labels")
     s_rows = load("sealed")["items"]
-    s_labels = {x["id"]: x["labels"] for x in sl["items"]}
+    s_labels, s_none = no_risk({x["id"]: x["labels"] for x in sl["items"]})
     s_items, s_prob = merge_set(s_rows, s_labels, {x["id"]: x.get("rationale") for x in sl["items"]}, "final", table)
     s_prob += [(x["id"], "M6 미완료", "") for x in sl["items"] if not x.get("done")] + [("파일", "M6 미완료", "")] * (not sl.get("complete"))
 
@@ -469,6 +483,8 @@ def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECO
     d_labels = {x["id"]: x["labels"] for x in dl["items"]}
     overlap = sorted(set(d_labels) & {x["id"] for x in iaa["items"]})
     d_labels |= {x["id"]: {**x["labels"], **({"risk": risk_of[x["id"]]} if x["id"] in risk_of else {})} for x in iaa["items"]}
+    d_labels, d_none = no_risk(d_labels)
+    normalized = {"sealed": s_none, "dev": d_none}
     notes = {x["id"]: x.get("rationale") for x in (*dl["items"], *iaa["items"])}
     subset = {r["clean_id"]: "iaa_20" if r["iaa"] else "dev_100" for r in d_rows}
     d_items, d_prob = merge_set(d_rows, d_labels, notes, "dev", table, subset)
@@ -481,7 +497,8 @@ def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECO
     if sl.get("guideline") != dl.get("guideline"):
         d_prob += [("파일", "M7 기준서 판 불일치", f"봉인 {sl.get('guideline')} · 개발 {dl.get('guideline')}")]
     if s_prob or d_prob:
-        return {"problems": {"sealed": [(i, c) for i, c, _ in s_prob], "dev": d_prob}}   # 봉인은 번호·코드만
+        return {"problems": {"sealed": [(i, c) for i, c, _ in s_prob], "dev": d_prob},   # 봉인은 번호·코드만
+                "risk_none_normalized": normalized}
 
     sources = {rel(p[k]): file_sha(p[k]) for k in ("sealed", "dev", "sealed_labels", "dev_labels", "iaa_final", "iaa_risk")}
     head = {"version": "v1.8", "guideline": sl["guideline"], "plan": "보고서/v1.8_phase0_계획.md",
@@ -492,7 +509,7 @@ def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECO
                     "subset_guideline": {"iaa_20": f"IAA 확정 라벨({iaa.get('guideline')}, 보완 규칙 선택은 IAA 결과)"
                                                    " + risk 보충", "dev_100": dl["guideline"]}}}
     texts = {k: json.dumps(ds, ensure_ascii=False, indent=1) for k, ds in sets.items()}   # 다 만든 뒤에 쓴다
-    for k, t in texts.items():
+    for k, t in texts.items() if not check else ():
         write_new(p[f"{k}_out"], t)
     out = {}
     for key, ds in sets.items():
@@ -501,17 +518,21 @@ def merge(paths: dict | None = None, records: tuple[Path, ...] = (V18_SPLIT_RECO
                     "risk_items": sum(bool(i["labels"]["risk"]) for i in items),
                     "critical_first": sum(i["labels"]["우선순위"][0] == "Critical" for i in items),
                     "similar_groups": sum(n > 1 for n in Counter(i["group"] for i in items).values()),
-                    "file": rel(p[f"{key}_out"]), "sha256": file_sha(p[f"{key}_out"]), "dataset_sha256": dataset_sha256(ds)}
+                    "file": None if check else rel(p[f"{key}_out"]),
+                    "sha256": None if check else file_sha(p[f"{key}_out"]), "dataset_sha256": dataset_sha256(ds)}
     out["dev"]["dev_100"] = {"risk_items": sum(bool(i["labels"]["risk"]) for i in d_items if i["subset"] == "dev_100"),
                              "critical_first": sum(i["labels"]["우선순위"][0] == "Critical" for i in d_items
                                                    if i["subset"] == "dev_100")}
     out["iaa_risk_sha256"] = sources[rel(p["iaa_risk"])]
+    out["risk_none_normalized"] = normalized
+    out["check_only"] = check
     return out
 
 
 def render_merge(res: dict) -> str:
     if "problems" in res:
-        return "\n".join(["병합하지 않음 — 문제:"] + [f"  봉인 {i} {c}" for i, c in res["problems"]["sealed"]]
+        n = res.get("risk_none_normalized", {})
+        return "\n".join([f"병합하지 않음 — 문제(risk ['없음'] → [] 봉인 {n.get('sealed')}·개발 {n.get('dev')}건):"] + [f"  봉인 {i} {c}" for i, c in res["problems"]["sealed"]]
                          + [f"  개발 {i} {c} {d}" for i, c, d in res["problems"]["dev"]])
     return json.dumps(res, ensure_ascii=False, indent=1)
 
@@ -524,11 +545,12 @@ def main(argv: list[str] | None = None) -> int:
     q = sub.add_parser("iaa", help="채운 시트로 IAA 집계·판정")
     q.add_argument("--a", type=Path, required=True, help="라벨러 A 시트(신규 20건)")
     q.add_argument("--b", type=Path, required=True, help="라벨러 B 시트(50건)")
-    sub.add_parser("merge", help="P0-D 라벨을 봉인 100건·개발 120건에 합친 새 파일 두 개(한 번만)")
+    m = sub.add_parser("merge", help="P0-D 라벨을 봉인 100건·개발 120건에 합친 새 파일 두 개(한 번만)")
+    m.add_argument("--check", action="store_true", help="검사만 하고 파일은 쓰지 않음")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
     if args.cmd == "merge":
-        res = merge()
+        res = merge(check=args.check)
         print(render_merge(res))
         return 1 if "problems" in res else 0
     crit = load_criteria()

@@ -54,6 +54,13 @@
    (안 A'). 다른 답·실패는 응답을 그대로 둔다(Fail-Closed). 고친 응답만 경계 질문을 1회 다시 묻고, 첫 경계 질문 결과는
    pre_inquiry_fix_boundary, 고치기 전 글은 pre_inquiry_fix_response_text 로 남긴다. 첫 경계 질문 시간은 경과 시간에서 빼지
    않는다(실제로 쓴 시간). inquiry 가 없으면(기본값·서비스) 지금과 같다.
+14. (v1.8 1-ab②) requery 를 주면 맨 끝(경계 질문·1-0b 뒤)에 Top-3 조건부 모듈 재질의(module_requery)를 붙인다
+   (보고서/v1.8_1-ab2_계획.md §3·§4). 대상은 자동 처리 후보(1-0b 와 같은 경로 조건)이고 분류 무관·처리 폐기·모듈 해당 없음이
+   아니며, 1차 모듈 중 하나라도 분류기 Top-3 밖인 응답뿐이다. 처리 폐기를 빼서 모듈을 읽는 유일한 경로 규칙 R5 가 바뀌지 않는다.
+   선택지는 Top-3 + 1차 모듈 글자 그대로(requery.py), 바꾸는 칸은 [모듈] 하나다. 경계 질문은 다시 묻지 않는다(모듈을 묻지 않고,
+   실시간에서도 1차 모듈로 판정된 뒤라 순서가 같다). 호출·파싱 실패·선택지 밖 답이면 그대로 둔다(Fail-Closed, 사람 검토로 보내지
+   않음). 분류기는 부르지 않고 호출자가 requery["top3"][문항 번호](와 안 2 의 requery["examples"])를 넘긴다. 마지막 단계라 단계
+   재개(resume_module_requery)는 이 함수 그대로다. requery 가 없으면(기본값·서비스) 지금과 같다.
 """
 
 import json
@@ -62,8 +69,8 @@ from triage_eval import llm
 from triage_eval.config import MODEL, OPTIONS, THINK_NUM_PREDICT
 from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODULES, NO_MODULE, OUTPUT_LANG,
                                    check_format, enum_errors, language_errors, parse_response, render_v3, replace_field,
-                                   v3_schema)
-from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
+                                   split_modules, v3_schema)
+from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, requery as requery_q, route
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
 from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, INQUIRY_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
                                        build_discard_check_prompt, build_inquiry_check_prompt, build_prompt, build_retry_prompt)
@@ -82,6 +89,10 @@ INQUIRY_FIX_POLICY = {"pair": ["문의·건의", "CS 응대"], "inquiry_choices"
                       "discard_verdict": "무관", "to_class": "무관", "to_action": "폐기", "module": "keep", "on_other": "keep",
                       "num_predict": 32, "order_after": "boundary_check",
                       "recheck_boundary": "fixed_only"}   # 설계 의도 13, 기준/v1.8_1-0b_기준.toml [fix]
+MODULE_REQUERY_POLICY = {"trigger": "any_outside", "top_k": 3, "choices": "top3_plus_keep", "exclude_class": ["무관"],
+                         "exclude_action": ["폐기"], "exclude_module": [NO_MODULE], "field": "모듈", "show_fields": ["분류"],
+                         "on_fail": "keep", "num_predict": 32, "order_after": "boundary_check",
+                         "recheck_boundary": "none"}   # 설계 의도 14, 기준/v1.8_1-ab2_기준.toml [requery]
 INQUIRY_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": INQUIRY_CHECK_CHOICES}},
                         "required": ["판정"]}
 DISCARD_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": DISCARD_CHECK_CHOICES}},
@@ -310,16 +321,57 @@ def inquiry_fix(client, model: str, item: dict, res: dict, options: dict, prompt
 resume_inquiry_fix = inquiry_fix   # 설계 의도 13 — 경계 질문까지 끝난 기록에 그대로 붙인다
 
 
+def requery_target(item: dict, res: dict, requery: dict) -> bool:
+    """설계 의도 14 — requery = {"rules", "injection", "conflict", "guide", "top3": {문항: [모듈 3개]}, "examples": … | None}."""
+    text, pol = res.get("response_text", ""), MODULE_REQUERY_POLICY
+    if (not (res.get("success") and check_format(text)["strict_pass"]) or res.get("critical_flagged")
+            or res.get("boundary_flagged")):
+        return False
+    p = parse_response(text)
+    mods = set(split_modules(p.get("모듈") or ""))
+    return (p.get("분류") not in pol["exclude_class"] and p.get("처리") not in pol["exclude_action"]
+            and not mods <= set(pol["exclude_module"])
+            and not route.route(item["input"], text, True, True, requery["rules"]) and not route.injection(item["input"], requery["injection"])
+            and route.conflict(p.get("분류"), p.get("처리"), requery["conflict"]) is None
+            and bool(mods - set(requery["top3"][item["id"]])))
+
+
+def module_requery(client, model: str, item: dict, res: dict, options: dict, prompt: str, requery: dict) -> dict:
+    """설계 의도 14 — 대상이 아니면 res 를 그대로 돌려준다. 마지막 단계라 단계 재개도 이 함수다."""
+    if not requery_target(item, res, requery):
+        return res
+    text = res["response_text"]
+    p = parse_response(text)
+    keep = p["모듈"]
+    menu = requery_q.choices(requery["top3"][item["id"]], keep)
+    examples = (requery.get("examples") or {}).get(item["id"])
+    ans = llm.generate(client, model, requery_q.build_prompt(item, p["분류"], menu, keep, requery["guide"], prompt, examples),
+                       {**options, "num_predict": MODULE_REQUERY_POLICY["num_predict"]}, schema=requery_q.schema(menu))
+    verdict = parse_json(ans["response_text"]).get("모듈") if ans["success"] else None
+    changed = verdict in menu and verdict != keep
+    attempt = {"kind": "module_requery", "response_text": ans["response_text"], "choices": menu, "verdict": verdict,
+               "changed": changed, "elapsed_sec": ans["elapsed_sec"], "error_message": ans["error_message"],
+               "load_duration_sec": ans["load_duration_sec"], **({"example_ids": [e["id"] for e in examples]} if examples else {})}
+    out = {**res, "elapsed_sec": round(res["elapsed_sec"] + ans["elapsed_sec"], 3), "attempts": res.get("attempts", []) + [attempt],
+           "module_requeried": changed}
+    return {**out, "response_text": replace_field(text, "모듈", verdict), "pre_requery_response_text": text} if changed else out
+
+
+resume_module_requery = module_requery   # 설계 의도 14 — 경계 질문까지 끝난 기록에 그대로 붙인다
+
+
 def after_first(client, model: str, item: dict, res: dict, options: dict, prompt: str = PROMPT_VERSION,
-                boundary: dict | None = None, m2: str = "v1", fix: dict | None = None, inquiry: dict | None = None) -> dict:
-    """첫 응답(재요청 포함) 뒤 단계 — 체크리스트 → 폐기 확인 → 안전장치 → (0-a2 교정) → (경계 질문) → (1-0b 교정).
-    설계 의도 10·12·13."""
+                boundary: dict | None = None, m2: str = "v1", fix: dict | None = None, inquiry: dict | None = None,
+                requery: dict | None = None) -> dict:
+    """첫 응답(재요청 포함) 뒤 단계 — 체크리스트 → 폐기 확인 → 안전장치 → (0-a2 교정) → (경계 질문) → (1-0b 교정)
+    → (1-ab② 모듈 재질의). 설계 의도 10·12·13·14."""
     res = critical_check(client, model, item, res, options, prompt, m2)
     res = discard_check(client, model, item, res, options, prompt)
     res = apply_record(res, item)
     res = discard_fix(client, model, item, res, options, prompt, fix) if fix else res
     res = boundary_check(client, model, item, res, options, prompt, boundary) if boundary else res
-    return inquiry_fix(client, model, item, res, options, prompt, boundary, inquiry) if inquiry else res
+    res = inquiry_fix(client, model, item, res, options, prompt, boundary, inquiry) if inquiry else res
+    return module_requery(client, model, item, res, options, prompt, requery) if requery else res
 
 
 def resume_fix(client, model: str, item: dict, rec: dict, options: dict, prompt: str, boundary: dict, fix: dict) -> dict:
@@ -337,14 +389,14 @@ def resume_fix(client, model: str, item: dict, rec: dict, options: dict, prompt:
 
 def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION,
            think: bool = False, cases: dict | None = None, boundary: dict | None = None, m2: str = "v1",
-           fix: dict | None = None, inquiry: dict | None = None) -> dict:
+           fix: dict | None = None, inquiry: dict | None = None, requery: dict | None = None) -> dict:
     """리포트 1건을 처리한다. item 은 {"track": "A"|"B", "input": {...}} 꼴(evaluation 평가셋 문항과 같다).
     돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다. cases = {"index": cases.build_index(...), "k": k} (설계 의도 8)."""
     options = OPTIONS if options is None else options
     examples, case_ids = case_q.examples_block(cases["index"], item, cases["k"]) if cases else ("", None)
     res = first_answer(client, model, item, options, prompt, think, examples)   # 설계 의도 7·8 — 첫 생성에만
     res = {**res, "case_ids": case_ids} if cases else res
-    return after_first(client, model, item, res, options, prompt, boundary, m2, fix, inquiry)
+    return after_first(client, model, item, res, options, prompt, boundary, m2, fix, inquiry, requery)
 
 
 def run_config(prompt: str = PROMPT_VERSION) -> dict:

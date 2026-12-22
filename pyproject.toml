@@ -31,6 +31,7 @@ triage-0b1 = "triage_eval.evaluation.pb2_scope:main"     # (v1.8 0-b1) P-B2 이�
 triage-0b2 = "triage_eval.evaluation.m2_q7:main"         # (v1.8 0-b2) 결함 응답에만 M2 질문 7 덧붙이기 판정
 triage-0a2 = "triage_eval.evaluation.fix_a2:main"        # (v1.8 0-a2) 폐기 확인 연동 교정 덧붙이기·안전 대조·판정
 triage-1-0b = "triage_eval.evaluation.fix_b:main"        # (v1.8 1-0b) 무관 불만 글 판별 보강 덧붙이기·안전 대조·판정
+triage-1-ab2 = "triage_eval.evaluation.requery_ab2:main"   # (v1.8 1-ab②) Top-3 조건부 모듈 재질의 덧붙이기·판정
 triage-serve = "triage_service.cli:main"                  # 작업 페이지 (http://127.0.0.1:8000)
 
 # src/triage_eval 을 패키지로 설치한다. uv 가 편집 가능 모드로 설치하므로 코드를 고치면 바로 반영되고,

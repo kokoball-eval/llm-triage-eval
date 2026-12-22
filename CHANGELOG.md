@@ -11,6 +11,10 @@
 
 **답하려는 질문:** 링크만으로 BTS 등록·배정까지 가려면 무엇을 고도화해야 하고, 그 전에 무엇을 먼저 단단히 해야 하는가?
 
+### 추가 (평가: v1.8 1-ab②)
+
+- 1-ab② Top-3 조건부 모듈 재질의 준비([1-ab② 계획](보고서/v1.8_1-ab2_계획.md)): 경계 질문 뒤 맨 끝 opt-in 단계 `module_requery`(`after_first`·`triage`의 `requery=None` 기본값이라 서비스·기존 명령은 그대로). 자동 처리 후보 중 분류 무관·처리 폐기·모듈 해당 없음이 아니고 1차 모듈 중 하나라도 1-ab① 분류기 Top-3 밖인 응답(v16 110·v18 120건 140·dev_100 104응답)에만 Top-3 + 1차 모듈 유지 4지선다로 `[모듈]` 한 칸을 다시 묻는다(Fail-Closed, 경계 질문 재실행 없음). 모듈 설명 11개 `기준/v1.8_1-ab2_모듈설명.toml`, 질문 글 `triage/requery.py`, `uv run triage-1-ab2 run · judge`(분류기는 run 에서만 지연 로드, 실시간 Top-3 == 저장 예측, v16 선행 조기 중단, 안 2 = 학습 286건 유사 사례 k=3 의 안 1 대비 비교), 기준 `기준/v1.8_1-ab2_기준.toml`, 시험 `tests/test_requery_ab2.py`.
+
 ### 추가 (평가: v1.8 1-0b)
 
 - 1-0b 무관 불만 글 판별 보강 준비([1-0b 계획](보고서/v1.8_1-0b_계획.md)): 경계 질문 뒤 opt-in 단계 `inquiry_fix`(`after_first`·`triage`의 `inquiry=None` 기본값이라 서비스·기존 명령은 그대로). 자동 처리 후보 중 (문의·건의, CS 응대) 응답에만 분류 재확인(C-3a) → 폐기 확인을 묻고 둘 다 "무관"이면 [분류] 무관·[처리] 폐기로 고친다(모듈 유지, Fail-Closed). 고친 응답만 경계 질문을 다시 묻고 첫 경계 질문은 `pre_inquiry_fix_boundary`로 남긴다(재적재·실패 검사 포함). `uv run triage-1-0b run · contrast · judge`, 기준 파일 `기준/v1.8_1-0b_기준.toml`(변형 세트 24건 지문 `b7758b8f…`), 시험 `tests/test_fix_b.py`.

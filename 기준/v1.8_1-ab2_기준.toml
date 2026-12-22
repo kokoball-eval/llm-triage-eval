@@ -1,0 +1,108 @@
+# v1.8 1-ab② Top-3 조건부 모듈 재질의 — 판정 기준
+# 계획: 보고서/v1.8_1-ab2_계획.md. 이 파일은 모델을 부르기 전에 판정 코드·시험과 함께 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.requery_ab2.load_criteria (git 이 추적하는 경로만 존재 검사, .local 경로는 실행·판정 때 확인)
+
+[meta]
+version = "v1.8-1-ab2"
+plan = "보고서/v1.8_1-ab2_계획.md"
+guideline = "문서/판정_기준서.md"                       # §3 모듈, M-1
+classifier_criteria = "기준/v1.8_1-ab1_기준.toml"      # 분류기 A 설정(모델·판·가중치 해시·학습 글)
+conflict_criteria = "기준/v1.8_0-a_기준.toml"
+v18_criteria = "기준/v1.8_v18확인_기준.toml"
+module_guide = "기준/v1.8_1-ab2_모듈설명.toml"          # 1-ab②-B 승인(2026-12-22), 11개 전원. 로더가 load_module_guide 로 검사
+
+# ── 재질의 정책 (계획 §3·§4) — pipeline.MODULE_REQUERY_POLICY 와 같아야 한다 ──
+[requery]
+trigger = "any_outside"                        # ② LLM 모듈 중 하나라도 분류기 Top-3 밖
+top_k = 3
+choices = "top3_plus_keep"                     # Top-3(확률 순) + 1차 모듈 문자열 그대로
+exclude_class = ["무관"]
+exclude_action = ["폐기"]                      # 0-a2 교정 포함. R5 가 모듈을 읽으므로 경로 불변 보장
+exclude_module = ["해당 없음"]
+field = "모듈"                                 # 이 칸만 바꾼다
+show_fields = ["분류"]                         # 1차 응답에서 보여 주는 칸. 우선순위·처리는 주지 않는다
+on_fail = "keep"                               # 호출·파싱 실패, 선택지 밖 답 = 1차 모듈 유지(사람 검토로 보내지 않음)
+num_predict = 32
+order_after = "boundary_check"                 # … → discard_fix → boundary_check → module_requery
+recheck_boundary = "none"                      # 경계 질문은 모듈을 묻지 않는다. R6 은 1차 응답으로 판정된 그대로(계획 §4.2)
+
+[variant_b]                                    # 안 2 — 안 1 + 유사 승인 사례
+examples_from = "데이터/학습/v17_학습_300건.json"
+example_pool_exclude_module = ["해당 없음"]       # 정답 모듈이 해당 없음인 14건은 검색 풀에서 뺀다 → 286건
+example_module_format = "single"              # 학습 300건의 정답 모듈은 모두 값 하나. 그 값 그대로(/ 병기 없음)
+k = 3
+similarity = "e5_cosine"                       # 분류기와 같은 임베딩, 다시 학습 없음
+example_fields = ["title", "body", "모듈"]      # 분류·우선순위·처리·위험 표시는 지운다
+run_if = "a_not_early_stopped"                 # 안 1 이 v16 조기 중단이면 실행하지 않는다
+vs_a_min_gain = 0                              # 안 1 이 채택됐을 때: 안 1 대비 맞힌 자동 처리 순증 ≥ 0 (두 개발셋 모두)
+vs_a_wrong_fix_3 = "le"                        # 3칸 오교정 ≤ 안 1
+vs_a_wrong_fix_module = "le"                   # 모듈 오교정 ≤ 안 1
+early_stop = "v16_any_fail"                    # 안 2 도 v16 먼저, 하나라도 실패하면 v18 생략
+
+[classifier]
+candidate = "embedding"
+v16_predictions = "데이터/실행기록/v18_1-ab1/예측_개발용200.json"
+v16_predictions_sha256 = "07aaf7ecd251d426584e556014aa1a36ccbcd7218190043626ef3e7bc0be1cfb"   # LF
+v18_predictions = "데이터/실행기록/v18_dev.local/1-ab2/예측_v18_120건.json"                  # 실행 단계에서 생성
+live_equals_saved = true                       # 실행 중 계산한 Top-3 가 저장본과 다르면 무효
+
+[run]
+seeds = [1, 11, 21]
+prompt = "v2.3"
+m2 = "v4"
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+v16_logs = ["데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_163649.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_171936.json"]
+v18_logs = ["데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_182859.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_184922.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_195352.json"]
+v16_out = "데이터/실행기록/v18_1-ab2"
+v18_out = "데이터/실행기록/v18_dev.local/1-ab2"   # v18 기록은 이 폴더 밖이면 판정 명령이 받지 않는다
+early_stop = "v16_any_fail"                    # v16 판정 조건 #1~#9 중 하나라도 실패하면 v18·안 2 를 돌리지 않고 미채택(v18 미실행)
+
+[validity]
+model = "gemma4:12b"
+model_digest = "6114515d63c1"
+reload_sec = 1.0
+api_fail_max = 0
+env_warning_max = 0
+latency_max_sec = 30                           # 분류기 추론 시간 포함
+
+# ── 판정 (계획 §7.2) ──
+[v16]
+baseline_auto_ok = 363
+baseline_auto_n = 462
+baseline_module_ok = 400
+baseline_x = [2, 0, 2]
+new_auto_x_max = 0
+targets = 110                                  # 트리거 ②, (d) 제외 대상 응답(세 seed 합). 다르면 판정하지 않음
+min_gain = 13                                  # 3칸 상한 +25 의 절반(올림)
+wrong_fix_3_max = 2                            # 재질의된 맞던 3칸 59 의 5%(내림)
+wrong_fix_module_max = 3                       # 재질의된 맞던 모듈 78 의 5%(내림)
+item_ok_min = 4
+lost_items_max = 0
+ticket_fail_max = 0
+hallucinated_max = 0
+
+[v18]
+scope_subset = "dev_100"
+baseline_auto_ok_120 = 195
+baseline_auto_n_120 = 445
+baseline_auto_ok_dev100 = 153
+baseline_auto_n_dev100 = 367
+baseline_module_ok_120 = 358
+baseline_module_ok_dev100 = 299
+new_auto_x_max = 0
+targets_120 = 140
+targets_dev100 = 104
+min_gain_120 = 9                               # 상한 +18 의 절반
+min_gain_dev100 = 6                            # 상한 +12 의 절반
+wrong_fix_3_max_120 = 3                        # 70 의 5%(내림)
+wrong_fix_3_max_dev100 = 2                     # 53 의 5%(내림)
+wrong_fix_module_max_120 = 4                   # 96 의 5%(내림)
+wrong_fix_module_max_dev100 = 3                # 79 의 5%(내림)
+item_ok_min = 4
+lost_items_max = 0
+ticket_fail_max = 0
+hallucinated_max = 0

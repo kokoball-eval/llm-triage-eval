@@ -1,0 +1,2536 @@
+{
+  "metadata": {
+    "set": "v16",
+    "plan": "보고서/v1.8_1-0b2_계획.md",
+    "model": "gemma4:12b",
+    "model_digest": "6114515d63c1",
+    "prompt": "v2.3",
+    "dataset_sha256": "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702",
+    "seeds": [
+      1,
+      11,
+      21
+    ],
+    "policy": {
+      "pair": [
+        "문의·건의",
+        "CS 응대"
+      ],
+      "inquiry_choices": [
+        "이상 현상 제보",
+        "문의·건의",
+        "무관"
+      ],
+      "inquiry_verdict": "무관",
+      "discard_verdict": "무관",
+      "to_class": "무관",
+      "to_action": "폐기",
+      "module": "keep",
+      "on_other": "keep",
+      "num_predict": 32,
+      "order_after": "boundary_check",
+      "recheck_boundary": "fixed_only",
+      "gates": [
+        "inquiry_check",
+        "request_check",
+        "inquiry_discard"
+      ],
+      "request_choices": [
+        "요청 있음",
+        "요청 없음"
+      ],
+      "request_verdict": "요청 없음",
+      "request_prompt_sha256": "d9ab3e592f73788cab464f1aea9d120685aa0c855a5793e0d2e61c6d272ef444"
+    },
+    "environment": {
+      "gpu_used_mib": 268.0,
+      "ollama_loaded": [],
+      "other_vram_mib": 268.0,
+      "on_ac_power": true,
+      "warnings": [],
+      "notes": [],
+      "ollama_version": "0.40.21"
+    },
+    "warmup": {
+      "success": true,
+      "response_text": "[요약]: 워밍업 입력\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 9.909,
+      "load_duration_sec": 5.99,
+      "prompt_eval_count": 1828,
+      "eval_count": 69,
+      "tokens_per_sec": 35.18,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17860.82
+    },
+    "options": {
+      "temperature": 0.2,
+      "num_predict": 512,
+      "num_ctx": 8192
+    }
+  },
+  "results": [
+    {
+      "item_id": "A06",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.145,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "A07",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.062,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "A10",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.083,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "A15",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.084,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "B16",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.319,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S01",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.236,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S04",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\"판정\": \"문의·건의\"}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.159,
+          "error_message": null,
+          "load_duration_sec": 0.005
+        }
+      ]
+    },
+    {
+      "item_id": "S04b",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.19,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S11",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.369,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S12",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.209,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S13",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.128,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S14",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.186,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S15",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.171,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "S16",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.128,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S18",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.16,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S19",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.189,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-010",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.327,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-024",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.166,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-025",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.039,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-028",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.082,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-033",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.019,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-035",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.226,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-036",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.229,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-037",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.251,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-038",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.214,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-039",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.339,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-040",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.198,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-041",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.174,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-044",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.169,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-045",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.144,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-065",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.245,
+          "error_message": null,
+          "load_duration_sec": 0.011
+        }
+      ]
+    },
+    {
+      "item_id": "D6-071",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.209,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-072",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.114,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-073",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.17,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-076",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.128,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-078",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\"판정\": \"문의·건의\"}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.168,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-081",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.164,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-089",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.215,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-090",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.154,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-122",
+      "subset": null,
+      "group": "X-2",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.197,
+          "error_message": null,
+          "load_duration_sec": 0.005
+        }
+      ]
+    },
+    {
+      "item_id": "D6-128",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 1,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.351,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "A06",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.17,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "A07",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.134,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "A10",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.126,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "A15",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.142,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "B16",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.316,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S01",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.265,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S04",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.201,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S04b",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.336,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S11",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.491,
+          "error_message": null,
+          "load_duration_sec": 0.016
+        }
+      ]
+    },
+    {
+      "item_id": "S12",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.195,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "S13",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.155,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S14",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.146,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "S15",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.105,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S16",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.088,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S18",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.1,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S19",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.117,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-010",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.289,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-024",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.135,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-025",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.072,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-028",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.113,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-033",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.059,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-035",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.162,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-036",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.253,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-037",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.261,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-038",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.192,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-039",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.349,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-040",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.212,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-041",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.183,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-044",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.159,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-045",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.165,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-065",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.195,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-071",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.163,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-072",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.047,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-073",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.121,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-076",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.098,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-078",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.121,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-081",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.121,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-089",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.145,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-090",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.125,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-122",
+      "subset": null,
+      "group": "X-2",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.19,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-128",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 11,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.343,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "A06",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.179,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "A07",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.093,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "A10",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.058,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "A15",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.147,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "B16",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.292,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S01",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.315,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S04",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.094,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S04b",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.247,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S11",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.32,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S12",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.115,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "S13",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.045,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "S14",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.128,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "S15",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.107,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "S16",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.102,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "S18",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.104,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "S19",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.115,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-010",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.261,
+          "error_message": null,
+          "load_duration_sec": 0.01
+        }
+      ]
+    },
+    {
+      "item_id": "D6-024",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.126,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-025",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.041,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-028",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.082,
+          "error_message": null,
+          "load_duration_sec": 0.011
+        }
+      ]
+    },
+    {
+      "item_id": "D6-033",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.05,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-035",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.246,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-036",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.208,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-037",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.214,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-038",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.152,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-039",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.288,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-040",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.16,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-041",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.094,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-044",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.124,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-045",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.107,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-065",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.213,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-071",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.146,
+          "error_message": null,
+          "load_duration_sec": 0.009
+        }
+      ]
+    },
+    {
+      "item_id": "D6-072",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.041,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-073",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.141,
+          "error_message": null,
+          "load_duration_sec": 0.005
+        }
+      ]
+    },
+    {
+      "item_id": "D6-076",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.09,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-078",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.125,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-081",
+      "subset": null,
+      "group": "느슨 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.12,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    },
+    {
+      "item_id": "D6-089",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.182,
+          "error_message": null,
+          "load_duration_sec": 0.006
+        }
+      ]
+    },
+    {
+      "item_id": "D6-090",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "이상 현상 제보"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"이상 현상 제보\"\n}",
+          "verdict": "이상 현상 제보",
+          "elapsed_sec": 1.111,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-122",
+      "subset": null,
+      "group": "X-2",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.171,
+          "error_message": null,
+          "load_duration_sec": 0.007
+        }
+      ]
+    },
+    {
+      "item_id": "D6-128",
+      "subset": null,
+      "group": "엄격 문의",
+      "seed": 21,
+      "fixed": false,
+      "verdicts": [
+        "문의·건의"
+      ],
+      "attempts": [
+        {
+          "kind": "inquiry_check",
+          "response_text": "{\n\"판정\": \"문의·건의\"\n}",
+          "verdict": "문의·건의",
+          "elapsed_sec": 1.333,
+          "error_message": null,
+          "load_duration_sec": 0.008
+        }
+      ]
+    }
+  ]
+}

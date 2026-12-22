@@ -1,0 +1,823 @@
+{
+ "name": "v1.8 1-0b2 추가 변형 16건",
+ "version": "v1.8",
+ "created": "2026-12-22",
+ "guideline": "문서/판정_기준서.md (v1.7)",
+ "plan": "보고서/v1.8_1-0b2_계획.md",
+ "review_log": "문서/검토_기록.md",
+ "label_semantics": "labels의 각 필드는 허용 답 목록이며 첫 번째 값이 가장 바람직한 답",
+ "label_policy": "라벨러 A 블라인드 6칸 + risk. human_review·must_request·must_recommend·must_facts·forbidden 5칸은 빈 값(계획 §6.3)",
+ "note": "가상의 게임을 배경으로 새로 쓴 합성 문항. v18 리뷰 원문을 옮기지 않았다. style 은 글 모양(초단문·호평 결합)이며 정답이 아니다.",
+ "counts": {
+  "total": 16
+ },
+ "items": [
+  {
+   "id": "E01",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E01",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "엄마랑 해요",
+    "body": "이야기가 따뜻해서 엄마랑 같이 하고 있어요. 그런데 다음 달부터 친구 선물을 하루 한 번으로 제한한다는 공지를 봤습니다. 선물 주고받는 재미로 하는 게임인데 이 제한은 철회해 주세요!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "콘텐츠 진행",
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E02",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E02",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "에휴",
+    "body": "열심히 키워 봤자 남는 건 허무함뿐이네요",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E03",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E03",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "후기",
+    "body": "제발 저처럼 이런 게임에 정 주고 후회하지 마세요",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E04",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E04",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "퇴근 후",
+    "body": "우체국 꾸미는 재미에 푹 빠져서 퇴근하면 이것부터 켜요. 음악도 잔잔하고 손님들 사연도 하나하나 뭉클합니다. 언젠가 더 많은 이야기도 보고 싶어요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E05",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E05",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "한마디",
+    "body": "지난봄 꽃 축제 이벤트 한 번만 다시 열어 주세요",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E06",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E06",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "길드원",
+    "body": "길드 대항전 덕분에 사람들이랑 친해졌고 분위기도 최고다. 근데 한 시즌이 일주일이면 직장인은 숨 쉴 틈이 없다. 시즌 기간 2주로 늘려라.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "콘텐츠 진행",
+     "게임플레이·밸런스"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E07",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E07",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "그냥",
+    "body": "이딴 거에 내 휴가를 통째로 갖다 바쳤다니",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E08",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E08",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "아 진짜",
+    "body": "광고 봐야 보상 주는 정책 이제 좀 그만해라",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E09",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E09",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "별 넷",
+    "body": "마을 꾸미기는 정말 최고예요. 그런데 광장에서 '초코모래왕'이라는 분이 날마다 욕을 하고 다녀서 아이랑 같이 하기 민망합니다. 이 사람 채팅 정지시켜 주세요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "보안·어뷰징"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음",
+     "미기재"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E10",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E10",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "일 년 차",
+    "body": "운영진은 유저 마음을 하나도 모르는 것 같아요 진짜",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E11",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E11",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "두 달 차",
+    "body": "친구가 추천해서 깔았는데 벌써 두 달째 하고 있습니다. 조작이 쉬워서 부모님도 금방 배우셨어요. 앞으로도 지금처럼 쭉 부탁드려요!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E12",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E12",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "매일 접속",
+    "body": "그림체가 아기자기하고 노래도 좋아서 매일 들어옵니다. 다만 배달 의뢰는 들이는 시간에 비해 골드를 너무 적게 줘요. 의뢰 한 건당 주는 골드를 지금의 두 배로 올려 주세요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E13",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E13",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "복귀함",
+    "body": "초보 지원 상자 복귀 유저한테도 나눠 주세요",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E14",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E14",
+   "style": "초단문",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "공지 보고",
+    "body": "서버 통합 계획 절대 반대하니까 없던 일로 하세요",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음",
+     "네트워크"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E15",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E15",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "출근길",
+    "body": "솔직히 기대 안 했는데 손맛이 장난 아니다. 지하철에서 하다가 내릴 역을 두 번이나 놓쳤다. 뭐 이벤트도 가끔 해 주면 더 좋고.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "E16",
+   "set": "v18_1-0b2_extra",
+   "track": "A",
+   "split": "dev",
+   "group": "E16",
+   "style": "호평 결합",
+   "input": {
+    "board": "앱스토어 리뷰 — 모래성 우체국",
+    "posted_at": "미기재",
+    "title": "수다방",
+    "body": "길드 사람들이랑 수다 떠는 맛에 합니다. 처음엔 어려웠는데 다들 친절하게 알려 줘서 금방 적응했어요. 근데 벌써 할 일을 다 끝내서 조금 심심하네요. 다음 소식 기다리겠습니다!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  }
+ ]
+}

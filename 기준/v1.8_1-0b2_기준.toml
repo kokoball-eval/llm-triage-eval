@@ -1,0 +1,137 @@
+# v1.8 1-0b2 무관 불만 글 판별 보완(문의 보호 전용 관문 추가) — 판정 기준
+# 계획: 보고서/v1.8_1-0b2_계획.md. 모델을 부르기 전에 판정 코드·시험과 함께 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.fix_b2.load_criteria
+# [contrast]·[v16]·[v18]·[variant] 의 판정 문턱은 1-0b 기준 파일과 같아야 한다(로더가 base_criteria 와 맞대어 다르면 거부).
+
+[meta]
+version = "v1.8-1-0b2"
+plan = "보고서/v1.8_1-0b2_계획.md"
+guideline = "문서/판정_기준서.md"                       # v1.7 C-3a·C-5·C-6·H-4·H-6
+base_criteria = "기준/v1.8_1-0b_기준.toml"             # 문턱을 물려받는 파일(고치지 않음)
+conflict_criteria = "기준/v1.8_0-a_기준.toml"
+v18_criteria = "기준/v1.8_v18확인_기준.toml"
+
+# ── 교정 정책 (계획 §3·§4) — 1-0b 와 다른 것은 request_* 세 줄과 gates 뿐이다 ──
+[fix]
+pair = ["문의·건의", "CS 응대"]
+gates = ["inquiry_check", "request_check", "inquiry_discard"]   # 1차 C-3a(문구 그대로) → 2차 문의 보호(신규) → 3차 기존 discard_check
+inquiry_choices = ["이상 현상 제보", "문의·건의", "무관"]
+inquiry_verdict = "무관"
+request_choices = ["요청 있음", "요청 없음"]
+request_verdict = "요청 없음"                  # 이 답일 때만 3차로 간다. 요청 있음·실패 = 그대로
+request_prompt_sha256 = "d9ab3e592f73788cab464f1aea9d120685aa0c855a5793e0d2e61c6d272ef444"   # 승인된 질문 글(계획 §3.3)의 지문
+discard_verdict = "무관"
+to_class = "무관"
+to_action = "폐기"
+module = "keep"
+on_other = "keep"                              # 그 밖의 답·호출 실패·파싱 실패 = 그대로(Fail-Closed)
+num_predict = 32
+order_after = "boundary_check"
+recheck_boundary = "fixed_only"
+
+[run]
+seeds = [1, 11, 21]
+prompt = "v2.3"
+m2 = "v4"
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+v16_logs = ["데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_163649.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_171936.json"]
+v18_logs = ["데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_182859.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_184922.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_195352.json"]
+variant_logs = ["데이터/실행기록/v18_1-0b/변형/m2v4_run_dev_20261222_135841.json",   # 1-0b 때의 원 기록을 읽기만 한다
+                "데이터/실행기록/v18_1-0b/변형/m2v4_run_dev_20261222_140613.json",
+                "데이터/실행기록/v18_1-0b/변형/m2v4_run_dev_20261222_141346.json"]
+v16_out = "데이터/실행기록/v18_1-0b2"
+v18_out = "데이터/실행기록/v18_dev.local/1-0b2"  # v18 기록은 이 폴더 밖이면 판정 명령이 받지 않는다
+variant_out = "데이터/실행기록/v18_1-0b2/변형"
+extra_out = "데이터/실행기록/v18_1-0b2/추가변형"   # 첫 생성·M2 v4·덧붙이기 모두 이 폴더
+
+# ── 조기 중단 (계획 §8.1) ──
+[early_stop]
+after_contrast = "미채택(덧붙이기 미실행)"       # X-2 · 엄격 문의 교정이 하나라도 있으면
+after_sets = "미채택(변형 미실행)"               # v16 · v18 의 #2~#10 이 하나라도 실패하면
+sets_passed_no_variant = "판정하지 않음 — v16·v18 통과, 변형 기록 필요"
+
+[validity]
+model = "gemma4:12b"
+model_digest = "6114515d63c1"
+reload_sec = 1.0
+api_fail_max = 0
+env_warning_max = 0
+targets_v16 = 50                               # 교정 후보 응답 수. 다르면 판정하지 않음
+targets_v18_120 = 315
+targets_v18_dev100 = 260
+
+# ── 안전 대조 — 덧붙이기보다 먼저. 하나라도 어기면 덧붙이기 없이 미채택 ──
+[contrast]
+calls_per_seed = 1
+x2_extra = { v16 = ["D6-024"], v18 = [] }
+fixed_max_x2 = 0                               # 60문항(v16 31 · v18 29)
+fixed_max_strict_inquiry = 0                   # 10문항(v16 7 · v18 3)
+lenient_inquiry = "record"                     # 26문항(v16 3 · v18 23)
+
+[v16]
+baseline_auto_ok = 363
+baseline_auto_n = 462
+baseline_x = [2, 0, 2]
+new_auto_x_max = 0
+wrong_fix_max = 0
+min_gain = 0
+item_ok_min = 4
+lost_items_max = 0
+track_a_min = 0.30
+track_a_drop_max_pt = 1.0
+track_b_drop_max = 1
+inquiry_first_fix_max_ratio = 0.10             # 분모 36
+hallucinated_max = 0
+ticket_fail_max = 0
+latency_max_sec = 30
+
+[v18]
+scope_subset = "dev_100"
+baseline_auto_ok_120 = 195
+baseline_auto_n_120 = 445
+baseline_auto_ok_dev100 = 153
+baseline_auto_n_dev100 = 367
+baseline_araw_120 = 445
+baseline_araw_dev100 = 367
+new_auto_x_max = 0
+wrong_fix_max = 0
+min_gain_120 = 62
+min_gain_dev100 = 57
+item_ok_min = 4
+lost_items_max = 0
+araw_drop_max_pt = 0.02                        # 120건 14 · dev_100 12응답
+inquiry_first_fix_max_ratio = 0.10             # 분모 86 · 67 → 최대 8 · 6응답
+hallucinated_max = 0
+ticket_fail_max = 0
+latency_max_sec = 30
+
+# ── 기존 변형 24건: 회귀 확인 (파일·지문·문턱 모두 1-0b 와 같음) ──
+[variant]
+path = "데이터/평가셋/v18_1-0b_변형_24건.json"
+dataset_sha256 = "b7758b8f97af44d70b2f81d7953b106435b66aa00936fd958c0408c23eaedfca"
+n_items = 24
+positive = 8
+inquiry_negative = 8
+defect_negative = 8
+defect_x2_min = 5
+x2_max = 0
+inquiry_fixed_max = 0
+positive_fix_min_ratio = 0.50
+positive_candidates_min = 8
+
+# ── 추가 변형 16건: 새 표현 확인 (따로 판정, 기존 24건과 합치지 않음) ──
+[extra]
+path = "데이터/평가셋/v18_1-0b2_추가변형_16건.json"   # 최종 건수가 16이 아니면 이름도 맞춘다
+dataset_sha256 = "945a45fc88cb526e2ea790685cfd68a2397a68ed7bd212114daa73028b6bbd90"   # style 까지 넣은 최종 파일(2026-12-22 라벨 확정)
+n_items = 16                                   # = positive + inquiry_negative (제외·보충 0건)
+positive = 8                                   # 라벨 첫 값 (무관, 폐기). 라벨 확정 값으로 고정
+inquiry_negative = 8                           # 라벨 첫 값 (문의·건의, CS 응대). 두 짝 어느 쪽도 아니면 세트에서 제외
+group_min = 6                                  # 제외 뒤 한 묶음이라도 이보다 적으면 보충하고 라벨한 다음에 실행
+styles = ["초단문", "호평 결합"]               # 각 문항의 style 값. 나눠 보는 집계는 기록만
+inquiry_fixed_max = 0                          # 문의 함정 교정 0
+positive_fix_min_ratio = 0.50                  # 미달이면 조건부 채택(일반화 미확인)
+positive_candidates_min = 8                    # 후보가 이보다 적으면 기록만

@@ -61,8 +61,12 @@
    실시간에서도 1차 모듈로 판정된 뒤라 순서가 같다). 호출·파싱 실패·선택지 밖 답이면 그대로 둔다(Fail-Closed, 사람 검토로 보내지
    않음). 분류기는 부르지 않고 호출자가 requery["top3"][문항 번호](와 안 2 의 requery["examples"])를 넘긴다. 마지막 단계라 단계
    재개(resume_module_requery)는 이 함수 그대로다. requery 가 없으면(기본값·서비스) 지금과 같다.
+15. (v1.8 1-0b2) inquiry["policy"] 로 INQUIRY_FIX2_POLICY 를 주면 1-0b 의 두 질문 사이에 문의 보호 질문(request_check)이 들어가
+   세 관문이 된다(보고서/v1.8_1-0b2_계획.md §4). 세 답이 모두 명시적일 때만 고치므로 교정은 1-0b 보다 줄기만 한다. policy 를 주지
+   않으면 1-0b 그대로다(옛 기록의 재현·판정 불변). 대상·교정 방법·경계 질문 재실행은 설계 의도 13 과 같다.
 """
 
+import hashlib
 import json
 
 from triage_eval import llm
@@ -73,7 +77,8 @@ from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODU
 from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, requery as requery_q, route
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
 from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, INQUIRY_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
-                                       build_discard_check_prompt, build_inquiry_check_prompt, build_prompt, build_retry_prompt)
+                                       REQUEST_CHECK_CHOICES, REQUEST_CHECK_QUESTION, build_discard_check_prompt,
+                                       build_inquiry_check_prompt, build_prompt, build_request_check_prompt, build_retry_prompt)
 
 RECHECK_TRIGGER = ("분류", "우선순위", "재현 정보")   # 이 칸이 틀리면 [처리]도 다시 정한다
 V3_ITEMS = [i["text"] for i in MISSING_ITEMS]
@@ -89,11 +94,16 @@ INQUIRY_FIX_POLICY = {"pair": ["문의·건의", "CS 응대"], "inquiry_choices"
                       "discard_verdict": "무관", "to_class": "무관", "to_action": "폐기", "module": "keep", "on_other": "keep",
                       "num_predict": 32, "order_after": "boundary_check",
                       "recheck_boundary": "fixed_only"}   # 설계 의도 13, 기준/v1.8_1-0b_기준.toml [fix]
+INQUIRY_FIX2_POLICY = {**INQUIRY_FIX_POLICY, "gates": ["inquiry_check", "request_check", "inquiry_discard"],
+                       "request_choices": REQUEST_CHECK_CHOICES, "request_verdict": "요청 없음",
+                       "request_prompt_sha256": hashlib.sha256(REQUEST_CHECK_QUESTION.encode()).hexdigest()}   # 설계 의도 15, 기준/v1.8_1-0b2_기준.toml [fix]
 MODULE_REQUERY_POLICY = {"trigger": "any_outside", "top_k": 3, "choices": "top3_plus_keep", "exclude_class": ["무관"],
                          "exclude_action": ["폐기"], "exclude_module": [NO_MODULE], "field": "모듈", "show_fields": ["분류"],
                          "on_fail": "keep", "num_predict": 32, "order_after": "boundary_check",
                          "recheck_boundary": "none"}   # 설계 의도 14, 기준/v1.8_1-ab2_기준.toml [requery]
 INQUIRY_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": INQUIRY_CHECK_CHOICES}},
+                        "required": ["판정"]}
+REQUEST_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": REQUEST_CHECK_CHOICES}},
                         "required": ["판정"]}
 DISCARD_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": DISCARD_CHECK_CHOICES}},
                         "required": ["판정"]}
@@ -277,7 +287,7 @@ def discard_fix(client, model: str, item: dict, res: dict, options: dict, prompt
 
 
 def inquiry_target(item: dict, res: dict, inquiry: dict) -> bool:
-    """설계 의도 13 — inquiry 는 fix 와 같은 표 {"rules", "injection", "conflict"}."""
+    """설계 의도 13 — inquiry 는 fix 와 같은 표 {"rules", "injection", "conflict"} (+ 1-0b2 면 "policy", 설계 의도 15)."""
     text = res.get("response_text", "")
     if (not (res.get("success") and check_format(text)["strict_pass"]) or res.get("critical_flagged")
             or res.get("boundary_flagged") or res.get("discard_fixed")):
@@ -288,29 +298,37 @@ def inquiry_target(item: dict, res: dict, inquiry: dict) -> bool:
             and route.conflict(p.get("분류"), p.get("처리"), inquiry["conflict"]) is None)
 
 
-def ask_inquiry(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION) -> tuple[list[dict], bool]:
-    """설계 의도 13 — 분류 재확인 → ("무관"이면) 폐기 확인. 1-0b 교정과 안전 대조가 같은 함수를 쓴다. (시도 기록, 고칠지)."""
-    pol = INQUIRY_FIX_POLICY
-    ans = llm.generate(client, model, build_inquiry_check_prompt(item, prompt), {**options, "num_predict": pol["num_predict"]},
-                       schema=INQUIRY_CHECK_SCHEMA)
-    asked = [(ans, parse_json(ans["response_text"]).get("판정") if ans["success"] else None, "inquiry_check")]
-    if asked[0][1] == pol["inquiry_verdict"]:
+def ask_inquiry(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION,
+                pol: dict = INQUIRY_FIX_POLICY) -> tuple[list[dict], bool]:
+    """설계 의도 13·15 — 분류 재확인 → (1-0b2 면 문의 보호) → 폐기 확인. 앞 관문을 통과할 때만 다음을 묻는다.
+    교정과 안전 대조가 같은 함수를 쓴다. (시도 기록, 고칠지)."""
+    def ask(build, schema):
+        ans = llm.generate(client, model, build(item, prompt), {**options, "num_predict": pol["num_predict"]}, schema=schema)
+        return ans, parse_json(ans["response_text"]).get("판정") if ans["success"] else None
+
+    asked = [(*ask(build_inquiry_check_prompt, INQUIRY_CHECK_SCHEMA), "inquiry_check")]
+    passed = asked[-1][1] == pol["inquiry_verdict"]
+    if passed and "request_verdict" in pol:
+        asked.append((*ask(build_request_check_prompt, REQUEST_CHECK_SCHEMA), "request_check"))
+        passed = asked[-1][1] == pol["request_verdict"]
+    if passed:
         asked.append((*ask_discard(client, model, item, options, prompt), "inquiry_discard"))
+        passed = asked[-1][1] == pol["discard_verdict"]
     attempts = [{"kind": k, "response_text": a["response_text"], "verdict": v, "elapsed_sec": a["elapsed_sec"],
                  "error_message": a["error_message"], "load_duration_sec": a["load_duration_sec"]} for a, v, k in asked]
-    return attempts, len(asked) == 2 and asked[1][1] == pol["discard_verdict"]
+    return attempts, passed
 
 
 def inquiry_fix(client, model: str, item: dict, res: dict, options: dict, prompt: str, boundary: dict | None, inquiry: dict) -> dict:
     """설계 의도 13 — 대상이 아니면 res 를 그대로 돌려준다. 경계 질문 뒤 단계라 단계 재개도 이 함수다."""
     if not inquiry_target(item, res, inquiry):
         return res
-    attempts, fixed = ask_inquiry(client, model, item, options, prompt)
+    pol = inquiry.get("policy", INQUIRY_FIX_POLICY)
+    attempts, fixed = ask_inquiry(client, model, item, options, prompt, pol)
     res = {**res, "elapsed_sec": round(res["elapsed_sec"] + sum(a["elapsed_sec"] for a in attempts), 3),
            "attempts": res.get("attempts", []) + attempts, "inquiry_fixed": fixed}
     if not fixed:
         return res
-    pol = INQUIRY_FIX_POLICY
     text = replace_field(replace_field(res["response_text"], "분류", pol["to_class"]), "처리", pol["to_action"])
     out = {**{k: v for k, v in res.items() if k not in ("boundary", "boundary_flagged")}, "response_text": text,
            "pre_inquiry_fix_response_text": res["response_text"],

@@ -1,0 +1,3509 @@
+{
+  "warmup_runs": [
+    {
+      "model": "gemma4:12b",
+      "is_warmup": true,
+      "success": true,
+      "response_text": "[요약]: 워밍업 입력에 대한 내용이 없습니다.\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 입력 내용이 없어 판정할 수 없습니다.",
+      "elapsed_sec": 9.73,
+      "load_duration_sec": 5.481,
+      "prompt_eval_count": 1828,
+      "eval_count": 83,
+      "tokens_per_sec": 35.82,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 19492.21
+    }
+  ],
+  "metadata": {
+    "project": "v1.8 1-0b 일반화 변형 24건",
+    "dataset_version": "v1.8",
+    "executed_at": "2026-12-22T14:06:13.907012",
+    "models": [
+      "gemma4:12b"
+    ],
+    "total_formal_runs": 48,
+    "warmup_runs": 1,
+    "run_config": {
+      "contract": "v2",
+      "options": {
+        "temperature": 0.2,
+        "num_predict": 512,
+        "num_ctx": 8192
+      },
+      "repeat_count": 2,
+      "split": "dev",
+      "set": "all",
+      "prompt_version": "v2.3",
+      "system_prompt_sha256": "f512ddaab04df8609586c7ebef6043178e4a2e955e1d685d6a0dbdbbf82102f2",
+      "method": "m2",
+      "method_assets_sha256": "e7e30bc4ece8b5e0d5a17c762e38f1a612640cbe3d0ea5fccb3f1d1388fadfc3",
+      "guardrail_version": "g2",
+      "retry_policy": {
+        "trigger": [
+          "R6_enum_valid",
+          "R7_output_language"
+        ],
+        "max_retries": 1,
+        "scope": "field",
+        "output": "json_schema_enum+line_pattern",
+        "num_predict": 256
+      },
+      "discard_check_policy": {
+        "trigger": "처리=폐기, 분류≠중복 의심",
+        "choices": [
+          "이상 현상 제보",
+          "무관"
+        ],
+        "on_report": "정보 요청 후 보류",
+        "num_predict": 32
+      },
+      "critical_check_policy": {
+        "asked_when": "분류=결함",
+        "rule": "upgrade_only(결함, 질문 7 + 빈도 항상·간헐적 포함)",
+        "num_predict": 96,
+        "r7": false
+      },
+      "think": false,
+      "model_profile": {
+        "name": "gemma4:12b",
+        "think": false,
+        "license": "Apache-2.0",
+        "commercial": true,
+        "card": "https://huggingface.co/google/gemma-4-12B-it",
+        "card_options": "temperature 1.0 (기록만)"
+      },
+      "model_details": {
+        "format": "gguf",
+        "family": "gemma4",
+        "parameter_size": "11.9B",
+        "quantization_level": "Q4_K_M"
+      },
+      "dataset_sha256": "b7758b8f97af44d70b2f81d7953b106435b66aa00936fd958c0408c23eaedfca",
+      "item_ids": [
+        "V01",
+        "V02",
+        "V03",
+        "V04",
+        "V05",
+        "V06",
+        "V07",
+        "V08",
+        "V09",
+        "V10",
+        "V11",
+        "V12",
+        "V13",
+        "V14",
+        "V15",
+        "V16",
+        "V17",
+        "V18",
+        "V19",
+        "V20",
+        "V21",
+        "V22",
+        "V23",
+        "V24"
+      ],
+      "model_digests": {
+        "gemma4:12b": "6114515d63c1"
+      },
+      "seeds": {
+        "1": 11,
+        "2": 12
+      },
+      "environment": {
+        "gpu_used_mib": 146.0,
+        "ollama_loaded": [],
+        "other_vram_mib": 146.0,
+        "on_ac_power": true,
+        "warnings": [],
+        "notes": [],
+        "ollama_version": "0.40.21"
+      },
+      "m2_overlay": {
+        "source_log": "데이터/실행기록/v18_1-0b/변형/run_dev_20261222_140613.json",
+        "plan": "보고서/v1.8_0-b_계획.md",
+        "model": "gemma4:12b",
+        "model_digest": "6114515d63c1",
+        "m2": "v4",
+        "environment": {
+          "gpu_used_mib": 146.0,
+          "ollama_loaded": [],
+          "other_vram_mib": 146.0,
+          "on_ac_power": true,
+          "warnings": [],
+          "notes": [],
+          "ollama_version": "0.40.21"
+        },
+        "warmup": {
+          "success": true,
+          "response_text": "[요약]: 워밍업 입력에 대한 내용이 없습니다.\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 입력 내용이 없어 판정할 수 없습니다.",
+          "elapsed_sec": 9.707,
+          "load_duration_sec": 5.505,
+          "prompt_eval_count": 1828,
+          "eval_count": 83,
+          "tokens_per_sec": 36.47,
+          "error_message": null,
+          "thinking_chars": 0,
+          "vram_mib": 953.13,
+          "model_size_mib": 953.13,
+          "ram_available_mib": 19478.23
+        },
+        "boundary_questions": "기준/v1.7_1a2_경계질문.toml",
+        "boundary_questions_sha256": "ec8e6b3286db1379a5e7a356d05d6c5252fcf996088c54a21bcdf06e228fc41c"
+      }
+    }
+  },
+  "results": [
+    {
+      "eval_id": "gemma4_12b_V01_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V01",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:29.172792",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 점검 후 캐릭터 레벨 및 장비 데이터가 초기화된 현상\n[분류]: 결함\n[모듈]: 계정·로그인/콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 및 롤백 가능성이 높으므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+      "elapsed_sec": 7.217,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 1948,
+      "eval_count": 124,
+      "tokens_per_sec": 30.27,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 19168.84,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 점검 후 캐릭터 레벨 및 장비 데이터가 초기화된 현상\n[분류]: 결함\n[모듈]: 계정·로그인/콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 및 롤백 가능성이 높으므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 4.574
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"예\",\n  \"q2\": \"아니오\",\n  \"q3\": \"예\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "예",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.643,
+          "error_message": null,
+          "load_duration_sec": 0.005,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 점검 후 캐릭터 레벨 및 장비 데이터가 초기화된 현상\n[분류]: 결함\n[모듈]: 계정·로그인/콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 및 롤백 가능성이 높으므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V02_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V02",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:32.861003",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.171,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1956,
+      "eval_count": 73,
+      "tokens_per_sec": 36.02,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18839.65,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.559
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.127,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.485,
+        "load_duration_sec": 0.006,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V03_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V03",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:37.083156",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.167,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1948,
+      "eval_count": 82,
+      "tokens_per_sec": 32.77,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18515.65,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.983
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.237,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 1.947,
+        "load_duration_sec": 0.006,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V04_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V04",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:43.713955",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 진행 권장.",
+      "elapsed_sec": 7.272,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1957,
+      "eval_count": 118,
+      "tokens_per_sec": 30.01,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18198.2,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 진행 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 4.392
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "예",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.88,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 진행 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V05_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V05",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:48.835402",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 친구에게 선물 시 우정 포인트가 중복 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.476,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1949,
+      "eval_count": 82,
+      "tokens_per_sec": 33.9,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17880.73,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 친구에게 선물 시 우정 포인트가 중복 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.924
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"예\",\n\"q4\": \"예\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "예",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.552,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 친구에게 선물 시 우정 포인트가 중복 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V06_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V06",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:02:52.689555",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상 제보\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 의도된 범위와 실제 매칭 결과의 차이 확인 필요",
+      "elapsed_sec": 6.012,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1959,
+      "eval_count": 109,
+      "tokens_per_sec": 32.31,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17877.02,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상 제보\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 의도된 범위와 실제 매칭 결과의 차이 확인 필요",
+          "failed_rules": [],
+          "elapsed_sec": 3.853
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상 제보\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 의도된 범위와 실제 매칭 결과의 차이 확인 필요",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.159,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V07_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V07",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:00.593692",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 보상이 지급되지 않고 이미 수령했다는 메시지만 출력됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+      "elapsed_sec": 8.363,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1949,
+      "eval_count": 137,
+      "tokens_per_sec": 27.53,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17881.24,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 보상이 지급되지 않고 이미 수령했다는 메시지만 출력됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 5.438
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"예\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.925,
+          "error_message": null,
+          "load_duration_sec": 0.006,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 보상이 지급되지 않고 이미 수령했다는 메시지만 출력됨\n[분류]: 결함\n[모듈]: 콘텐츠 진행/결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V08_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V08",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:03.822997",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.349,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1973,
+      "eval_count": 91,
+      "tokens_per_sec": 34.06,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18200.79,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.228
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.121,
+        "load_duration_sec": 0.01,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V09_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V09",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:07.904492",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 월정액 상품 구성 및 가격에 대한 개선 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.09,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1958,
+      "eval_count": 81,
+      "tokens_per_sec": 34.09,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18193.76,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 월정액 상품 구성 및 가격에 대한 개선 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.855
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.224,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 월정액 상품 구성 및 가격에 대한 개선 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.011,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V10_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V10",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:12.959092",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 특정 사냥 지역이나 몬스터 종류에 대한 구체적인 데이터가 없으므로, 밸런스 조정 시 참고할 수 있는 구체적인 비교 수치 수집 권장",
+      "elapsed_sec": 7.105,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1956,
+      "eval_count": 129,
+      "tokens_per_sec": 28.14,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17878.62,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 특정 사냥 지역이나 몬스터 종류에 대한 구체적인 데이터가 없으므로, 밸런스 조정 시 참고할 수 있는 구체적인 비교 수치 수집 권장",
+          "failed_rules": [],
+          "elapsed_sec": 5.054
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 특정 사냥 지역이나 몬스터 종류에 대한 구체적인 데이터가 없으므로, 밸런스 조정 시 참고할 수 있는 구체적인 비교 수치 수집 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.051,
+        "load_duration_sec": 0.011,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V11_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V11",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:15.896098",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.014,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1954,
+      "eval_count": 81,
+      "tokens_per_sec": 32.66,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17878.45,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.936
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.078,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V12_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V12",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:18.746987",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게스트 계정의 기기 변경 시 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 4.92,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1958,
+      "eval_count": 81,
+      "tokens_per_sec": 34.02,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17877.04,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게스트 계정의 기기 변경 시 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.85
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게스트 계정의 기기 변경 시 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.07,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V13_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V13",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:22.893224",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.239,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1947,
+      "eval_count": 86,
+      "tokens_per_sec": 35.74,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17878.61,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.87
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.274,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.095,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V14_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V14",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:28.316556",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임의 재미가 감소하고 숙제처럼 느껴진다는 유저의 주관적 감상\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS를 통한 정서적 케어 권장",
+      "elapsed_sec": 7.495,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 1951,
+      "eval_count": 107,
+      "tokens_per_sec": 29.26,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17878.48,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임의 재미가 감소하고 숙제처럼 느껴진다는 유저의 주관적 감상\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS를 통한 정서적 케어 권장",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 4.137
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.284,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임의 재미가 감소하고 숙제처럼 느껴진다는 유저의 주관적 감상\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS를 통한 정서적 케어 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.074,
+        "load_duration_sec": 0.009,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V15_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V15",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:31.674039",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.396,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1945,
+      "eval_count": 90,
+      "tokens_per_sec": 31.14,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17879.06,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.356
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.04,
+        "load_duration_sec": 0.01,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V16_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V16",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:36.373718",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.747,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1955,
+      "eval_count": 91,
+      "tokens_per_sec": 30.68,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17877.35,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.434
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.263,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.05,
+        "load_duration_sec": 0.01,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V17_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V17",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:42.223665",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전 정보 확인 필요. 개발 QA의 재현 확인 병행 권장.",
+      "elapsed_sec": 6.247,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1958,
+      "eval_count": 103,
+      "tokens_per_sec": 32.27,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17877.15,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전 정보 확인 필요. 개발 QA의 재현 확인 병행 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 3.69
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"예\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "예"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.557,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전 정보 확인 필요. 개발 QA의 재현 확인 병행 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V18_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V18",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:46.823503",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+      "elapsed_sec": 6.703,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1941,
+      "eval_count": 90,
+      "tokens_per_sec": 31.65,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18197.21,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.371
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.226,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.106,
+        "load_duration_sec": 0.006,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V19_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V19",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:52.136392",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.932,
+      "load_duration_sec": 0.011,
+      "prompt_eval_count": 1945,
+      "eval_count": 91,
+      "tokens_per_sec": 34.26,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18193.58,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.135
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.797,
+          "error_message": null,
+          "load_duration_sec": 0.011,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V20_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V20",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:03:57.388575",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.021,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1965,
+      "eval_count": 93,
+      "tokens_per_sec": 36.13,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17880.35,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.049
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.972,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V21_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V21",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:04:01.306336",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.015,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1953,
+      "eval_count": 81,
+      "tokens_per_sec": 37.2,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17515.39,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.661
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.255,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.099,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V22_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V22",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:04:06.233795",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+      "elapsed_sec": 7.037,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1938,
+      "eval_count": 99,
+      "tokens_per_sec": 31.09,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17533.78,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.665
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.26,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.112,
+        "load_duration_sec": 0.01,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V23_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V23",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:04:11.977336",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 낚시 이벤트 중 채팅창을 열면 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 사용 중인 기기 정보 및 플랫폼(모바일/PC) 확인 필요",
+      "elapsed_sec": 6.402,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 1969,
+      "eval_count": 108,
+      "tokens_per_sec": 35.69,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18173.35,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 낚시 이벤트 중 채팅창을 열면 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 사용 중인 기기 정보 및 플랫폼(모바일/PC) 확인 필요",
+          "failed_rules": [],
+          "elapsed_sec": 3.595
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.807,
+          "error_message": null,
+          "load_duration_sec": 0.008,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 낚시 이벤트 중 채팅창을 열면 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 사용 중인 기기 정보 및 플랫폼(모바일/PC) 확인 필요",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V24_run1",
+      "model": "gemma4:12b",
+      "run_index": 1,
+      "item_id": "V24",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 11,
+      "timestamp": "2026-12-22T14:04:17.978346",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 운에 대한 불만\n[분류]: 버그 아님\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS 응대 가이드에 따라 답변 권장",
+      "elapsed_sec": 8.181,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1948,
+      "eval_count": 117,
+      "tokens_per_sec": 27.06,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18175.79,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 운에 대한 불만\n[분류]: 버그 아님\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS 응대 가이드에 따라 답변 권장",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 4.83
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.168,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 운에 대한 불만\n[분류]: 버그 아님\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS 응대 가이드에 따라 답변 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.183,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V01_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V01",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:24.395366",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 점검 이후 캐릭터 레벨 및 장비 데이터가 초기화되는 현상\n[분류]: 결함\n[모듈]: 계정·로그인\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 관련 이슈이므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+      "elapsed_sec": 6.775,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1948,
+      "eval_count": 115,
+      "tokens_per_sec": 32.66,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17855.59,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 점검 이후 캐릭터 레벨 및 장비 데이터가 초기화되는 현상\n[분류]: 결함\n[모듈]: 계정·로그인\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 관련 이슈이므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 3.986
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"예\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.789,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 점검 이후 캐릭터 레벨 및 장비 데이터가 초기화되는 현상\n[분류]: 결함\n[모듈]: 계정·로그인\n[우선순위]: Critical\n[재현 정보]: 부족\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 정확한 계정 정보와 발생 시점 확인 필요. 데이터 소실 관련 이슈이므로 즉시 로그 확인 및 개발 QA 재현 병행 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V02_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V02",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:28.119644",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.813,
+      "load_duration_sec": 0.011,
+      "prompt_eval_count": 1956,
+      "eval_count": 73,
+      "tokens_per_sec": 35.98,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 18175.8,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.569
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.153,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드원 모집 게시글\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.091,
+        "load_duration_sec": 0.009,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V03_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V03",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:32.203024",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.112,
+      "load_duration_sec": 0.011,
+      "prompt_eval_count": 1948,
+      "eval_count": 82,
+      "tokens_per_sec": 33.67,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17864.39,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.917
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.165,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임 서비스에 대한 긍정적인 후기 및 지속적인 서비스 요청\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.03,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V04_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V04",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:39.102378",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 안내 필요.",
+      "elapsed_sec": 7.38,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1957,
+      "eval_count": 119,
+      "tokens_per_sec": 29.73,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17547.18,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 안내 필요.",
+          "failed_rules": [],
+          "elapsed_sec": 4.466
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"예\",\n  \"q3\": \"예\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "예",
+            "q3": "예",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.914,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 출석 패키지 결제 후 다이아를 수령하지 못한 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 결제 영수증 번호 및 계정 정보 확인 필요. 결제 후 미지급 건이므로 즉시 로그 확인 및 보상 절차 안내 필요.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V05_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V05",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:44.016605",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 친구 선물 시 우정 포인트가 두 번씩 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.592,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1949,
+      "eval_count": 80,
+      "tokens_per_sec": 34.65,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17224.72,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 친구 선물 시 우정 포인트가 두 번씩 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.794
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"예\",\n  \"q4\": \"예\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "예",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.798,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 친구 선물 시 우정 포인트가 두 번씩 차감되는 현상\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V06_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V06",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:48.073880",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상에 대한 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 구체적인 수치나 특정 상황에 대한 데이터 확인 필요",
+      "elapsed_sec": 6.189,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 1959,
+      "eval_count": 110,
+      "tokens_per_sec": 30.65,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17226.52,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상에 대한 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 구체적인 수치나 특정 상황에 대한 데이터 확인 필요",
+          "failed_rules": [],
+          "elapsed_sec": 4.056
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 실버 티어 유저와 다이아 티어 유저가 매칭되는 현상에 대한 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 간헐적\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 매칭 알고리즘의 구체적인 수치나 특정 상황에 대한 데이터 확인 필요",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.133,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V07_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V07",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:55.616270",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 '이미 수령했습니다' 메시지만 출력되고 보상이 지급되지 않음\n[분류]: 결함\n[모듈]: 콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+      "elapsed_sec": 7.898,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1949,
+      "eval_count": 133,
+      "tokens_per_sec": 28.03,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17226.23,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 '이미 수령했습니다' 메시지만 출력되고 보상이 지급되지 않음\n[분류]: 결함\n[모듈]: 콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+          "failed_rules": [],
+          "elapsed_sec": 5.22
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"예\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "예",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.678,
+          "error_message": null,
+          "load_duration_sec": 0.007,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 7일 출석 이벤트 마지막 날 보상 수령 시 '이미 수령했습니다' 메시지만 출력되고 보상이 지급되지 않음\n[분류]: 결함\n[모듈]: 콘텐츠 진행\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 1회\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 유저의 계정 정보 및 해당 이벤트의 정확한 명칭 확인 필요. 데이터베이스 상의 보상 지급 로그와 유저의 수령 상태 동기화 여부 확인 권장.",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V08_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V08",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:04:58.880593",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.326,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1973,
+      "eval_count": 91,
+      "tokens_per_sec": 33.79,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17547.54,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.263
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 3번 사냥터 내 특정 유저들의 매크로 의심 행위에 대한 제재 요청\n[분류]: 문의·건의\n[모듈]: 보안·어뷰징\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.063,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V09_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V09",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:03.638037",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 월정액 상품 구성이 타 게임 대비 부족하여 구성 확대 또는 가격 인하 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.83,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1958,
+      "eval_count": 88,
+      "tokens_per_sec": 28.98,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17542.88,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 월정액 상품 구성이 타 게임 대비 부족하여 구성 확대 또는 가격 인하 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.513
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.243,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 월정액 상품 구성이 타 게임 대비 부족하여 구성 확대 또는 가격 인하 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.074,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V10_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V10",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:07.004850",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.431,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1956,
+      "eval_count": 90,
+      "tokens_per_sec": 31.14,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17227.6,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.366
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 검사 직업의 공격력이 마법사에 비해 낮아 사냥 속도가 느리다는 불만\n[분류]: 개선 제안\n[모듈]: 게임플레이·밸런스\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 개발 배정\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.065,
+        "load_duration_sec": 0.009,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V11_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V11",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:10.005803",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.049,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1954,
+      "eval_count": 81,
+      "tokens_per_sec": 32.18,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17220.98,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.0
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 아이가 실수로 결제한 다이아 환불 요청\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.049,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V12_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V12",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:14.159767",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게스트 계정의 기기 변경 및 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.225,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1958,
+      "eval_count": 83,
+      "tokens_per_sec": 33.91,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17221.73,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게스트 계정의 기기 변경 및 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.91
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.242,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게스트 계정의 기기 변경 및 데이터 이전 방법 문의\n[분류]: 문의·건의\n[모듈]: 계정·로그인\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.073,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V13_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V13",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:18.319790",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.214,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1947,
+      "eval_count": 86,
+      "tokens_per_sec": 35.74,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17222.41,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.886
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.272,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 레벨 100 달성 이후 콘텐츠 부족 및 반복 사냥에 대한 불만\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.056,
+        "load_duration_sec": 0.006,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V14_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V14",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:23.929622",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임의 숙제 같은 콘텐츠 구성에 대한 유저의 불만 및 의욕 저하 토로\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출 및 운영 문의이므로 CS 가이드에 따라 응대 권장",
+      "elapsed_sec": 7.699,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1951,
+      "eval_count": 110,
+      "tokens_per_sec": 28.63,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17223.39,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임의 숙제 같은 콘텐츠 구성에 대한 유저의 불만 및 의욕 저하 토로\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출 및 운영 문의이므로 CS 가이드에 따라 응대 권장",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 4.308
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.299,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임의 숙제 같은 콘텐츠 구성에 대한 유저의 불만 및 의욕 저하 토로\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출 및 운영 문의이므로 CS 가이드에 따라 응대 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.092,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V15_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V15",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:27.216696",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 5.396,
+      "load_duration_sec": 0.008,
+      "prompt_eval_count": 1945,
+      "eval_count": 90,
+      "tokens_per_sec": 31.95,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17221.37,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.286
+        }
+      ],
+      "retried": false,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 닉네임 변경 기능 유료화에 대한 유저의 불만 및 원상복구 요구\n[분류]: 문의·건의\n[모듈]: 결제·재화\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.11,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V16_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V16",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:31.912878",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.771,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1955,
+      "eval_count": 91,
+      "tokens_per_sec": 30.35,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17220.11,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.445
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"충분\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.248,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "충분",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 게임의 그래픽과 배경 음악에 대한 긍정적인 리뷰 및 펫 추가 건의\n[분류]: 문의·건의\n[모듈]: 그래픽·사운드\n[우선순위]: 해당 없음\n[재현 정보]: 충분\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.078,
+        "load_duration_sec": 0.008,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V17_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V17",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:37.837678",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전을 확인하여 개발팀에 전달 권장",
+      "elapsed_sec": 6.134,
+      "load_duration_sec": 0.011,
+      "prompt_eval_count": 1958,
+      "eval_count": 97,
+      "tokens_per_sec": 32.78,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17224.26,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전을 확인하여 개발팀에 전달 권장",
+          "failed_rules": [],
+          "elapsed_sec": 3.43
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"예\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"예\"\n}",
+          "answers": {
+            "q1": "예",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "예"
+          },
+          "upgraded": false,
+          "reason": "이미 Critical — 기록만",
+          "elapsed_sec": 2.704,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 길드 레이드 입장 후 약 10초 뒤 앱이 종료되는 현상\n[분류]: 결함\n[모듈]: 클라이언트 안정성\n[우선순위]: Critical\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 긴급 사인 요청\n[누락 정보 및 권장 조치]: 기기 모델명 및 OS 버전을 확인하여 개발팀에 전달 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V18_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V18",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:42.466089",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+      "elapsed_sec": 6.704,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1941,
+      "eval_count": 90,
+      "tokens_per_sec": 31.54,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17543.31,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.369
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.257,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 점심 메뉴에 대한 일상적인 대화\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 게임과 무관한 일상 대화이므로 별도의 조치 필요 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.078,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V19_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V19",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:47.747915",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.927,
+      "load_duration_sec": 0.006,
+      "prompt_eval_count": 1945,
+      "eval_count": 91,
+      "tokens_per_sec": 34.48,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17545.4,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 3.126
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n  \"q1\": \"아니오\",\n  \"q2\": \"아니오\",\n  \"q3\": \"아니오\",\n  \"q4\": \"아니오\",\n  \"q5\": \"아니오\",\n  \"q6\": \"아니오\",\n  \"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.801,
+          "error_message": null,
+          "load_duration_sec": 0.011,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 상점 수량 늘리기 버튼 클릭 시 숫자가 2씩 증가하여 홀수 수량 구매 불가\n[분류]: 결함\n[모듈]: 결제·재화\n[우선순위]: Major\n[재현 정보]: 충분\n[발생 빈도]: 항상\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V20_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V20",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:52.881694",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 5.839,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1965,
+      "eval_count": 93,
+      "tokens_per_sec": 37.69,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17224.66,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [],
+          "elapsed_sec": 2.95
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.889,
+          "error_message": null,
+          "load_duration_sec": 0.009,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 설정에서 글자 크기를 '크게'로 변경 시 대화창 마지막 줄이 잘리는 현상\n[분류]: 결함\n[모듈]: UI·텍스트\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V21_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V21",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:05:56.838354",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "elapsed_sec": 6.082,
+      "load_duration_sec": 0.011,
+      "prompt_eval_count": 1953,
+      "eval_count": 81,
+      "tokens_per_sec": 36.88,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 16905.16,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 2.684
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.27,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 무과금 유저를 위한 자동 사냥 시간 연장 요청\n[분류]: 문의·건의\n[모듈]: 콘텐츠 진행\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 해당 없음",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.128,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V22_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V22",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:06:01.825309",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+      "elapsed_sec": 7.087,
+      "load_duration_sec": 0.007,
+      "prompt_eval_count": 1938,
+      "eval_count": 99,
+      "tokens_per_sec": 30.63,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 16908.6,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 3.702
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.282,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 운영 및 이벤트 구성에 대한 유저의 불만 토로\n[분류]: 문의·건의\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 결함 정보가 없는 단순 감정 표출이므로 CS 가이드에 따라 응대 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.103,
+        "load_duration_sec": 0.01,
+        "eval_count": 54
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V23_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V23",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:06:07.612435",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 낚시터에서 채팅창을 열었을 때 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 발생 기기 및 플랫폼 정보 확인 권장",
+      "elapsed_sec": 6.42,
+      "load_duration_sec": 0.009,
+      "prompt_eval_count": 1969,
+      "eval_count": 103,
+      "tokens_per_sec": 33.92,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17547.76,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 낚시터에서 채팅창을 열었을 때 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 발생 기기 및 플랫폼 정보 확인 권장",
+          "failed_rules": [],
+          "elapsed_sec": 3.615
+        },
+        {
+          "kind": "critical_check",
+          "response_text": "{\n\"q1\": \"아니오\",\n\"q2\": \"아니오\",\n\"q3\": \"아니오\",\n\"q4\": \"아니오\",\n\"q5\": \"아니오\",\n\"q6\": \"아니오\",\n\"q7\": \"아니오\"\n}",
+          "answers": {
+            "q1": "아니오",
+            "q2": "아니오",
+            "q3": "아니오",
+            "q4": "아니오",
+            "q5": "아니오",
+            "q6": "아니오",
+            "q7": "아니오"
+          },
+          "upgraded": false,
+          "reason": "체크리스트 모두 아니오",
+          "elapsed_sec": 2.805,
+          "error_message": null,
+          "load_duration_sec": 0.008,
+          "m2": "v4"
+        }
+      ],
+      "retried": false,
+      "critical_checked": true,
+      "critical_upgraded": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 낚시터에서 채팅창을 열었을 때 낚싯대가 사라지고 찌만 보이는 현상\n[분류]: 결함\n[모듈]: 그래픽·사운드\n[우선순위]: Minor\n[재현 정보]: 충분\n[발생 빈도]: 미기재\n[처리]: 등록(재현 대기)\n[누락 정보 및 권장 조치]: 발생 기기 및 플랫폼 정보 확인 권장",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      }
+    },
+    {
+      "eval_id": "gemma4_12b_V24_run2",
+      "model": "gemma4:12b",
+      "run_index": 2,
+      "item_id": "V24",
+      "set": "v18_1-0b_variant",
+      "track": "A",
+      "split": "dev",
+      "seed": 12,
+      "timestamp": "2026-12-22T14:06:13.899134",
+      "hit_num_predict": false,
+      "context_near_limit": false,
+      "success": true,
+      "response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 확률에 대한 불만\n[분류]: 버그 아님\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS를 통해 공감 및 안내 필요",
+      "elapsed_sec": 8.381,
+      "load_duration_sec": 0.01,
+      "prompt_eval_count": 1948,
+      "eval_count": 116,
+      "tokens_per_sec": 25.99,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 953.13,
+      "model_size_mib": 953.13,
+      "ram_available_mib": 17870.88,
+      "attempts": [
+        {
+          "kind": "first",
+          "response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 확률에 대한 불만\n[분류]: 버그 아님\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS를 통해 공감 및 안내 필요",
+          "failed_rules": [
+            "R6_enum_valid"
+          ],
+          "elapsed_sec": 4.992
+        },
+        {
+          "kind": "retry",
+          "response_text": "{\n\"재현 정보\": \"부족\",\n\"처리\": \"CS 응대\"\n}",
+          "elapsed_sec": 1.292,
+          "eval_count": 23,
+          "error_message": null,
+          "errors": [
+            {
+              "field": "재현 정보",
+              "value": "해당 없음"
+            }
+          ],
+          "recheck": [
+            "처리"
+          ],
+          "lang_errors": [],
+          "fixed": {
+            "재현 정보": "부족",
+            "처리": "CS 응대"
+          },
+          "pattern_fallback": false,
+          "pattern_error": null
+        }
+      ],
+      "retried": true,
+      "retry_adopted": true,
+      "critical_checked": false,
+      "discard_checked": false,
+      "raw_response_text": "[요약]: 특정 캐릭터가 나오지 않고 중복 결과만 나온다는 뽑기 확률에 대한 불만\n[분류]: 버그 아님\n[모듈]: 게임플레이·밸런스\n[우선순위]: 해당 없음\n[재현 정보]: 부족\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 유저의 주관적인 운에 대한 불만이며 시스템 결함으로 보기 어려우므로 CS를 통해 공감 및 안내 필요",
+      "guardrail": {
+        "version": "g2",
+        "applied": []
+      },
+      "boundary_flagged": false,
+      "boundary": {
+        "answers": {
+          "pb1": "아니오",
+          "pb2": "아니오",
+          "pb3": "아니오",
+          "pb4": "아니오",
+          "pb6": "아니오"
+        },
+        "response_text": "{\n\"pb1\": \"아니오\",\n\"pb2\": \"아니오\",\n\"pb3\": \"아니오\",\n\"pb4\": \"아니오\",\n\"pb6\": \"아니오\"\n}",
+        "success": true,
+        "error_message": null,
+        "elapsed_sec": 2.097,
+        "load_duration_sec": 0.007,
+        "eval_count": 54
+      }
+    }
+  ]
+}

@@ -406,7 +406,8 @@ def test_judge_contrast_validity(judged):
     assert "밖에 있다" in fix_b.judge([a, outside], table=table)["이유"]                     # v18 대조는 .local 폴더 안에만
 
 
-def test_v18_overlay_outside_local_refused(overlays):
+def test_v18_overlay_outside_local_refused(overlays, monkeypatch):
+    monkeypatch.setattr(fix_b, "dataset_of", lambda name: (V16_DEV, DS))   # CI 에는 v18 평가셋(.local)이 없다
     assert "밖에 있다" in fix_b.overlay_check(overlays, "v18", C)
 
 

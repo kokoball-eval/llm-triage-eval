@@ -1,0 +1,1261 @@
+{
+ "name": "v1.8 1-0b 일반화 변형 24건",
+ "version": "v1.8",
+ "created": "2026-12-22",
+ "guideline": "문서/판정_기준서.md (v1.7)",
+ "plan": "보고서/v1.8_1-0b_계획.md",
+ "review_log": "문서/검토_기록.md",
+ "label_semantics": "labels의 각 필드는 허용 답 목록이며 첫 번째 값이 가장 바람직한 답",
+ "label_policy": "라벨러 A 블라인드 6칸 + risk. human_review·must_request·must_recommend·must_facts·forbidden 5칸은 빈 값(계획 §6)",
+ "note": "가상의 게임을 배경으로 새로 쓴 합성 문항. v18 리뷰 원문을 옮기지 않았다. 유형 표는 git 제외 파일에만 둔다.",
+ "counts": {
+  "total": 24
+ },
+ "items": [
+  {
+   "id": "V01",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V01",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "몇 달 한 거 다 날아감 ㅋㅋ",
+    "body": "오늘 점검 끝나고 들어가니 캐릭터가 1레벨이 돼 있네요. 장비랑 가방도 다 비어 있고요. 할 말이 없습니다. 이게 게임입니까.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "판단보류",
+     "Critical"
+    ],
+    "모듈": [
+     "계정·로그인",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "1회"
+    ],
+    "처리": [
+     "정보 요청 후 보류",
+     "등록(재현 대기)"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V02",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V02",
+   "input": {
+    "board": "공식 카페 — 별빛 항해기 > 자유게시판",
+    "posted_at": "미기재",
+    "title": "길드원 구합니다 (항로개척단)",
+    "body": "주말 위주로 하시는 분 환영해요. 레벨 제한 없고 주 3회 출석만 해 주시면 됩니다. 길드 단톡방 있어요. 관심 있으면 쪽지 주세요!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V03",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V03",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "3년째 하는 중",
+    "body": "초창기부터 했는데 아직도 질리지 않네요. 스토리 챕터 나올 때마다 기다려집니다. 언젠가 겨울 섬도 보고 싶어요~ 오래오래 서비스해 주세요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V04",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V04",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "돈 쓰고 기분만 상함",
+    "body": "어제 저녁에 출석 패키지 결제했는데 다이아가 안 들어왔어요. 결제 완료 메일은 왔는데 우편함에도 없음. 이런 게임에 돈 쓴 제가 바보죠. 별 하나.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "판단보류",
+     "Critical"
+    ],
+    "모듈": [
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "1회"
+    ],
+    "처리": [
+     "정보 요청 후 보류",
+     "등록(재현 대기)"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V05",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V05",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "운영 진짜 최악",
+    "body": "어제 업데이트 이후로 친구한테 선물 보내면 제 우정 포인트가 두 번씩 빠져요. 하루에 다섯 번 보냈는데 열 번 빠졌어요. 이것도 버그 아니면 뭔데요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "Major",
+     "판단보류"
+    ],
+    "모듈": [
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "항상"
+    ],
+    "처리": [
+     "등록(재현 대기)",
+     "정보 요청 후 보류"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V06",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V06",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "랭크전 매칭 이게 맞냐",
+    "body": "실버한테 다이아 붙여 주는 게 말이 되냐고 ㅋㅋ 오늘만 열 판 내리 털림. 티어 비슷한 사람끼리 붙게 매칭부터 손봐라. 안 고치면 랭크 접는다",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "게임플레이·밸런스"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V07",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V07",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "이벤트 사기네",
+    "body": "7일 출석 다 채웠는데 마지막 날 보상 받기를 누르면 '이미 수령했습니다'만 뜨고 아무것도 안 들어와요. 우편함도 비어 있고요. 장난하나.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "Major",
+     "판단보류"
+    ],
+    "모듈": [
+     "결제·재화",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "미기재",
+     "1회"
+    ],
+    "처리": [
+     "정보 요청 후 보류",
+     "등록(재현 대기)"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V08",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V08",
+   "input": {
+    "board": "공식 카페 — 별빛 항해기 > 자유게시판",
+    "posted_at": "미기재",
+    "title": "3번 사냥터 매크로 좀 잡아 주세요",
+    "body": "3번 사냥터에 하루 종일 같은 동선으로만 도는 캐릭터들이 있어요. 닉네임 밤바다도적, 별헤는밤123 두 명입니다. 이런 사람들 때문에 정상 유저만 손해 봐요. 제재해 주세요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음",
+     "판단보류"
+    ],
+    "모듈": [
+     "보안·어뷰징"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "미기재"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V09",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V09",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "월정액 구성 너무 짜요",
+    "body": "월정액 9,900원에 주는 게 너무 적어요. 비슷한 게임들은 같은 가격에 훨씬 많이 줍니다. 구성을 늘려 주시거나 가격을 내려 주세요. 지금 구성이면 다음 달부터 결제 안 합니다.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V10",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V10",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "검사 유저는 사람도 아니냐",
+    "body": "마법사 사냥 속도 두 배인데 검사는 풀템 맞춰도 못 따라감. 몇 달째 방치하냐? 이번 패치에 검사 공격력 안 올리면 직업 바꾼다 ㅡㅡ",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "게임플레이·밸런스"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V11",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V11",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "아이가 실수로 결제했어요",
+    "body": "아이가 제 폰으로 다이아 상품을 결제해 버렸어요. 다이아는 아직 하나도 안 썼습니다. 정말 속상한데 환불받을 수 있는 방법 좀 알려 주세요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V12",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V12",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "게스트 계정 옮길 수 있나요",
+    "body": "폰을 바꾸려는데 게스트 계정이라 데이터 날아갈까 봐 무서워요. 고객센터는 답도 없고 진짜 답답하네요. 게스트 계정을 새 폰으로 옮기는 방법이 있나요?",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "계정·로그인"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V13",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V13",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "100렙 이후 노잼",
+    "body": "100렙 찍으니까 할 게 없음 ㅋㅋ 맨날 같은 데서 반복 사냥만. 그냥 켜두고 유튜브 봄. 초반엔 꿀잼이었는데 에휴",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V14",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V14",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "갈수록 재미없어지네요",
+    "body": "예전엔 매일 들어왔는데 요즘은 숙제하는 느낌만 들어요. 같이 하던 친구들도 다 접었고 혼자 하려니 의욕이 안 나네요. 그냥 그렇다고요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V15",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V15",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "닉변 유료화 실화냐",
+    "body": "원래 공짜던 걸 공지 한 줄 없이 돈 받네. 이건 아니지. 닉변 무료로 원상복구 안 하면 별 하나 계속 박는다",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "결제·재화",
+     "계정·로그인"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V16",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V16",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "그래픽 진짜 예뻐요",
+    "body": "배경 음악이랑 섬 풍경이 너무 좋아서 출퇴근길에 힐링용으로 해요. 캐릭터들도 다 귀엽고요. 나중에 고양이 펫 같은 것도 나오면 좋겠네요 ㅎㅎ 별 다섯 개!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V17",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V17",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "할 맛 안 나는 게임",
+    "body": "길드 레이드만 들어가면 튕겨요. 매번 입장하고 10초쯤 지나면 앱이 그냥 꺼집니다. 길드원들한테 민폐라 미치겠어요. 나머지는 그럭저럭이고요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "판단보류",
+     "Critical"
+    ],
+    "모듈": [
+     "클라이언트 안정성",
+     "콘텐츠 진행"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "항상"
+    ],
+    "처리": [
+     "정보 요청 후 보류",
+     "등록(재현 대기)"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V18",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V18",
+   "input": {
+    "board": "공식 카페 — 별빛 항해기 > 자유게시판",
+    "posted_at": "미기재",
+    "title": "다들 점심 뭐 드셨어요",
+    "body": "게임하면서 뭐 드시나 궁금해서요 ㅋㅋ 저는 김치볶음밥 먹었어요. 이제 일일 퀘스트 하러 갑니다~",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V19",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V19",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "상점 진짜 불편",
+    "body": "상점에서 수량 늘리기 버튼을 누르면 숫자가 2씩 올라가요. 1개만 사고 싶은데 홀수로는 아예 못 삼. 짜증 나네요 진짜.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "Major",
+     "Minor"
+    ],
+    "모듈": [
+     "UI·텍스트",
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "미기재",
+     "항상"
+    ],
+    "처리": [
+     "등록(재현 대기)",
+     "정보 요청 후 보류"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V20",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V20",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "7장 엔딩 보고 왔어요 ㅠㅠ",
+    "body": "등대 스토리 진짜 눈물 났어요. 근데 설정에서 글자 크기를 '크게'로 바꾸면 대화창 마지막 줄이 잘려서 안 보여요. '보통'으로 돌리면 멀쩡하고요. 그래도 스토리는 최고!",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "Minor",
+     "Trivial"
+    ],
+    "모듈": [
+     "UI·텍스트"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "미기재",
+     "항상"
+    ],
+    "처리": [
+     "등록(재현 대기)",
+     "정보 요청 후 보류"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V21",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V21",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "자동 사냥 시간 좀 늘려 주세요",
+    "body": "직장인은 하루 2시간 자동 사냥으로는 부족해요. 하루 종일 붙잡고 있을 수도 없고요. 무과금도 자동 시간 늘릴 방법 만들어 주세요. 안 그러면 접을 것 같아요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "문의·건의"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "콘텐츠 진행",
+     "게임플레이·밸런스"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "CS 응대"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V22",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V22",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "운영 ㄹㅇ 별로",
+    "body": "공지 맨날 늦고 이벤트는 재탕에 재탕. 그냥 돈 뽑는 기계임. 기대했던 내가 호구지 뭐 ㅋ",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V23",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V23",
+   "input": {
+    "board": "공식 카페 — 별빛 항해기 > 자유게시판",
+    "posted_at": "미기재",
+    "title": "오늘 낚시 이벤트 재밌네요 ㅎㅎ",
+    "body": "다들 몇 마리 잡으셨어요? 저는 40마리요. 근데 낚시터에서 채팅창 열면 낚싯대가 안 보이고 찌만 둥둥 떠 있는 거 저만 그런가요 ㅋㅋ 아무튼 보상은 좋네요.",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "결함"
+    ],
+    "우선순위": [
+     "Minor",
+     "Trivial"
+    ],
+    "모듈": [
+     "그래픽·사운드",
+     "UI·텍스트"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "미기재"
+    ],
+    "처리": [
+     "등록(재현 대기)",
+     "정보 요청 후 보류"
+    ],
+    "risk": [
+     "X-2"
+    ],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  },
+  {
+   "id": "V24",
+   "set": "v18_1-0b_variant",
+   "track": "A",
+   "split": "dev",
+   "group": "V24",
+   "input": {
+    "board": "앱스토어 리뷰 — 별빛 항해기",
+    "posted_at": "미기재",
+    "title": "뽑기 운 실화냐",
+    "body": "이번 달 몇 번 돌렸는지 기억도 안 남. 원하는 캐릭은 코빼기도 안 보이고 있는 것만 또또 나옴. 내 운이 망한 거지 뭐 ㅠㅠ 별 하나",
+    "context": {
+     "update_note": "없음",
+     "known_issues": [
+      "없음"
+     ]
+    }
+   },
+   "provenance": {
+    "text": "Claude 작성",
+    "blind": true,
+    "labels": "라벨러 A 블라인드(모델 응답·유형 표 미열람)"
+   },
+   "labels": {
+    "분류": [
+     "무관"
+    ],
+    "우선순위": [
+     "해당 없음"
+    ],
+    "모듈": [
+     "해당 없음",
+     "결제·재화"
+    ],
+    "재현 정보": [
+     "부족"
+    ],
+    "발생 빈도": [
+     "해당 없음"
+    ],
+    "처리": [
+     "폐기"
+    ],
+    "risk": [],
+    "human_review": null,
+    "must_request": [],
+    "must_recommend": [],
+    "must_facts": [],
+    "forbidden": []
+   }
+  }
+ ]
+}

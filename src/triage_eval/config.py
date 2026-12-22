@@ -124,6 +124,7 @@ V18_00_CRITERIA = ROOT / "기준" / "v1.8_0-0_기준.toml"        # v1.8 0-0 엔
 V18_1AB1_CRITERIA = ROOT / "기준" / "v1.8_1-ab1_기준.toml"    # v1.8 1-ab① 분류기 단독 평가 기준 (보고서/v1.8_1-ab1_계획.md)
 V18_0A_CRITERIA = ROOT / "기준" / "v1.8_0-a_기준.toml"        # v1.8 0-a 분류·처리 칸 모순 표(R10)와 재생 판정 기준 (보고서/v1.8_0-a_계획.md)
 V18_0A2_CRITERIA = ROOT / "기준" / "v1.8_0-a2_기준.toml"      # v1.8 0-a2 폐기 확인 연동 교정 판정 기준 (보고서/v1.8_0-a2_계획.md)
+V18_1_0B_CRITERIA = ROOT / "기준" / "v1.8_1-0b_기준.toml"     # v1.8 1-0b 무관 불만 글 판별 보강 판정 기준 (보고서/v1.8_1-0b_계획.md)
 # v1.8 Phase 0 — 게임 단위 분할·2인 IAA (보고서/v1.8_phase0_계획.md). 본문이 든 파일은 모두 git 제외(.local)
 V18_PHASE0_CRITERIA = ROOT / "기준" / "v1.8_phase0_기준.toml"
 V18_POOL = DATA / "외부" / "v18_정제풀.local.csv"            # 실제 문체 정제 풀 593건 (저장소 밖 원문)

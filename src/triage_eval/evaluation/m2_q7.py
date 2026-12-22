@@ -42,7 +42,7 @@ from triage_eval.config import ROOT, V16_DEV, V17_1A2_QUESTIONS, V18_0B2_CRITERI
 from triage_eval.contracts import parse_response
 from triage_eval.evaluation import criteria, release
 from triage_eval.evaluation.gate import RELOAD_SEC, dataset_sha256
-from triage_eval.evaluation.pb2_scope import check_overlays, item_ok, overlay_of, raised, reloads, scored
+from triage_eval.evaluation.pb2_scope import BOUNDARIES, check_overlays, item_ok, overlay_of, raised, reloads, scored
 from triage_eval.triage import checklist, route
 
 KNOWN = {
@@ -267,7 +267,7 @@ def failures(results: list[dict]) -> list[str]:
     """설계 의도 9 — API 호출 실패로 보이는 응답."""
     return [r["eval_id"] for r in results
             if not r.get("success") or any(a.get("error_message") for a in r.get("attempts", []))
-            or ("boundary" in r and not r["boundary"].get("success"))]
+            or any(b in r and not r[b].get("success") for b in BOUNDARIES)]   # 1-0b 첫 경계 질문 포함
 
 
 def first_problem(path: Path, seed: int, c: dict, ids: list[str]) -> str | None:

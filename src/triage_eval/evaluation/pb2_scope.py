@@ -71,14 +71,16 @@ def overlay_of(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))["metadata"]["run_config"].get("m2_overlay", {})
 
 
-STAGES = ("critical_check", "discard_check", "discard_fix")   # discard_fix: v1.8 0-a2 (옛 기록에는 없다)
+STAGES = ("critical_check", "discard_check", "discard_fix",   # discard_fix: v1.8 0-a2 (옛 기록에는 없다)
+          "inquiry_check", "inquiry_discard")                    # v1.8 1-0b 두 질문
+BOUNDARIES = ("boundary", "pre_inquiry_fix_boundary")   # 1-0b 가 고친 응답은 첫 경계 질문을 따로 남긴다(pipeline 설계 의도 13)
 
 
 def reloads(results: list[dict]) -> list[str]:
     """설계 의도 6 — 재적재로 보이는(또는 확인할 수 없는) 응답."""
     out = []
     for r in results:
-        times = [r.get("load_duration_sec", 0), *([r["boundary"].get("load_duration_sec")] if "boundary" in r else [])]
+        times = [r.get("load_duration_sec", 0), *(r[b].get("load_duration_sec") for b in BOUNDARIES if b in r)]
         times += [a.get("load_duration_sec") for a in r.get("attempts", []) if a["kind"] in STAGES]
         if any(t is None or t > RELOAD_SEC for t in times):
             out.append(r["eval_id"] if "eval_id" in r else r["item_id"])

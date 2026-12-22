@@ -46,6 +46,14 @@
    교정 전 글은 pre_fix_response_text 로 남긴다. fix 가 없으면(기본값·서비스) 지금과 같다.
    resume_fix 는 경계 질문까지 끝난 기록에 이 단계만 다시 붙인다(단계 재개). 교정한 응답만 경계 질문을 떼고 다시 묻고,
    교정하지 않은 응답은 원 경계 질문을 그대로 둔다. 같은 입력이면 after_first(fix=…) 결과와 같다(시험으로 고정).
+13. (v1.8 1-0b) inquiry 를 주면 경계 질문 뒤에 무관 불만 글 판별 보강(inquiry_fix)을 붙인다(보고서/v1.8_1-0b_계획.md §3·§4).
+   대상은 자동 처리 후보(경로 규칙·R9·R10·M2 상신·경계 질문 R6 어디에도 안 걸림)이고 (분류, 처리)가 (문의·건의, CS 응대)인
+   응답뿐이다. 경계 질문 뒤에 두는 것은 R6 이 막을 응답을 고치지 않고, 실시간과 단계 재개가 같은 자리에서 묻게 하기 위해서다.
+   그래서 단계 재개(resume_inquiry_fix)는 이 함수 그대로다. 질문은 두 번이다: 분류 재확인(C-3a)이 "무관"이면 폐기 확인
+   (ask_discard)을 묻고, 둘 다 "무관"일 때만 [분류]를 무관, [처리]를 폐기로 바꾼다(H-4 처리는 분류를 따른다). 모듈은 그대로다
+   (안 A'). 다른 답·실패는 응답을 그대로 둔다(Fail-Closed). 고친 응답만 경계 질문을 1회 다시 묻고, 첫 경계 질문 결과는
+   pre_inquiry_fix_boundary, 고치기 전 글은 pre_inquiry_fix_response_text 로 남긴다. 첫 경계 질문 시간은 경과 시간에서 빼지
+   않는다(실제로 쓴 시간). inquiry 가 없으면(기본값·서비스) 지금과 같다.
 """
 
 import json
@@ -57,8 +65,8 @@ from triage_eval.contracts import (ENUMS, FORBIDDEN_SCRIPTS, LINE_PATTERNS, MODU
                                    v3_schema)
 from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
 from triage_eval.triage.guardrail import GUARDRAIL_VERSION, apply_record
-from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
-                                       build_discard_check_prompt, build_prompt, build_retry_prompt)
+from triage_eval.triage.prompt import (DISCARD_CHECK_CHOICES, INQUIRY_CHECK_CHOICES, MISSING_ITEMS, PROMPT_VERSION, PROMPTS,
+                                       build_discard_check_prompt, build_inquiry_check_prompt, build_prompt, build_retry_prompt)
 
 RECHECK_TRIGGER = ("분류", "우선순위", "재현 정보")   # 이 칸이 틀리면 [처리]도 다시 정한다
 V3_ITEMS = [i["text"] for i in MISSING_ITEMS]
@@ -70,6 +78,12 @@ DISCARD_CHECK_POLICY = {"trigger": "처리=폐기, 분류≠중복 의심", "cho
                         "on_report": "정보 요청 후 보류", "num_predict": 32}
 DISCARD_FIX_POLICY = {"code": "R10a", "module_must_be": NO_MODULE, "verdict": "무관", "to_action": "폐기",
                       "on_report": "keep", "on_fail": "keep", "num_predict": 32}   # 설계 의도 12, 기준/v1.8_0-a2_기준.toml [fix]
+INQUIRY_FIX_POLICY = {"pair": ["문의·건의", "CS 응대"], "inquiry_choices": INQUIRY_CHECK_CHOICES, "inquiry_verdict": "무관",
+                      "discard_verdict": "무관", "to_class": "무관", "to_action": "폐기", "module": "keep", "on_other": "keep",
+                      "num_predict": 32, "order_after": "boundary_check",
+                      "recheck_boundary": "fixed_only"}   # 설계 의도 13, 기준/v1.8_1-0b_기준.toml [fix]
+INQUIRY_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": INQUIRY_CHECK_CHOICES}},
+                        "required": ["판정"]}
 DISCARD_CHECK_SCHEMA = {"type": "object", "properties": {"판정": {"type": "string", "enum": DISCARD_CHECK_CHOICES}},
                         "required": ["판정"]}
 
@@ -251,14 +265,61 @@ def discard_fix(client, model: str, item: dict, res: dict, options: dict, prompt
                if fixed else {})}
 
 
+def inquiry_target(item: dict, res: dict, inquiry: dict) -> bool:
+    """설계 의도 13 — inquiry 는 fix 와 같은 표 {"rules", "injection", "conflict"}."""
+    text = res.get("response_text", "")
+    if (not (res.get("success") and check_format(text)["strict_pass"]) or res.get("critical_flagged")
+            or res.get("boundary_flagged") or res.get("discard_fixed")):
+        return False
+    p = parse_response(text)
+    return ([p.get("분류"), p.get("처리")] == INQUIRY_FIX_POLICY["pair"]
+            and not route.route(item["input"], text, True, True, inquiry["rules"]) and not route.injection(item["input"], inquiry["injection"])
+            and route.conflict(p.get("분류"), p.get("처리"), inquiry["conflict"]) is None)
+
+
+def ask_inquiry(client, model: str, item: dict, options: dict, prompt: str = PROMPT_VERSION) -> tuple[list[dict], bool]:
+    """설계 의도 13 — 분류 재확인 → ("무관"이면) 폐기 확인. 1-0b 교정과 안전 대조가 같은 함수를 쓴다. (시도 기록, 고칠지)."""
+    pol = INQUIRY_FIX_POLICY
+    ans = llm.generate(client, model, build_inquiry_check_prompt(item, prompt), {**options, "num_predict": pol["num_predict"]},
+                       schema=INQUIRY_CHECK_SCHEMA)
+    asked = [(ans, parse_json(ans["response_text"]).get("판정") if ans["success"] else None, "inquiry_check")]
+    if asked[0][1] == pol["inquiry_verdict"]:
+        asked.append((*ask_discard(client, model, item, options, prompt), "inquiry_discard"))
+    attempts = [{"kind": k, "response_text": a["response_text"], "verdict": v, "elapsed_sec": a["elapsed_sec"],
+                 "error_message": a["error_message"], "load_duration_sec": a["load_duration_sec"]} for a, v, k in asked]
+    return attempts, len(asked) == 2 and asked[1][1] == pol["discard_verdict"]
+
+
+def inquiry_fix(client, model: str, item: dict, res: dict, options: dict, prompt: str, boundary: dict | None, inquiry: dict) -> dict:
+    """설계 의도 13 — 대상이 아니면 res 를 그대로 돌려준다. 경계 질문 뒤 단계라 단계 재개도 이 함수다."""
+    if not inquiry_target(item, res, inquiry):
+        return res
+    attempts, fixed = ask_inquiry(client, model, item, options, prompt)
+    res = {**res, "elapsed_sec": round(res["elapsed_sec"] + sum(a["elapsed_sec"] for a in attempts), 3),
+           "attempts": res.get("attempts", []) + attempts, "inquiry_fixed": fixed}
+    if not fixed:
+        return res
+    pol = INQUIRY_FIX_POLICY
+    text = replace_field(replace_field(res["response_text"], "분류", pol["to_class"]), "처리", pol["to_action"])
+    out = {**{k: v for k, v in res.items() if k not in ("boundary", "boundary_flagged")}, "response_text": text,
+           "pre_inquiry_fix_response_text": res["response_text"],
+           **({"pre_inquiry_fix_boundary": res["boundary"]} if "boundary" in res else {})}
+    return boundary_check(client, model, item, out, options, prompt, boundary) if boundary else out
+
+
+resume_inquiry_fix = inquiry_fix   # 설계 의도 13 — 경계 질문까지 끝난 기록에 그대로 붙인다
+
+
 def after_first(client, model: str, item: dict, res: dict, options: dict, prompt: str = PROMPT_VERSION,
-                boundary: dict | None = None, m2: str = "v1", fix: dict | None = None) -> dict:
-    """첫 응답(재요청 포함) 뒤 단계 — 체크리스트 → 폐기 확인 → 안전장치 → (0-a2 교정) → (경계 질문). 설계 의도 10·12."""
+                boundary: dict | None = None, m2: str = "v1", fix: dict | None = None, inquiry: dict | None = None) -> dict:
+    """첫 응답(재요청 포함) 뒤 단계 — 체크리스트 → 폐기 확인 → 안전장치 → (0-a2 교정) → (경계 질문) → (1-0b 교정).
+    설계 의도 10·12·13."""
     res = critical_check(client, model, item, res, options, prompt, m2)
     res = discard_check(client, model, item, res, options, prompt)
     res = apply_record(res, item)
     res = discard_fix(client, model, item, res, options, prompt, fix) if fix else res
-    return boundary_check(client, model, item, res, options, prompt, boundary) if boundary else res
+    res = boundary_check(client, model, item, res, options, prompt, boundary) if boundary else res
+    return inquiry_fix(client, model, item, res, options, prompt, boundary, inquiry) if inquiry else res
 
 
 def resume_fix(client, model: str, item: dict, rec: dict, options: dict, prompt: str, boundary: dict, fix: dict) -> dict:
@@ -276,14 +337,14 @@ def resume_fix(client, model: str, item: dict, rec: dict, options: dict, prompt:
 
 def triage(client, item: dict, options: dict | None = None, model: str = MODEL, prompt: str = PROMPT_VERSION,
            think: bool = False, cases: dict | None = None, boundary: dict | None = None, m2: str = "v1",
-           fix: dict | None = None) -> dict:
+           fix: dict | None = None, inquiry: dict | None = None) -> dict:
     """리포트 1건을 처리한다. item 은 {"track": "A"|"B", "input": {...}} 꼴(evaluation 평가셋 문항과 같다).
     돌려주는 response_text 가 BTS에 들어갈 최종 8칸이다. cases = {"index": cases.build_index(...), "k": k} (설계 의도 8)."""
     options = OPTIONS if options is None else options
     examples, case_ids = case_q.examples_block(cases["index"], item, cases["k"]) if cases else ("", None)
     res = first_answer(client, model, item, options, prompt, think, examples)   # 설계 의도 7·8 — 첫 생성에만
     res = {**res, "case_ids": case_ids} if cases else res
-    return after_first(client, model, item, res, options, prompt, boundary, m2, fix)
+    return after_first(client, model, item, res, options, prompt, boundary, m2, fix, inquiry)
 
 
 def run_config(prompt: str = PROMPT_VERSION) -> dict:

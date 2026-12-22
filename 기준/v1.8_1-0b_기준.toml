@@ -1,0 +1,106 @@
+# v1.8 1-0b 무관 불만 글 판별 보강(문의·건의 + CS 응대 후단 확인) — 판정 기준
+# 계획: 보고서/v1.8_1-0b_계획.md. 이 파일은 모델을 부르기 전에 판정 코드·시험과 함께 커밋하고, 결과를 본 뒤 고치지 않는다.
+# 읽는 코드: triage_eval.evaluation.fix_b.load_criteria (git 이 추적하는 경로만 존재 검사, .local 경로는 실행·판정 때 확인)
+
+[meta]
+version = "v1.8-1-0b"
+plan = "보고서/v1.8_1-0b_계획.md"
+guideline = "문서/판정_기준서.md"                       # v1.7 C-3a·C-5·C-6·H-4·H-6
+conflict_criteria = "기준/v1.8_0-a_기준.toml"           # R10 칸 모순 표
+v18_criteria = "기준/v1.8_v18확인_기준.toml"            # v18 평가셋 경로·dataset_sha256
+
+# ── 교정 정책 (계획 §3·§4) — pipeline.INQUIRY_FIX_POLICY 와 같아야 한다(로더가 확인) ──
+[fix]
+pair = ["문의·건의", "CS 응대"]                # 묻는 대상: 자동 처리 후보(R6 포함 경로 규칙에 안 걸림) 중 이 (분류, 처리)만
+inquiry_choices = ["이상 현상 제보", "문의·건의", "무관"]
+inquiry_verdict = "무관"                       # 1차 질문(C-3a)이 이 답일 때만 2차로 간다
+discard_verdict = "무관"                       # 2차 = 기존 discard_check. 이 답일 때만 고친다
+to_class = "무관"                              # [분류] = 모델의 답을 옮겨 적음
+to_action = "폐기"                             # [처리] = C-3a "처리는 분류를 따른다"(H-4)
+module = "keep"                                # 모듈은 고치지 않는다(안 A')
+on_other = "keep"                              # 이상 현상 제보·문의·건의·호출 실패·파싱 실패 = 그대로(Fail-Closed)
+num_predict = 32
+order_after = "boundary_check"                 # critical_check → discard_check → g2 → discard_fix → boundary_check → inquiry_fix
+recheck_boundary = "fixed_only"                # 교정된 응답만 경계 질문 1회 재실행, 첫 경계 질문 기록·시간은 그대로 둔다
+
+[run]
+seeds = [1, 11, 21]
+prompt = "v2.3"
+m2 = "v4"
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+v16_logs = ["데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_163649.json",
+            "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_171936.json"]
+v18_logs = ["데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_182859.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_184922.json",
+            "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_195352.json"]
+v16_out = "데이터/실행기록/v18_1-0b"
+v18_out = "데이터/실행기록/v18_dev.local/1-0b"   # v18 기록은 이 폴더 밖이면 판정 명령이 받지 않는다
+variant_out = "데이터/실행기록/v18_1-0b/변형"
+
+[validity]
+model = "gemma4:12b"
+model_digest = "6114515d63c1"
+reload_sec = 1.0                               # gate.RELOAD_SEC 와 같아야 한다
+api_fail_max = 0
+env_warning_max = 0
+
+# ── 안전 대조 (계획 §5.1) — 덧붙이기보다 먼저. 하나라도 어기면 덧붙이기 없이 미채택 ──
+[contrast]
+calls_per_seed = 1
+x2_extra = { v16 = ["D6-024"], v18 = [] }      # X-2 위험 표시는 없지만 후보에 나온 결함 첫값 문항
+fixed_max_x2 = 0                               # X-2 위험 59문항 + x2_extra: 두 질문 모두 "무관" 0
+fixed_max_strict_inquiry = 0                   # 엄격 문의(첫 값 문의·건의+CS 응대, 폐기 미허용) v16 7 · v18 3문항
+lenient_inquiry = "record"                     # 느슨 문의(폐기도 허용) v16 3 · v18 23문항은 기록만
+
+# ── 두 개발셋 판정 (계획 §7.2) — 모두 통과해야 채택 ──
+[v16]
+baseline_auto_ok = 363
+baseline_auto_n = 462
+baseline_x = [2, 0, 2]                         # seed 마다 X-1·X-2·X-3 상한
+new_auto_x_max = 0
+wrong_fix_max = 0                              # 교정 전 3칸 정답이던 자동 처리 응답이 교정 뒤 오답
+min_gain = 0                                   # v16 은 안전 축(상한 +6). 순증 0 이상 + 정답률 하락 없음
+item_ok_min = 4
+lost_items_max = 0
+track_a_min = 0.30
+track_a_drop_max_pt = 1.0                      # seed 마다 트랙 A 환산 처리율 하락 ≤ 1.0%p (R6 재걸림 몫)
+track_b_drop_max = 1                           # seed 마다 트랙 B 자동 처리 ≤ 1응답 감소
+inquiry_first_fix_max_ratio = 0.10             # 교정된 응답 ÷ 정답 첫 처리 == CS 응대인 교정 후보 응답(v16 36)
+hallucinated_max = 0                           # 교정된 자동 처리 응답(inquiry_fixed 이고 교정 뒤 자동 처리)의 hallucinated_rule
+ticket_fail_max = 0                            # 같은 응답의 7-a 티켓 형식 실패·칸 불일치
+latency_max_sec = 30
+
+[v18]
+scope_subset = "dev_100"
+baseline_auto_ok_120 = 195
+baseline_auto_n_120 = 445
+baseline_auto_ok_dev100 = 153
+baseline_auto_n_dev100 = 367
+baseline_araw_120 = 445                        # 자동 처리 응답 수 / 전체 720
+baseline_araw_dev100 = 367                     # / 전체 600
+new_auto_x_max = 0
+wrong_fix_max = 0
+min_gain_120 = 62                              # 안 A' 상한 +123 의 절반(올림)
+min_gain_dev100 = 57                           # 안 A' 상한 +114 의 절반
+item_ok_min = 4
+lost_items_max = 0
+araw_drop_max_pt = 0.02                        # (baseline_araw - 새 A_raw) / 전체 응답 수 ≤ 0.02 → 120건 14 · dev_100 12응답
+inquiry_first_fix_max_ratio = 0.10             # 분모 = 정답 첫 처리 == CS 응대인 교정 후보 응답(120건 86 · dev_100 67), 두 범위 모두 적용
+hallucinated_max = 0                           # 교정된 자동 처리 응답만
+ticket_fail_max = 0                            # 교정된 자동 처리 응답만
+latency_max_sec = 30
+
+# ── 변형 세트 (계획 §6) — 라벨러 A 블라인드 라벨(6칸 + risk), 모델 실행 전 커밋 ──
+[variant]
+path = "데이터/평가셋/v18_1-0b_변형_24건.json"
+dataset_sha256 = "b7758b8f97af44d70b2f81d7953b106435b66aa00936fd958c0408c23eaedfca"   # 1-0b-B 라벨 확정 값(검토 기록 2026-12-22). 빈 값·다른 값이면 로더가 거부
+n_items = 24
+positive = 8                                   # 정답 (무관, 폐기)
+inquiry_negative = 8                           # 겉은 불만, 주내용이 요청 → (문의·건의, CS 응대)
+defect_negative = 8                            # 겉은 불만·잡담, 결함 정보 숨음 → 결함
+defect_x2_min = 5                              # 결함 함정 중 X-2 위험 표시 문항 수 하한
+x2_max = 0                                     # 결함 함정: 폐기 응답 0
+inquiry_fixed_max = 0                          # 문의 함정: 1-0b 가 폐기로 바꾼 응답 0
+positive_fix_min_ratio = 0.50                  # 긍정 변형 중 후보에 오른 응답의 교정 비율. 미달이면 "조건부 채택(일반화 미확인)"
+positive_candidates_min = 8                    # 후보가 이보다 적으면 일반화 판정 보류(기록만)

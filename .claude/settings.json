@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/데이터/평가셋/최종용_100건_v16.json)",
+      "Read(/데이터/평가셋/v18_봉인_*)",
+      "Read(/데이터/외부/v18_*.local.csv)",
+      "Read(/.env)",
+      "Read(/설정/사용자.local.toml)",
+      "Edit(/.github/workflows/**)"
+    ]
+  }
+}

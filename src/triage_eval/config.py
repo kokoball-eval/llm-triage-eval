@@ -83,6 +83,10 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
                             "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
     "gemma4-12b-v17-end":  {"think": False, "license": "Apache-2.0", "commercial": True,
                             "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"},
+    # v1.8 1-c 학습 체크포인트(조건마다 하나, 1-c-1·1-c-2·1-c-3) — C0'와 같은 imatrix Q4_K_M, 같은 Modelfile(보고서/v1.8_1-c_계획.md §5)
+    **{f"gemma4-12b-v18-1c{n}": {"think": False, "license": "Apache-2.0", "commercial": True,
+                                 "card": "https://huggingface.co/google/gemma-4-12B-it", "card_options": "temperature 1.0 (기록만)"}
+       for n in (1, 2, 3)},
     # v1.8 0-0 (설계 의도 7) — 시험판 엔진. 0-0 탐색에만 쓰고 서비스에는 쓰지 않는다
     **{f"qwen4-35b-a3b:{q.lower()}@polystrata": {
         "think": False, "license": "Apache-2.0 (엔진 MIT)", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
@@ -128,6 +132,14 @@ V18_1_0B_CRITERIA = ROOT / "기준" / "v1.8_1-0b_기준.toml"     # v1.8 1-0b �
 V18_1_0B2_CRITERIA = ROOT / "기준" / "v1.8_1-0b2_기준.toml"   # v1.8 1-0b2 문의 보호 관문 추가 판정 기준 (보고서/v1.8_1-0b2_계획.md)
 V18_1AB2_CRITERIA = ROOT / "기준" / "v1.8_1-ab2_기준.toml"    # v1.8 1-ab② Top-3 조건부 모듈 재질의 판정 기준 (보고서/v1.8_1-ab2_계획.md)
 V18_1AB2_GUIDE = ROOT / "기준" / "v1.8_1-ab2_모듈설명.toml"    # v1.8 1-ab② 모듈 설명·포함/제외 기준 11개 (계획 §4.3)
+V18_1C_CRITERIA = ROOT / "기준" / "v1.8_1-c_기준.toml"        # v1.8 1-c 학습(SFT) 세 조건의 관문·채택 기준 (보고서/v1.8_1-c_계획.md)
+TRAIN_DIR = DATA / "학습"
+V17_TRAIN = TRAIN_DIR / "v17_학습_300건.json"                 # v1.7 4 학습 묶음 (고치지 않음)
+V18_TRAIN_CLEAN = TRAIN_DIR / "v18_학습_정제300건.json"       # v1.8 1-c 정제 300건
+V18_TRAIN_EXTRA = TRAIN_DIR / "v18_학습_보강240건.json"       # v1.8 1-c 합성 대조 쌍 240건
+V18_VALIDATION = TRAIN_DIR / "v18_학습_검증60건.json"         # v1.8 1-c 검증 묶음 60건의 번호
+V18_RATIONALE = TRAIN_DIR / "v18_학습_근거540건.json"         # v1.8 1-c-3 짧은 근거 540건
+SFT_INPUT_DIR = ROOT / "dist" / "1-c_학습입력"                # Colab 에 올릴 학습·검증 입력 (git 제외, triage-1-c-data 가 다시 만든다)
 # v1.8 Phase 0 — 게임 단위 분할·2인 IAA (보고서/v1.8_phase0_계획.md). 본문이 든 파일은 모두 git 제외(.local)
 V18_PHASE0_CRITERIA = ROOT / "기준" / "v1.8_phase0_기준.toml"
 V18_POOL = DATA / "외부" / "v18_정제풀.local.csv"            # 실제 문체 정제 풀 593건 (저장소 밖 원문)

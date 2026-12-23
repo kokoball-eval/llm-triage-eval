@@ -29,6 +29,8 @@
    해시와 K, 질문 파일 해시를 남긴다.
 11. (v1.8 0-0) 엔진 정보를 알려 주는 클라이언트(llm.PolyStrata)면 모델을 내리기 전에 engine 으로 남긴다. 실행 도중 재적재와
    시작 옵션을 나중에 확인할 수 있어야 하고, Ollama 실행의 기록 모양은 바뀌지 않아야 하기 때문이다.
+12. (v1.8 1-c) run() 은 M2 판(m2)과 0-a2 교정(fix)을 그대로 파이프라인에 넘긴다. 학습한 모델은 첫 생성부터 새로 부르므로, 기록에 단계를
+   덧붙이지 않고 평가 기준 구성을 한 번에 돌리기 위해서다(triage-1-c 가 쓴다). 기본값이면 부르는 단계와 기록 모양이 예전과 같다.
 """
 
 import argparse
@@ -42,8 +44,8 @@ from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEA
 from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
-from triage_eval.triage.pipeline import run_config, triage
-from triage_eval.triage import boundary as boundary_q, cases as case_q, route
+from triage_eval.triage.pipeline import DISCARD_FIX_POLICY, run_config, triage
+from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
 from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
@@ -70,7 +72,7 @@ def options_for(seed: int | None, run_idx: int) -> dict:
 
 def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
         prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False, cases_k: int = 0,
-        boundary: bool = False) -> dict:
+        boundary: bool = False, m2: str = "v1", fix: dict | None = None) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
     items = select_items(dataset, split, half)
     first_cap = THINK_NUM_PREDICT if think else OPTIONS["num_predict"]   # 설계 의도 9
@@ -85,6 +87,9 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         **({"first_think": {"think": True, "num_predict": THINK_NUM_PREDICT}} if think else {}),
         **({"cases": {"k": cases_k, "assets_sha256": case_q.assets_sha256()}} if cases_k else {}),
         **({"boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": boundary_q.assets_sha256()}} if boundary else {}),
+        **({"m2": m2, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": checklist.spec(m2)["policy"]}
+           if m2 != "v1" else {}),
+        **({"discard_fix_policy": DISCARD_FIX_POLICY} if fix else {}),   # 설계 의도 12
     }
     cases = {"index": case_q.build_index(case_q.load_cases()), "k": cases_k} if cases_k else None   # 설계 의도 10
     bq = {"rules": route.load_rules(), "qs": boundary_q.load_questions()} if boundary else None
@@ -95,7 +100,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts, model, prompt, think, cases, bq)
+            res = triage(client, item, opts, model, prompt, think, cases, bq, m2, fix)
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],

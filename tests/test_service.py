@@ -201,12 +201,21 @@ def test_worker_survives_store_errors(store, monkeypatch):
     assert store.get(b)["state"] == flow.REVIEW and worker.thread.is_alive()
 
 
-def test_restart_marks_interrupted_reports_failed(store):
-    a = store.add(report_from_item(DEV_ITEMS[0]))
-    b = store.add(report_from_item(DEV_ITEMS[1]))
-    store.move(b, flow.TRIAGING)
-    Worker(store).recover()
-    assert [store.get(x)["error"] for x in (a, b)] == [INTERRUPTED, INTERRUPTED]
+def test_restart_fails_the_running_report_and_requeues_the_waiting_ones(store):
+    a, b, c = (store.add(report_from_item(DEV_ITEMS[i])) for i in range(3))
+    store.move(a, flow.TRIAGING)
+    worker = Worker(store)
+    worker.recover()
+    assert store.get(a)["error"] == INTERRUPTED and store.get(a)["state"] == flow.FAILED   # 처리하던 건만 실패
+    assert [worker.jobs.get_nowait(), worker.jobs.get_nowait()] == [b, c] and worker.jobs.empty()   # 기다리던 건은 들어온 순서대로 이어서
+    assert store.get(b)["state"] == flow.RECEIVED
+    worker = Worker(store, client_factory=FakeClient)
+    worker.start()                                                   # 켜기만 하면 이어서 처리한다
+    for _ in range(200):
+        if store.get(c)["state"] == flow.REVIEW:
+            break
+        threading.Event().wait(0.02)
+    assert [store.get(i)["state"] for i in (b, c)] == [flow.REVIEW] * 2
 
 
 # ── 검토와 등록 ────────────────────────────────────────────
@@ -364,7 +373,7 @@ def test_web_new_is_one_chat_input(web):
     page = web.get("/new").text
     assert 'action="/fetch"' in page and 'name="link"' in page and 'name="body"' not in page and "켜진 출처" in page
     assert "e.isComposing" in page and 'href="/reports"' in page        # 한글 조합 중 Enter 는 보내지 않음, 지난 리포트는 리포트 메뉴
-    assert web.get("/new?mode=link").text == page
+    assert web.get("/new?mode=link").text.replace("/new?mode=link", "/new") == page   # 동기화 뒤 돌아올 주소만 다르다
 
 
 def test_web_new_opens_extra_fields_only_when_filled(web):

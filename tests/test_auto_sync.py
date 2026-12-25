@@ -159,6 +159,11 @@ def test_web_refreshes_while_sync_runs(store, path, monkeypatch):
     page = client.get(path).text
     assert "가짜 BTS 읽는 중" in page and 'http-equiv="refresh"' in page   # 화면은 기다리지 않고 열린다
     assert 'http-equiv="refresh"' not in client.get("/reports").text       # 자동 동기화 화면에서만 다시 읽는다
+    from test_service import DEV_ITEMS, triaged
+    rid = triaged(store, DEV_ITEMS[2])
+    for opened in ("/new", f"/mine?open={rid}"):                            # 패널을 열었으면 쓰던 글이 지워지지 않게 다시 읽지 않는다
+        page = client.get(opened).text
+        assert "가짜 BTS 읽는 중" in page and 'class="drawer' in page and 'http-equiv="refresh"' not in page, opened
     gate.set()
     wait(app.state.syncer)
 
@@ -170,6 +175,20 @@ def test_web_home_shows_last_auto_sync_errors(store):
     page = client.get("/").text
     assert "가짜 BTS 연결 안 됨" in page and "읽지 못했습니다 — 마일스톤 목록: 연결 거부" in page
     assert 'title="마일스톤 목록: 연결 거부"' in page                     # 연결 표시에 이유
+    assert "BTS에 연결하지 못했습니다" in client.get("/reports").text        # 어느 화면에서나 그 자리에서 이유를 본다
+
+
+def test_web_sync_button_is_everywhere_and_returns_to_same_screen(store):
+    """[지금 동기화]는 누른 화면으로 돌아오고, 정해 둔 화면이 아니면 홈으로 간다 (app 설계 의도 15)."""
+    app, client = web(store, fake(store, saved=False))
+    page = client.get("/reports?sort=-title").text
+    assert 'name="back" value="/reports?sort=-title"' in page and "지금 동기화</button>" in page
+    go = lambda back: client.post("/qa/sync", data={"back": back}, follow_redirects=False).headers["location"]
+    assert go("/reports?sort=-title") == "/reports?sort=-title" and go("/mine?tab=review") == "/mine?tab=review" and go("/reports/1") == "/reports/1"
+    assert go("/reports/1/bts-status") == "/reports/1/bts-status"
+    for bad in ("//evil.example", "https://evil.example/", "/\\evil.example", "/logout", "/reports/1/discard", "/mine/x", "/mine?a\r\nb", ""):
+        assert go(bad) == "/", bad
+    assert 'name="back" value="/new"' in client.get("/new").text
 
 
 def test_qa_action_waits_for_running_sync(store, monkeypatch):

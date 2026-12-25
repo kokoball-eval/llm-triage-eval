@@ -203,11 +203,17 @@ class Store:
         with connect(self.path) as c:
             return [_decode(r) for r in c.execute(sql + " ORDER BY id DESC", args)]
 
-    def save_bts(self, rid: int, bts: dict) -> None:
-        """BTS 에서 읽은 마지막 상태 (설계 의도 9)."""
+    def counts(self) -> dict[str, int]:
+        """상태별 리포트 수. 화면마다 세는 값이라 리포트를 모두 읽지 않고 DB 가 센다."""
         with connect(self.path) as c:
-            if c.execute("UPDATE reports SET bts = ? WHERE id = ?", (json.dumps(bts, ensure_ascii=False), rid)).rowcount == 0:
-                raise KeyError(rid)
+            return dict(c.execute("SELECT state, count(*) FROM reports GROUP BY state").fetchall())
+
+    def save_bts(self, found: dict[int, dict]) -> None:
+        """BTS 에서 읽은 마지막 상태, 리포트 번호 → 상태 (설계 의도 9). 한 트랜잭션에 모아 쓴다 — 건마다 따로 쓰면 수천 건에서 몇 초가 걸린다."""
+        with transaction(self.path) as c:
+            for rid, bts in found.items():
+                if c.execute("UPDATE reports SET bts = ? WHERE id = ?", (json.dumps(bts, ensure_ascii=False), rid)).rowcount == 0:
+                    raise KeyError(rid)
 
     def save_milestones(self, milestones, at: str) -> None:
         """BTS 버전 목록을 통째로 바꾼다(BTS 에서 지운 버전은 사라진다, 설계 의도 11)."""
@@ -222,8 +228,9 @@ class Store:
             rows = c.execute("SELECT * FROM bts_milestones ORDER BY release = '', release, name").fetchall()
         return [{**dict(r), "released": bool(r["released"])} for r in rows]
 
-    def save_tickets(self, milestone: str, tickets, at: str) -> None:
-        """마일스톤 하나의 BTS 티켓 전체를 저장하고 상태 변화를 남긴다 (설계 의도 11)."""
+    def save_tickets(self, milestone: str, tickets, at: str, whole: bool = True) -> None:
+        """마일스톤 하나의 BTS 티켓을 저장하고 상태 변화를 남긴다 (설계 의도 11). whole=False 면 상한에 걸려 일부만 읽은 것이라,
+        목록에 없는 티켓을 "마일스톤에서 빠졌다"고 보지 않는다."""
         with transaction(self.path) as c:
             for t in tickets:
                 self._ticket_status(c, t.key, t.state.status, at)
@@ -233,8 +240,9 @@ class Store:
                           "updated = excluded.updated, synced_at = excluded.synced_at, team = excluded.team, sprint = excluded.sprint",
                           (t.key, milestone, t.title, t.state.status, t.state.assignee, t.state.updated, at, t.team, t.sprint))
             keys = [t.key for t in tickets]
-            c.execute(f"UPDATE bts_tickets SET milestone = '' WHERE milestone = ? AND key NOT IN ({','.join('?' * len(keys))})",
-                      (milestone, *keys))
+            if whole:
+                c.execute(f"UPDATE bts_tickets SET milestone = '' WHERE milestone = ? AND key NOT IN ({','.join('?' * len(keys))})",
+                          (milestone, *keys))
 
     def ticket_status(self, key: str, status: str, at: str) -> None:
         """서비스가 쓴 뒤 읽은 상태를 마일스톤 티켓에도 반영한다(그 티켓이 있을 때만, qa.py)."""

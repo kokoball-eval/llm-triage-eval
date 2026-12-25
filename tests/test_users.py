@@ -176,6 +176,7 @@ def test_cli_refuses_bad_users_file_and_lan_needs_no_demo_password(tmp_path, mon
     cli_env(tmp_path, monkeypatch, users_file(tmp_path))
     monkeypatch.delenv("TRIAGE_DEMO_PASSWORD", raising=False)
     monkeypatch.setattr(cli, "lan_addresses", lambda: [("192.168.0.23", "phone")])
+    monkeypatch.setattr(cli, "in_use", lambda: False)   # 이 PC 에서 서비스를 켜 둔 채 시험해도 흔들리지 않게
     seen = {}
     monkeypatch.setattr(cli.uvicorn, "run", lambda app, host, port, proxy_headers: seen.update(app=app, proxy=proxy_headers))
     assert cli.main(["--lan"]) == 0 and "사람별 계정으로 로그인" in capsys.readouterr().out   # 공용 비밀번호 없이도

@@ -246,7 +246,7 @@ def test_comment_keeps_status(store):
 def test_conflict_when_bts_changed(store):
     """화면은 Resolve 를 보고 있었지만 그사이 개발자가 In Dev 로 되돌렸다 — 쓰지 않고, 지금 상태를 저장한다."""
     tracker, rid, key = ready(store, RESOLVE, 처리="개발 배정")
-    store.save_bts(rid, {"status": RESOLVE, "assignee": "", "updated": "", "synced_at": "t"})
+    store.save_bts({rid: {"status": RESOLVE, "assignee": "", "updated": "", "synced_at": "t"}})
     tracker.set_status(key, IN_DEV)
     with pytest.raises(qa.Conflict, match="지금 In Dev"):
         qa.act(store, tracker, rid, "pass")

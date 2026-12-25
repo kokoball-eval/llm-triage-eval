@@ -4,6 +4,7 @@
 """
 
 import json
+import sqlite3
 from datetime import date
 
 import pytest
@@ -111,6 +112,22 @@ def test_carry_ignores_stale_read_right_after_carrying(store):
         c.execute("UPDATE bts_tickets SET sprint = '2026-11-19' WHERE key = ?", (key,))
     assert sync.carry(store, tracker, {"errors": []}, today=FRI)["carried"] == [] and len(store.carries()[key]) == 1
     assert tracker.get(key)["comments"].count(tracker.get(key)["comments"][-1]) == 1
+
+
+def test_carry_never_writes_over_a_ticket_it_could_not_read(store, monkeypatch):
+    """이번에 읽지 못한 티켓은 그사이 개발자가 미룬 일정을 덮지 않게 건너뛴다 (sync 설계 의도 15)."""
+    tracker = fake(store)
+    key = planned(store, tracker)                                     # 저장해 둔 목표는 지난 업데이트
+    with sqlite3.connect(store.path) as c:
+        c.execute("UPDATE bts_tickets SET synced_at = '2026-11-20T09:00:00'")
+    tracker.update(key, sprint="2099-01-01")                          # 개발자가 BTS 에서 뒤로 미뤘다
+    read = tracker.milestone_tickets
+    monkeypatch.setattr(tracker, "milestone_tickets", lambda name: (_ for _ in ()).throw(TrackerError("시간 초과")))
+    syncer = sync.Syncer(store, tracker)
+    assert syncer.now()["carried"] == [] and tracker.get(key)["sprint"] == "2099-01-01"
+    monkeypatch.setattr(tracker, "milestone_tickets", read)
+    syncer.now()
+    assert ticket(store, key)["sprint"] == "2099-01-01"               # 읽히면 미룬 값을 따른다
 
 
 def test_second_carry_counts_and_metrics_show_repeat(store):

@@ -2,10 +2,12 @@
 {% set now_status = bts_status or (rec.bts.status if rec.bts else None) %}
 {% set actions = allowed(now_status, urgent) %}
 <h2 id="qa">QA 동작</h2>
-{% if not now_status %}<p class="muted">BTS 상태를 아직 읽지 않았습니다. 홈의 [지금 동기화]나 위의 [BTS 상태 확인]을 누르면 할 수 있는 동작이 보입니다.</p>
+{% if not now_status %}<p class="muted">BTS 상태를 아직 읽지 않았습니다. 위쪽 연결 표시의 [지금 동기화]나 위의 [BTS 상태 확인]을 누르면 할 수 있는 동작이 보입니다.</p>
 {% elif not actions %}<p class="muted">BTS 상태 {{ now_status }} 에서는 서비스에서 할 동작이 없습니다.</p>
 {% else %}
-<form method="post" action="/reports/{{ rec.id }}/qa" class="box">{% include "_back.html" %}
+{# 코멘트 없이 한 번에 끝나고 이 서비스에서 되돌릴 수 없는 동작만 되묻는다 (app.py 설계 의도 33) #}
+{% set ask = {"sign": rec.ticket_key ~ " 이슈를 개발팀에 넘깁니다. 이 서비스에서는 되돌릴 수 없습니다. 넘길까요?", "pass": rec.ticket_key ~ " 이슈를 Closed로 닫습니다. 이 서비스에서는 되돌릴 수 없습니다. 닫을까요?"} %}
+<form method="post" action="/reports/{{ rec.id }}/qa" class="box"{% if comment %} data-keep{% endif %}>{% include "_back.html" %}
   <label for="comment">코멘트 <span class="muted">(회귀 테스트 통과 외에는 필수 · BTS 에 "[트리아지 서비스 · 동작]"을 붙여 남깁니다)</span></label>
   <textarea id="comment" name="comment" rows="3">{{ comment or "" }}</textarea>
   {% if ("repro" in actions or "sign" in actions) and teams %}
@@ -15,7 +17,7 @@
     {% for t in teams %}<option value="{{ t }}" {% if qa_team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
   </select>
   {% endif %}
-  <div class="row">{% for a in actions %}<button type="submit" name="action" value="{{ a }}"{% if loop.first %} class="primary"{% endif %}>{{ ACTIONS[a][0] }}{% if ACTIONS[a][2] %} → {{ ACTIONS[a][2] }}{% endif %}</button>{% endfor %}</div>
+  <div class="row">{% for a in actions %}<button type="submit" name="action" value="{{ a }}"{% if loop.first %} class="primary"{% endif %}{% if a in ask %} data-ask="{{ ask[a] }}"{% endif %}>{{ ACTIONS[a][0] }}{% if ACTIONS[a][2] %} → {{ ACTIONS[a][2] }}{% endif %}</button>{% endfor %}</div>
   <p class="muted">BTS 상태 {{ now_status }} 기준입니다. 보내기 직전에 BTS 상태를 다시 읽어, 그사이 바뀌었으면 보내지 않습니다.</p>
 </form>
 {% endif %}

@@ -227,6 +227,7 @@ def test_cli_back_to_setup_reruns_wizard(paths, monkeypatch):
 
     workers = []
     monkeypatch.setattr(cli, "Worker", lambda store: workers.append(Worker(store, client_factory=FakeClient)) or workers[-1])
+    monkeypatch.setattr(cli, "in_use", lambda: False)   # 이 PC 에서 서비스를 켜 둔 채 시험해도 흔들리지 않게
     monkeypatch.setattr(cli.uvicorn, "Server", Server)
     assert cli.main([]) == 0 and wizard == [1, 1, 1] and runs == [1, 1]
     assert len(workers) == 1   # 다시 돌 때도 작업자는 하나 — 모델을 동시에 부르지 않게

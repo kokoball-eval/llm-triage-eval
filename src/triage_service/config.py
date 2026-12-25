@@ -14,8 +14,8 @@
    변수를 덮어쓰지 않는다. 토큰을 설정 파일이나 코드에 적지 않기 위해서다.
 7. 받는 Host 는 127.0.0.1·localhost 뿐이다(망 접속 모드에서는 이 PC 의 와이파이 주소를 더한다). 외부 도메인이 이 PC 를 가리키게 만들어(DNS 리바인딩) 브라우저로 로컬
    서버를 부르는 공격을 막는다.
-8. BTS 동기화(sync.py)는 등록한 리포트 중 최근 SYNC_LIMIT 건만 읽고, 한 번에 SYNC_CHUNK 건씩 묶어 요청한다. 한 건씩 부르면
-   요청이 건수만큼 늘고, 오래된 건까지 읽으면 BTS 호출 한도와 대기 시간이 커진다(shortcut: 200건이 모자라면 올린다).
+8. BTS 동기화(sync.py)는 등록한 리포트 중 최근 SYNC_LIMIT 건과, 그보다 오래됐지만 끝나지(Closed) 않은 건을 모두 읽는다. 한 번에
+   SYNC_CHUNK 건씩 묶어 요청한다. 한 건씩 부르면 요청이 건수만큼 늘고, 오래전에 끝난 건까지 다시 읽으면 대기 시간이 커진다.
 """
 
 import os
@@ -51,8 +51,9 @@ BOTTLENECK_DAYS = {QA_REVIEW: 2, IN_DEV: 7, RESOLVE: 2, CHECK: 14}   # 상태별
 SPRINT_WEEKDAY = 3        # 스프린트 = 매주 이 요일의 정기 업데이트 (월=0 … 목=3, sprint 설계 의도 1)
 SPRINT_WEEKS = {"Critical": 0, "Major": 1, "Minor": 2, "Trivial": 3}   # 우선순위별 기본 목표: 기준 업데이트에서 몇 주 뒤 (sprint 설계 의도 3)
 CARRY_RECHECK_MINUTES = 10   # 이월한 티켓은 이 시간 안에는 다시 옮기지 않는다 — Jira 검색 색인이 늦어 옛 스프린트가 읽혀도 두 번 옮기지 않게 (sync 설계 의도 15)
-SYNC_LIMIT = 200          # BTS 에서 상태를 읽는 등록 리포트 수의 상한 (설계 의도 8)
-MILESTONE_LIMIT = 500     # 동기화에서 마일스톤 하나당 읽는 BTS 티켓 수의 상한 (sync 설계 의도 8)
+SYNC_LIMIT = 200          # 끝났어도 BTS 에서 상태를 다시 읽는 최근 등록 리포트 수. 끝나지 않은 건은 수와 상관없이 모두 읽는다 (설계 의도 8)
+MILESTONE_LIMIT = 5000    # 동기화에서 마일스톤 하나당 읽는 BTS 티켓 수의 상한 (sync 설계 의도 8)
+PAGE_SIZE = 50            # 이슈 목록 한 페이지의 줄 수 (web/app.py 설계 의도 37)
 SYNC_CHUNK = 50           # 한 번의 BTS 요청에 담는 티켓 수 (50 이하: Jira 검색의 reconcileIssues 가 ID 50개까지만 받는다. Redmine limit 100)
 JIRA_ID_MEMORY = 500      # Jira 어댑터가 기억하는 티켓 키 → 숫자 ID 수 상한(오래된 것부터 잊는다, jira.py 설계 의도 10)
 

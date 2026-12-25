@@ -5,6 +5,6 @@
     {% if rec.failed_step == "등록" %}
     <form method="post" action="/reports/{{ rec.id }}/back-to-review">{% include "_back.html" %}<button class="primary" type="submit">검토로 되돌리기 (확정한 8칸 유지)</button></form>
     {% endif %}
-    <form method="post" action="/reports/{{ rec.id }}/retry">{% include "_back.html" %}<button type="submit">다시 시도 (처음부터 트리아지)</button></form>
+    <form method="post" action="/reports/{{ rec.id }}/retry">{% include "_back.html" %}<button type="submit"{% if rec.failed_step == "등록" %} data-ask="확정한 8칸이 지워지고 처음부터 다시 트리아지합니다. 계속할까요?"{% endif %}>다시 시도 (처음부터 트리아지)</button></form>
   </div>
 </div>

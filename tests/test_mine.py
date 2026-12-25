@@ -110,11 +110,151 @@ def test_web_mine_lists_review_and_failed_reports_and_new_button(store):
     failed = triaged(store, DEV_ITEMS[1])
     store.move(failed, flow.FAILED, error="모델 응답 없음", failed_step="트리아지")
     page = client.get("/mine").text
-    assert f"&amp;open={rid}#drawer" in page and "8칸 확인하고 등록" in page
+    assert f"open={rid}#drawer" in page and "8칸 확인하고 등록" in page
     assert f'href="/reports/{failed}"' in page and "모델 응답 없음" in page
-    assert '<a class="button primary" href="/new">+ 새 리포트</a>' in page   # 접수는 새 리포트 한 곳, 내 업무에는 버튼만
+    for path in ("/", "/mine", "/reports", "/dashboard", "/triage"):   # 접수는 새 리포트 한 곳, 버튼은 어느 화면에서든 메뉴 맨 앞에
+        assert client.get(path).text.count('<a class="new" href="/new">') == 1, path
+    assert '<a class="new" href="/mine" aria-expanded="true">' in client.get("/new").text   # 열려 있을 때 다시 누르면 닫힌다
     assert 'action="/fetch"' not in page and 'action="/reports"' not in page
 
+
+
+def test_web_asks_before_irreversible_buttons_and_enter_never_registers(store):
+    """되돌릴 수 없고 코멘트도 필요 없는 버튼에만 물음을 달고, 검토 칸의 Enter 로는 등록되지 않는다 (app 설계 의도 33)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import flow
+    tracker = fake(store)
+    client = web(store, tracker)
+    asks = lambda page: {m[1]: "data-ask" in m[0] for m in re.finditer(r'<button[^>]*name="action" value="(\w+)"[^>]*>', page)}
+    normal, sign = register(store, tracker), register(store, tracker, 처리="긴급 사인 요청")
+    client.post("/qa/sync")
+    assert asks(client.get(f"/reports/{sign['id']}").text) == {"sign": True, "hold": False, "comment": False}
+    tracker.set_status(normal["ticket_key"], RESOLVE)
+    client.post("/qa/sync")
+    page = client.get(f"/reports/{normal['id']}").text
+    assert asks(page) == {"pass": True, "fail": False, "hold": False, "comment": False} and f'{normal["ticket_key"]} 이슈를 Closed로 닫습니다' in page
+    assert " data-keep" not in page.split("<main")[1]
+    kept = client.post(f"/reports/{normal['id']}/qa", data={"action": "repro", "comment": "쓰던 말"}).text
+    assert " data-keep" in kept.split("<main")[1] and "쓰던 말" in kept          # 거절돼 다시 그린 코멘트도 아직 보내지 않은 내용이다
+
+    rid = triaged(store, DEV_ITEMS[0])
+    form = client.get(f"/reports/{rid}").text.split(f'action="/reports/{rid}/register"')[1]
+    assert re.search(r"<button[^>]*>", form)[0] == '<button type="submit" disabled hidden>'   # 첫 제출 버튼이 꺼져 있으면 Enter 가 듣지 않는다
+    for step, asked in (("트리아지", False), ("등록", True)):
+        bad = triaged(store, DEV_ITEMS[1])
+        store.move(bad, flow.FAILED, error="x", failed_step=step)
+        assert ("확정한 8칸이 지워지고" in client.get(f"/reports/{bad}").text) is asked, step
+
+
+def test_web_lists_show_priority_icon_and_sort_by_it(store):
+    """목록 세 곳 모두 우선순위 아이콘을 보이고 높은 순으로 정렬한다. 확인 전 모델 값은 따로 표시한다 (app 설계 의도 32·34)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import review
+    tracker = fake(store)
+    client = web(store, tracker)
+    for p in ("Minor", "Critical"):
+        rid = triaged(store, DEV_ITEMS[0])
+        review.register(store, tracker, rid, {**store.get(rid)["model_fields"], "처리": "등록(재현 대기)", "우선순위": p}, RULES, milestone="0.0.1")
+    client.post("/qa/sync")
+    shown = lambda path: re.findall(r'class="prio(?! inline)[^"]*"[^>]*title="(\w+)', client.get(path).text.split("<main")[1])
+    assert shown("/mine") == ["Minor"]                                   # 다른 한 건은 다른 팀원 담당
+    for path in ("/?sort=-prio", "/reports?sort=-prio"):
+        assert shown(path) == ["Critical", "Minor"] and shown(path.replace("-prio", "prio")) == ["Minor", "Critical"], path
+    assert "확인 전" not in client.get("/reports").text
+    triaged(store, DEV_ITEMS[0])
+    assert client.get("/reports").text.count('class="prio draft') == 1 and len(shown("/mine")) == 2
+
+
+def test_web_lists_share_column_names_order_and_look(store):
+    """같은 정보는 어느 목록에서나 이름·순서·모양이 같다 (app 설계 의도 36)."""
+    import re
+    from triage_service.web.app import COLS
+    tracker = fake(store)
+    client = web(store, tracker)
+    register(store, tracker)
+    client.post("/qa/sync")
+    names, cells = [label for label, _ in COLS.values()], {}
+    for path, head in (("/", "<thead>.*?</thead>"), ("/reports", "<thead>.*?</thead>"), ("/mine", '<nav class="irow mine head".*?</nav>')):
+        body = client.get(path).text.split("<main")[1]
+        shown = [w.strip() for w in re.split(r"<[^>]*>|[▲▼↕]", re.search(head, body, re.S)[0]) if w.strip()]
+        assert len(shown) >= 5 and shown == [n for n in names if n in shown], path
+        for k, html in re.findall(r'<(?:td|span) class="c-(prio|status|milestone|days|assignee)(?: opt)?">(.*?)</(?:td>|span>(?=<span class="c-|</span>))', re.split(head, body, flags=re.S)[1], re.S):
+            cells.setdefault(k, set()).add(html)
+    assert {k: len(v) for k, v in cells.items()} == {"prio": 1, "status": 1, "milestone": 1, "days": 1, "assignee": 1}, cells
+
+
+def test_web_lists_are_split_into_numbered_pages(store, monkeypatch):
+    """목록은 정렬한 뒤 페이지로 나누고, 정렬·거르기와 처리 뒤 돌아갈 곳에 페이지가 남는다 (app 설계 의도 37)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import config
+    from triage_service.web.app import paged
+    monkeypatch.setattr(config, "PAGE_SIZE", 2)
+    client = web(store, fake(store))
+    ids = [triaged(store, DEV_ITEMS[0]) for _ in range(5)]
+    rows = lambda path: [int(n) for n in re.findall(r'<td class="c-title"><[^#]*?href="/reports/(\d+)"', client.get(path).text)]
+    assert rows("/reports?sort=created") == ids[:2] and rows("/reports?sort=created&page=3") == ids[4:] == rows("/reports?sort=created&page=99")
+    page = client.get("/reports?state=검토 대기&sort=created&page=2").text
+    assert "전체 5건 중 3–4" in page and '<strong aria-current="page">2</strong>' in page and "&amp;sort=created&amp;page=3" in page
+    opened = lambda path: [int(n) for n in dict.fromkeys(re.findall(r"open=(\d+)#drawer", client.get(path).text))]   # 버튼은 접힌 줄과 펼친 내용에 하나씩
+    assert len(opened("/mine?tab=review&page=2")) == 2
+    last = opened("/mine?tab=review&page=3")[0]
+    page = client.get(f"/mine?tab=review&open={last}").text   # 페이지를 적지 않아도 연 건이 있는 페이지를 보인다
+    assert '<strong aria-current="page">3</strong>' in page and 'name="back" value="/mine?tab=review&amp;page=3"' in page
+    page = client.get("/mine?tab=review&page=2&next=1").text        # 처리 뒤에는 보던 페이지의 첫 건이 열린다
+    assert f"<h2>#{opened('/mine?tab=review&page=2')[0]} " in page and '<strong aria-current="page">2</strong>' in page
+    assert "class=\"pages\"" not in client.get("/").text           # 한 페이지에 다 들어가면 번호를 그리지 않는다
+    part, p = paged(list(range(40)), 10, "/x")
+    assert part == [18, 19] and p["show"] == [1, 8, 9, 10, 11, 12, 20] and p["href"][1] == "/x" and p["href"][20] == "/x?page=20"
+    assert paged([], 5, "/x")[1]["pages"] == 1
+
+
+def test_web_next_opens_an_item_on_a_later_page(store, monkeypatch):
+    """서비스에서 처리할 수 없는 줄(BTS 에서 직접 만든 이슈)이 첫 페이지를 채워도 다음 건이 열린다 (app 설계 의도 26·37)."""
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import config
+    from triage_service.contracts import BtsState, BtsTicket
+    monkeypatch.setattr(config, "PAGE_SIZE", 1)
+    tracker = fake(store)
+    client = web(store, tracker)
+    client.post("/qa/sync")
+    store.save_tickets("0.0.1", [BtsTicket("EXT-1", "직접 만든 이슈", BtsState(QA_REVIEW, client.app.state.syncer.me.name, "2026-11-25T11:00:00"), "", "")], "t")
+    rid = triaged(store, DEV_ITEMS[2])
+    page = client.get("/mine?next=1").text
+    assert f"<h2>#{rid} " in page and '<strong aria-current="page">2</strong>' in page
+
+
+def test_web_progress_bar_names_each_step_in_words(store):
+    """진행 막대는 칸 안에 한글 단계와 건수를 적고, 0건인 단계도 보인다 (app 설계 의도 35)."""
+    import re
+    tracker = fake(store)
+    client = web(store, tracker)
+    register(store, tracker)
+    client.post("/qa/sync")
+    for path in ("/", "/mine"):
+        bar = client.get(path).text.split('<div class="stack">')[-1].split("</ol>")[0]
+        words = [re.sub(r"<[^>]*>", "", li).strip() for li in re.findall(r"<li.*?</span>(?=<small>)", bar, re.S)]
+        assert words == ["재현 확인 1", "개발 대응 0", "회귀 테스트 0", "보류 0", "완료 0"] and "<small>QA Review</small>" in bar, path
+
+
+def test_web_milestone_strip_my_tags_late_mark_and_theme_button(store, monkeypatch):
+    """현재 마일스톤 줄은 홈이 아닌 화면에만, 내 이슈·기준 초과는 색 말고 글자로도 알린다 (app 설계 의도 30·31)."""
+    from triage_service import config
+    tracker = fake(store)
+    client = web(store, tracker)
+    key = register(store, tracker)["ticket_key"]                      # 담당자가 나
+    client.post("/qa/sync")
+    pages = {p: client.get(p).text for p in ("/", "/mine", "/reports", "/dashboard", "/triage", "/new")}
+    assert [p for p, t in pages.items() if '<a class="ms-strip"' not in t] == ["/"]
+    assert all(t.count('<button class="theme" type="button" hidden>') == 1 for t in pages.values())   # 스크립트가 있을 때만 드러난다
+    assert '<span class="tag my">내 담당</span>' in pages["/"] and pages["/"].count('class="clock"') == 1   # 안내 문구의 것 하나뿐
+    monkeypatch.setitem(config.BOTTLENECK_DAYS, QA_REVIEW, -1)
+    assert client.get("/").text.count('class="clock"') == 2
+    tracker.set_status(key, RESOLVE)
+    store.save_bts({1: {**store.get(1)["bts"], "status": RESOLVE, "assignee": "서버담당"}})   # 개발이 끝나 돌아온 건은 BTS 담당자가 개발자다
+    assert '내 차례</span>' in client.get("/reports").text
 
 
 def test_web_mine_tabs_and_expandable_rows(store):
@@ -130,12 +270,94 @@ def test_web_mine_tabs_and_expandable_rows(store):
     client.post("/qa/sync")
     page = client.get("/mine").text
     assert '<a href="/mine?tab=" class="on" aria-current="true">전체 <span class="count">3</span></a>' in page
+    first = page.split('<h2 id="todo">')[1].split('<details class="item">')[1]
+    assert first.split("</summary>")[0].count("#drawer") == 1 == first.split("</summary>")[1].split("상세 화면")[0].count("#drawer")   # 펼친 내용의 맨 아래에도 처리 버튼
     assert '<details class="item">' in page and '<dl class="kv">' in page and key in page and f"#{rid}" in page
     review = client.get("/mine?tab=review").text
-    assert f"open={rid}#drawer" in review and key not in review.split("</nav>", 1)[1].split('<details class="more section">')[0]
+    assert f"open={rid}#drawer" in review and key not in review.split('<h2 id="todo">')[1]
     assert "재현 확인하기" in client.get("/mine?tab=repro").text and "이 종류의 처리할 일이 없습니다" in client.get("/mine?tab=retest").text
     assert client.get("/mine?tab=엉뚱").text.count('class="on" aria-current="true"') == 1   # 모르는 값은 전체
-    assert '<details class="more section">' in page and "내가 넘긴 이슈" in page
+    assert '<details class="more section" id="handed">' in page and "내가 넘긴 이슈" in page
+
+
+def test_handed_shows_steps_and_puts_late_then_recent_first():
+    """넘긴 이슈: 진행 과정, 오늘 바뀐 것, 기준 초과 먼저 그다음 최근 바뀐 순 (sync 설계 의도 13)."""
+    me = {"id": "u1", "name": "경민"}
+    records = [rec(n, k, s, "서버담당", owner=me) for n, k, s in ((1, "OLD", IN_DEV), (2, "MID", IN_DEV), (3, "HOLD", CHECK), (4, "SENT", IN_DEV), (5, "NONE", IN_DEV))]
+    changes = {"OLD": [("2026-11-10T09:00:00", None, QA_REVIEW), ("2026-11-11T09:00:00", QA_REVIEW, IN_DEV)],
+               "MID": [("2026-11-23T12:00:00", QA_REVIEW, IN_DEV)],
+               "HOLD": [("2026-11-24T09:00:00", QA_REVIEW, IN_DEV), ("2026-11-25T09:00:00", IN_DEV, CHECK)],
+               "SENT": [("2026-11-25T11:30:00", QA_REVIEW, IN_DEV)]}
+    m = sync.mine(records, [dict(tk("OLD", IN_DEV), sprint="2026-11-26")], changes, {}, ME, AT)
+    assert [(r["key"], r["late"], r["fresh"]) for r in m["handed"]] == [("OLD", True, False), ("HOLD", False, True), ("SENT", False, False),
+                                                                        ("NONE", False, False), ("MID", False, False)]   # 방금 넘긴 SENT 는 새 소식이 아니다
+    rows = {r["key"]: r for r in m["handed"]}
+    assert rows["OLD"]["sprint"] == "2026-11-26" and rows["MID"]["sprint"] == ""
+    assert rows["OLD"]["steps"] == [("2026-11-10T09:00:00", QA_REVIEW, "done"), ("2026-11-11T09:00:00", IN_DEV, "now"), ("", RESOLVE, "next"), ("", CLOSED, "next")]
+    assert [s for _, s, _ in rows["HOLD"]["steps"]] == [IN_DEV, CHECK, IN_DEV, RESOLVE, CLOSED]
+    assert rows["NONE"]["steps"][0] == ("", IN_DEV, "now")            # 변화 기록이 없으면 지금 단계부터
+
+
+def test_web_handed_steps_keep_the_name_of_an_unknown_status(store):
+    """BTS 워크플로에 다섯 상태 밖의 이름이 있으면 진행 과정에 그 이름을 그대로 보인다."""
+    tracker = fake(store)
+    client = web(store, tracker)
+    key = register(store, tracker)["ticket_key"]
+    for status in ("할 일", IN_DEV):
+        client.post("/qa/sync")
+        tracker.set_status(key, status)
+    client.post("/qa/sync")
+    assert "할 일</span></li>" in client.get("/mine").text
+
+
+def test_web_handed_is_folded_above_todo_with_its_progress(store, monkeypatch):
+    """넘긴 이슈는 할 일 위에 접혀 있고, 접힌 줄에 건수가, 펼친 줄에 진행 과정이 있다 (app 설계 의도 25)."""
+    from triage_service import config
+    monkeypatch.setattr(config, "PAGE_SIZE", 1)
+    tracker = fake(store)
+    client = web(store, tracker)
+    recs = [register(store, tracker) for _ in range(4)]               # QA 둘에게 번갈아 배정된다
+    keys = [r["ticket_key"] for r in recs if r["assignment"]["qa_owner"]["name"] == recs[0]["assignment"]["qa_owner"]["name"]]
+    client.post("/qa/sync")
+    store.save_milestones(tracker.versions(), "t")
+    for k in keys:
+        tracker.set_status(k, IN_DEV)
+    client.post("/qa/sync")
+    tracker.set_status(keys[0], CHECK)
+    client.post("/qa/sync")
+    page = client.get("/mine").text
+    assert '<details class="more section" id="handed">' in page and page.index('id="handed"') < page.index('id="todo"')
+    assert "개발 대응 1</span>" in page and "보류 1</span>" in page
+    assert '<ol class="track" aria-label="진행 과정">' in page and "(내 차례)" in page and "일째" in page
+    second = client.get("/mine?handed=2").text                        # 페이지를 넘기면 펼친 채로 열린다
+    assert '<details class="more section" id="handed" open>' in second and "/mine?handed=1#handed" in second
+
+
+def test_ordered_directions_unknown_and_missing_values():
+    """정렬: 오름차순·내림차순, 모르는 칸은 받은 순서, 값이 없는 줄은 늘 맨 뒤 (app 설계 의도 32)."""
+    from triage_service.web.app import ordered
+    rows, keys = [{"d": 2}, {"d": None}, {"d": 0}, {"d": 5}], {"d": lambda r: r["d"]}
+    assert [r["d"] for r in ordered(rows, "d", keys)[0]] == [0, 2, 5, None]
+    assert [r["d"] for r in ordered(rows, "-d", keys)[0]] == [5, 2, 0, None]
+    assert ordered(rows, "--d", keys) == (rows, "") and ordered(rows, "x&y", keys) == (rows, "")
+
+
+def test_web_mine_sort_carries_to_links_and_next(store):
+    """고른 순서는 목록·탭·패널 링크에 남고, 처리 뒤 열리는 다음 건도 보이는 순서의 첫 건이다 (app 설계 의도 26·32)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    client = web(store, fake(store))
+    first, second = (triaged(store, i) for i in sorted(DEV_ITEMS[:2], key=lambda i: i["input"]["title"]))   # 제목 순
+    order = lambda page: [int(n) for n in dict.fromkeys(re.findall(r"open=(\d+)#drawer", page))]
+    assert order(client.get("/mine?tab=review&sort=title").text) == [first, second]
+    page = client.get("/mine?tab=review&sort=-title").text
+    assert order(page) == [second, first] and "/mine?tab=failed&amp;sort=-title" in page
+    assert f'id="drawer"' in client.get("/mine?tab=review&sort=title&next=1").text
+    for sort, rid in (("title", first), ("-title", second)):
+        assert f"<h2>#{rid} " in client.get(f"/mine?tab=review&sort={sort}&next=1").text
+    assert "sort=엉뚱" not in client.get("/mine?sort=엉뚱").text
+    for path in ("/reports?sort=title", "/reports?bts=Closed&sort=-created", "/?sort=-days"):
+        assert client.get(path).status_code == 200, path
 
 
 def test_web_mine_without_rules(store):
@@ -157,11 +379,11 @@ def test_web_mine_drawer_processes_in_place_and_opens_next(store):
     a, b = triaged(store, DEV_ITEMS[2]), triaged(store, DEV_ITEMS[3])   # 검토 대기 두 건
     client.post("/qa/sync")
     page = client.get(f"/mine?tab=review&open={a}").text
-    assert '<aside class="drawer" id="drawer"' in page and f'action="/reports/{a}/register"' in page
+    assert '<aside class="drawer slide" id="drawer"' in page and f'action="/reports/{a}/register"' in page   # 처음 열 때만 밀려 나온다(app 설계 의도 38)
     assert '<input type="hidden" name="back" value="/mine?tab=review">' in page and '<main class="wide">' in page
     assert 'http-equiv="refresh"' not in page                          # 패널을 연 동안은 자동 새로 고침 없음(쓰던 값 보호)
     bad = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "", "back": "/mine?tab=repro"})
-    assert bad.status_code == 422 and '<aside class="drawer"' in bad.text and "처리할 수 없습니다" in bad.text   # 코멘트 빠짐 → 패널에 다시
+    assert bad.status_code == 422 and '<aside class="drawer" id="drawer"' in bad.text and "처리할 수 없습니다" in bad.text   # 코멘트 빠짐 → 패널에 다시
     done = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "재현 3/3", "back": "/mine?tab=repro"}, follow_redirects=False)
     assert done.headers["location"] == "/mine?tab=repro&next=1#drawer"
     form = {k: v for k, v in store.get(a)["model_fields"].items() if k != "모듈"} | {"back": "/mine?tab=review"}

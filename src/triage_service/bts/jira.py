@@ -148,7 +148,7 @@ class JiraTracker:
 
     def milestone_tickets(self, version: str) -> list[BtsTicket]:   # 설계 의도 11
         quoted = version.replace("\\", "\\\\").replace('"', '\\"')   # 버전 이름의 따옴표가 JQL 을 깨지 않게
-        jql = f'project = "{self.s["project_key"]}" AND fixVersion = "{quoted}" ORDER BY key'
+        jql = f'project = "{self.s["project_key"]}" AND fixVersion = "{quoted}" ORDER BY key DESC'   # 상한을 넘치면 오래된 이슈가 잘리게
         recent = list(self.ids.values())[-config.SYNC_CHUNK:]   # 설계 의도 10·11 — 50개까지, 페이지 토큰이 첫 질의에 묶여 한 번만 정한다
         out, token = [], None
         while len(out) < config.MILESTONE_LIMIT:

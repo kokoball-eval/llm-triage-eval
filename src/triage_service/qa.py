@@ -123,7 +123,7 @@ def act(store: Store, tracker, rid: int, action: str, comment: str = "", team: s
         raise Conflict(f"BTS 상태를 읽지 못해 보내지 않았습니다: {e}")
     if before not in ok:
         _remember(store, tracker, rid)
-        raise Conflict(f"BTS 상태가 지금 {before} 라 {label}을(를) 할 수 없습니다. 홈에서 [지금 동기화]를 누른 뒤 다시 확인하세요")
+        raise Conflict(f"BTS 상태가 지금 {before} 라 {label}을(를) 할 수 없습니다. 위쪽 연결 표시에서 [지금 동기화]를 누른 뒤 다시 확인하세요")
     note = f"[트리아지 서비스 · {label}] {comment}".rstrip() if comment or who or actor_name else ""
     if who:
         note += f" (담당: {who['name']})"
@@ -162,7 +162,7 @@ def _remember(store: Store, tracker, rid: int) -> str | None:
     except Exception:
         state = None
     at = now()
-    store.save_bts(rid, {"status": status, "assignee": state.assignee if state else old.get("assignee", ""),
-                         "updated": state.updated if state else old.get("updated", ""), "synced_at": at})
+    store.save_bts({rid: {"status": status, "assignee": state.assignee if state else old.get("assignee", ""),
+                         "updated": state.updated if state else old.get("updated", ""), "synced_at": at}})
     store.ticket_status(key, status, at)   # 마일스톤 성과도 다음 동기화를 기다리지 않는다 (store 설계 의도 11)
     return status

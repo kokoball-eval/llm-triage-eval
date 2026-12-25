@@ -12,12 +12,15 @@
    찾지 못한 티켓(지워졌거나 접근 권한 밖)은 갱신하지 않고 목록으로 알린다.
 5. 대기 시간은 "BTS 가 그 티켓을 마지막으로 바꾼 뒤 경과 시간"이다. 상태가 바뀐 시각이 아니라, 회귀 테스트 대기 중 코멘트가
    달려도 줄어든다. 정확한 상태 변경 시각은 마일스톤 티켓의 상태 변화 기록(store.bts_ticket_changes, 발견한 시각)으로 센다.
-6. 대상은 등록한 리포트 중 최근 config.SYNC_LIMIT 건이다. 보드도 같은 대상만 센다(동기화하지 않는 오래된 건이 "동기화 전"으로
-   섞이지 않게).
+6. 대상은 등록한 리포트 중 최근 config.SYNC_LIMIT 건과, 그보다 오래됐지만 끝나지(Closed) 않은 건 전부다. 처음에는 최근 200건만
+   읽어, 끝난 건까지 합쳐 200건을 넘으면 오래된 이슈의 긴급 사인이 재현 확인으로 바뀌고 회귀 테스트·넘긴 이슈가 내 업무에서
+   빠졌다. 오래된 건의 상태는 마일스톤을 읽을 때(설계 의도 8) 함께 온 값을 쓰고, 거기 없는 건만 따로 요청한다 — 이슈가 늘어도
+   요청이 그만큼 늘지 않는다. 함께 온 값이 저장한 것보다 옛것이면(Jira 검색 색인은 몇 초 늦다) 쓰지 않는다. 오래전에 끝난 건도 마일스톤과 함께 온 값이 있으면 저장해, BTS 에서 다시 열린 것을 알아챈다.
+   shortcut: 출시한 마일스톤이나 마일스톤 없는 오래된 건이 다시 열리면 알아채지 못한다. 그런 일이 생기면 끝난 건도 가끔 따로 읽는다.
 7. 팀은 재현 확인으로 바꾼 팀(QA 기록의 마지막 팀)이 있으면 그것, 없으면 등록 때 배정한 팀이다(store 설계 의도 10). 기록의
    팀은 BTS 가 쓰기 요청을 받은 경우에만 채워진다(qa 설계 의도 3). 상태 확인에서만 실패한 기록도 팀은 바뀐 것이라 센다.
 8. 같은 버튼으로 마일스톤도 읽는다: BTS 버전 목록을 저장하고, 출시 전 버전마다 그 버전의 티켓 전체를 읽는다(마일스톤당
-   config.MILESTONE_LIMIT 건까지). 출시한 버전은 마지막에 읽은 값을 그대로 둔다. 버전 목록·한 버전 읽기가 실패해도 나머지는 계속한다.
+   config.MILESTONE_LIMIT 건까지, 넘치면 새 이슈부터 읽고 못 읽은 이슈는 예전 값을 둔다). 출시한 버전은 마지막에 읽은 값을 그대로 둔다. 버전 목록·한 버전 읽기가 실패해도 나머지는 계속한다.
 9. 현재 마일스톤은 출시 전 버전 중 출시일이 가장 이른 것이다(출시일이 지났어도 출시 처리 전이면 현재). 마일스톤 성과는 그
    버전의 BTS 티켓 전체로 센다: Closed 수·완료율, 남은 상태별 건수, 재오픈(Resolve → In Dev 를 본 티켓) 수, QA 가 서비스에서
    회귀 테스트 통과로 닫은 수(QA 기록). 상태 변화는 발견한 시각 기준이라 동기화 사이에 오간 것은 놓칠 수 있다.
@@ -36,7 +39,9 @@
    Resolve(QA 담당 qa_owner 가 나, 서비스를 거치지 않은 티켓은 BTS 담당자가 나)이고, 넘긴 이슈는 서비스가 QA 담당으로 기억한
    In Dev·Check 다. 머문 시간은 상태 변화 기록에서 그 상태로 들어온 것을 본 시각(없으면 BTS 가 마지막으로 바꾼 시각)부터 센다.
    기준(config.BOTTLENECK_DAYS)을 넘기면 병목이다. shortcut: 이름이 같은 사람이 둘이면 구분하지 못한다. 그런 계정이 생기면 담당자
-   ID 도 저장한다.
+   ID 도 저장한다. 넘긴 이슈는 기준을 넘긴 것, 오늘 바뀐 것, 나머지(최근 순)로 놓고, 줄마다 진행 과정(steps)을 붙인다. 날짜는
+   동기화가 바뀐 것을 발견한 시각이라 실제보다 늦을 수 있다. fresh 는 넘긴 뒤(In Dev·Check 에서) 오늘 상태가 바뀐 것이고, 내가 방금
+   넘긴 것은 새 소식이 아니라 뺀다.
 14. 동기화가 BTS 에 쓰는 것은 이것 하나다(그 밖의 쓰기는 QA 가 누른 동작뿐, 설계 의도 1): 서비스가 등록했지만 QA 담당이 없는
    건(바로 개발 배정 — qa_owner 없음, 기존 이슈에 연결한 건 제외)이 Resolve 가 된 것을 발견하면 담당자를 QA팀 구성원 중
    미해결이 가장 적은 사람으로 바꾼다(2026-11-25 경민 결정: 회귀 테스트가 아무에게도 오지 않는 구멍을 막고, 사람이 병목이라 팀장이
@@ -50,7 +55,8 @@
    (2026-11-25 경민 결정: 사람이 병목이라 사람 손 없이 돈다). 업데이트 날에는 아직 진행 중이라 옮기지 않고 다음 날부터 대상이다.
    Check(보류)도 미해결이라 옮긴다. 대상은 출시 전 마일스톤의 티켓 전부다(서비스가 등록하지 않은 것 포함, 출시한 마일스톤은 마지막
    값을 그대로 둔다). 옮기는 곳은 몇 주 밀렸어도 지금 진행 중인 업데이트다. 쓰기 직전에 BTS 상태를 다시 읽어 그사이 Closed 가
-   됐으면 옮기지 않는다. 동기화가 BTS 에 쓰는 두 번째 경우다(첫째는 설계 의도 14). 스프린트 표식을 바꾼 뒤 이월 기록
+   됐으면 옮기지 않는다. 이번 동기화에서 읽지 못한 티켓(읽기 실패, 마일스톤 상한)도 옮기지 않는다 — 그사이 개발자가 뒤로 미룬
+   일정을 옛 값으로 되돌려 쓰게 된다(독립 검토에서 발견). 동기화가 BTS 에 쓰는 두 번째 경우다(첫째는 설계 의도 14). 스프린트 표식을 바꾼 뒤 이월 기록
    (store.save_carry)을 남기고 그 다음에 BTS 코멘트("이월 N회")를 쓴다 — 코멘트만 실패해도 표식은 이미 옮겨졌으니 횟수가 새지 않게
    기록을 먼저 남기고 실패는 동기화 결과에 보인다. 표식 쓰기가 실패하면 조건이 그대로라 다음 동기화에서 다시 시도한다. 이월 횟수는
    기록의 줄 수다. 방금(config.CARRY_RECHECK_MINUTES) 옮긴 티켓은 다시 옮기지 않는다 — Jira 검색은 색인이라 바꾼 라벨이 몇 초 늦게
@@ -69,35 +75,49 @@ from triage_service.store import Store, now
 
 
 def targets(store: Store) -> list[dict]:
-    """설계 의도 6 — 동기화·보드 대상(등록한 리포트 중 최근 SYNC_LIMIT 건, 번호 큰 순)."""
-    return [r for r in store.list(flow.REGISTERED) if r["ticket_key"]][:config.SYNC_LIMIT]
+    """설계 의도 6 — 동기화·보드 대상(최근 SYNC_LIMIT 건 + 그보다 오래됐지만 끝나지 않은 건, 번호 큰 순)."""
+    records = registered(store)
+    return records[:config.SYNC_LIMIT] + [r for r in records[config.SYNC_LIMIT:] if not closed(r)]
+
+
+def registered(store: Store) -> list[dict]:
+    return [r for r in store.list(flow.REGISTERED) if r["ticket_key"]]
+
+
+def closed(r: dict) -> bool:   # 마지막으로 읽었을 때 끝난 건
+    return (r["bts"] or {}).get("status") == CLOSED
 
 
 def run(store: Store, tracker) -> dict:
     """BTS 에서 상태를 읽어 저장한다. {"synced": 건수, "missing": [BTS 에서 못 찾은 키], "errors": [묶음 실패 이유],
     "milestones": [(마일스톤, 읽은 티켓 수)]} (설계 의도 8)."""
     out = {"synced": 0, "missing": [], "errors": [], "milestones": []}
-    records, at = targets(store), now()
-    for i in range(0, len(records), config.SYNC_CHUNK):
-        chunk = records[i:i + config.SYNC_CHUNK]
-        try:
-            found = tracker.snapshot([r["ticket_key"] for r in chunk])
-        except Exception as e:   # 설계 의도 4 — 한 묶음의 실패가 나머지를 막지 않는다
-            out["errors"].append(f"{chunk[0]['ticket_key']} 등 {len(chunk)}건: {e}")
-            continue
-        for r in chunk:
-            state = found.get(r["ticket_key"])
-            if state is None:
-                out["missing"].append(r["ticket_key"])
+    records, at = registered(store), now()
+
+    def save(found: dict) -> None:   # found: 리포트 번호 → BtsState
+        store.save_bts({rid: {"status": s.status, "assignee": s.assignee, "updated": s.updated, "synced_at": at} for rid, s in found.items()})
+        out["synced"] += len(found)
+
+    def read(part: list[dict]) -> None:
+        for i in range(0, len(part), config.SYNC_CHUNK):
+            chunk = part[i:i + config.SYNC_CHUNK]
+            try:
+                found = tracker.snapshot([r["ticket_key"] for r in chunk])
+            except Exception as e:   # 설계 의도 4 — 한 묶음의 실패가 나머지를 막지 않는다
+                out["errors"].append(f"{chunk[0]['ticket_key']} 등 {len(chunk)}건: {e}")
                 continue
-            store.save_bts(r["id"], {"status": state.status, "assignee": state.assignee, "updated": state.updated, "synced_at": at})
-            out["synced"] += 1
+            save({r["id"]: found[r["ticket_key"]] for r in chunk if r["ticket_key"] in found})
+            out["missing"] += [r["ticket_key"] for r in chunk if r["ticket_key"] not in found]
+
+    read(records[:config.SYNC_LIMIT])
+    seen = {}   # 마일스톤과 함께 읽은 티켓 상태(설계 의도 6)
     try:   # 설계 의도 8
         milestones = tracker.versions()
     except Exception as e:
         out["errors"].append(f"마일스톤 목록: {e}")
-        return out
-    store.save_milestones(milestones, at)
+        milestones = []
+    else:
+        store.save_milestones(milestones, at)
     for m in milestones:
         if m.released:
             continue
@@ -106,10 +126,15 @@ def run(store: Store, tracker) -> dict:
         except Exception as e:
             out["errors"].append(f"마일스톤 {m.name}: {e}")
             continue
-        store.save_tickets(m.name, tickets, at)
+        full = len(tickets) >= config.MILESTONE_LIMIT
+        store.save_tickets(m.name, tickets, at, whole=not full)
+        seen |= {t.key: t.state for t in tickets}
         out["milestones"].append((m.name, len(tickets)))
-        if len(tickets) >= config.MILESTONE_LIMIT:
-            out["errors"].append(f"마일스톤 {m.name}: {config.MILESTONE_LIMIT}건까지만 읽었습니다 — 성과가 실제보다 적게 보일 수 있습니다(config.MILESTONE_LIMIT)")
+        if full:
+            out["errors"].append(f"마일스톤 {m.name}: 새 이슈부터 {config.MILESTONE_LIMIT}건까지만 읽었습니다 — 더 오래된 이슈는 예전에 읽은 값입니다(config.MILESTONE_LIMIT)")
+    older = records[config.SYNC_LIMIT:]
+    save({r["id"]: s for r in older if (s := seen.get(r["ticket_key"])) and s.updated >= (r["bts"] or {}).get("updated", "")})   # 옛 값이면 두고 다음에 읽는다
+    read([r for r in older if r["ticket_key"] not in seen and not closed(r)])
     return out
 
 
@@ -141,9 +166,9 @@ def intake(store: Store, tracker, qa_team: str, result: dict) -> dict:
     return result
 
 
-def carry(store: Store, tracker, result: dict, today: date | None = None) -> dict:
+def carry(store: Store, tracker, result: dict, today: date | None = None, since: str = "") -> dict:
     """설계 의도 15 — 목표 업데이트가 지난 미완료 티켓을 지금 진행 중인 업데이트로 옮긴다. result 에 "carried": [옮긴 티켓 키] 를 더하고
-    실패 이유는 result["errors"] 에 보탠다. 한 건이 실패해도 나머지를 계속한다."""
+    실패 이유는 result["errors"] 에 보탠다. 한 건이 실패해도 나머지를 계속한다. since(이번 동기화를 시작한 시각) 전에 읽은 티켓은 건너뛴다."""
     result = {**result, "errors": list(result["errors"]), "carried": []}
     now_ = sprint.current(today or date.today()).isoformat()
     done = store.carries()
@@ -151,7 +176,7 @@ def carry(store: Store, tracker, result: dict, today: date | None = None) -> dic
         if m["released"]:
             continue
         for t in store.tickets(m["name"]):
-            if not t["sprint"] or t["sprint"] >= now_ or t["status"] == CLOSED:
+            if t["synced_at"] < since or not t["sprint"] or t["sprint"] >= now_ or t["status"] == CLOSED:
                 continue
             last = (done.get(t["key"]) or [(None, None, None)])[-1]
             if last[2] == now_ and datetime.now() - datetime.fromisoformat(last[0]) < timedelta(minutes=config.CARRY_RECHECK_MINUTES):
@@ -227,10 +252,11 @@ class Syncer:
 
     def _run(self) -> dict:
         try:
+            since = now()
             result = run(self.store, self.tracker)
             if self.qa_team:
                 result = intake(self.store, self.tracker, self.qa_team, result)
-            result = carry(self.store, self.tracker, result)
+            result = carry(self.store, self.tracker, result, since=since)
         except Exception as e:   # run 은 묶음별 실패를 모으지만, 저장 실패 같은 것도 표시에 남긴다
             result = {"synced": 0, "missing": [], "errors": [f"동기화 실패: {e}"], "milestones": []}
         if self.qa_team:   # 설계 의도 13 — 실패하면 이전 값을 그대로 둔다
@@ -276,20 +302,33 @@ def team(record: dict, log: list[dict]) -> str:
     return qa.team_now(record, log) or "배정 없음"
 
 
+def steps(seen: list, status: str) -> list[tuple]:
+    """설계 의도 13 — 넘긴 이슈의 진행 과정 [(발견한 시각, 상태, done|now|next)]. 변화 기록이 없거나 지금 상태까지 오지 못했으면
+    지금 단계를 시각 없이 붙이고, 뒤에 남은 단계를 잇는다."""
+    past = [(at, dst) for at, _, dst in seen]
+    if not past or past[-1][1] != status:
+        past.append(("", status))
+    left = (IN_DEV, RESOLVE, CLOSED) if status == CHECK else (RESOLVE, CLOSED)
+    return [(at, s, "done") for at, s in past[:-1]] + [(*past[-1], "now")] + [("", s, "next") for s in left]
+
+
 def mine(records: list[dict], tickets: list[dict], changes: dict, log: dict, me: Member, at: datetime | None = None) -> dict:
     """설계 의도 13 — {"me": 이름, "mine": 내 차례, "handed": 넘긴 이슈}, 각 줄은 {key, title, status, team,
-    assignee, days, limit, late, rid, action}(rid 는 서비스가 등록한 건만, action 은 내 차례의 할 일: repro 재현 확인·sign 팀장 사인·
-    retest 회귀 테스트 — 화면은 이 값으로 버튼 이름만 고른다). 오래 머문 순. tickets 는 마일스톤 티켓 전체,
+    assignee, days, limit, late, rid, milestone, action}(rid 는 서비스가 등록한 건만, action 은 내 차례의 할 일: repro 재현 확인·sign 팀장 사인·
+    retest 회귀 테스트 — 화면은 이 값으로 버튼 이름만 고른다). 내 차례는 오래 머문 순. 넘긴 이슈에는 sprint, fresh, steps 도 있다. tickets 는 마일스톤 티켓 전체,
     records 는 등록한 리포트(같은 키면 리포트 쪽이 이긴다), changes 는 store.ticket_changes(), log 는 store.qa_log()."""
     at = at or datetime.now().astimezone()
     rows = {t["key"]: {"key": t["key"], "title": t["title"], "status": t["status"], "assignee": t["assignee"],
-                       "team": t["team"] or "팀 없음", "updated": t["updated"], "rid": None, "owner": None, "urgent": False} for t in tickets}
+                       "team": t["team"] or "팀 없음", "updated": t["updated"], "rid": None, "owner": None, "urgent": False,
+                       "milestone": t.get("milestone", ""), "sprint": t.get("sprint", "")} for t in tickets}
     for r in records:
         b = r["bts"]
         if b:
+            t = rows.get(r["ticket_key"], {})
             rows[r["ticket_key"]] = {"key": r["ticket_key"], "title": r["report"].title, "status": b["status"], "assignee": b["assignee"],
                                      "team": team(r, log.get(r["id"], [])), "updated": b["updated"], "rid": r["id"],
-                                     "owner": (r["assignment"] or {}).get("qa_owner"), "urgent": qa.urgent(r)}
+                                     "owner": (r["assignment"] or {}).get("qa_owner"), "urgent": qa.urgent(r),
+                                     "milestone": t.get("milestone", ""), "sprint": t.get("sprint", "")}
     out = {"me": me.name, "mine": [], "handed": []}
     for key, row in rows.items():
         status, owner = row["status"], row["owner"]
@@ -298,13 +337,16 @@ def mine(records: list[dict], tickets: list[dict], changes: dict, log: dict, me:
         handed = status in (IN_DEV, CHECK) and bool(owner) and owner["id"] == me.id
         if not (mine_ or handed):
             continue
-        days = metrics.stay_days(changes.get(key, []), status, row["updated"], at)
+        seen = changes.get(key, [])
+        days = metrics.stay_days(seen, status, row["updated"], at)
         limit = config.BOTTLENECK_DAYS[status]
         line = {"key": key, "title": row["title"], "status": status, "team": row["team"], "assignee": row["assignee"],
-                "days": round(days, 1), "limit": limit, "late": days > limit, "rid": row["rid"],
+                "days": round(days, 1), "limit": limit, "late": days > limit, "rid": row["rid"], "milestone": row["milestone"],
                 "action": "retest" if status == RESOLVE else "sign" if row["urgent"] else "repro"}
+        if handed:
+            line.update(sprint=row["sprint"], steps=steps(seen, status),
+                        fresh=bool(seen) and seen[-1][1] in (IN_DEV, CHECK) and metrics.aware(seen[-1][0]).astimezone(at.tzinfo).date() == at.date())
         out["mine" if mine_ else "handed"].append(line)
-    for k in out:
-        if k != "me":
-            out[k].sort(key=lambda x: -x["days"])
+    out["mine"].sort(key=lambda x: -x["days"])
+    out["handed"].sort(key=lambda x: (not x["late"], not x["fresh"], -x["days"] if x["late"] else x["days"]))
     return out

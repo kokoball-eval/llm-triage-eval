@@ -29,10 +29,10 @@ def store(tmp_path):
     return Store(tmp_path / "service.db")
 
 
-def register(store, tracker, i: int = 0, 처리: str = "개발 배정", 모듈: str = "결제·재화") -> dict:
+def register(store, tracker, i: int = 0, 처리: str = "개발 배정", 모듈: str = "결제·재화", milestone: str = "") -> dict:
     rid = triaged(store, DEV_ITEMS[i])
     values = {**store.get(rid)["model_fields"], "처리": 처리, "모듈": 모듈}
-    return review.register(store, tracker, rid, values, RULES)
+    return review.register(store, tracker, rid, values, RULES, milestone=milestone)
 
 
 # ── 설정: 상태 대응은 없앴다 ───────────────────────────
@@ -125,7 +125,7 @@ def test_sync_saves_state(store):
     assert store.get(rid)["bts"]["status"] == IN_DEV
     assert store.get(rid)["state"] == "등록 완료"   # 리포트 흐름은 BTS 상태와 따로다
     with pytest.raises(KeyError):
-        store.save_bts(999, {"status": IN_DEV})   # 없는 리포트는 조용히 넘기지 않는다
+        store.save_bts({999: {"status": IN_DEV}})   # 없는 리포트는 조용히 넘기지 않는다
 
 
 def test_sync_ignores_unregistered_reports(store):
@@ -169,14 +169,43 @@ def test_sync_reads_in_chunks_and_survives_a_failed_chunk(store, monkeypatch):
     assert sum(1 for r in store.list() if r["bts"]) == 3   # 실패한 묶음만 비어 있다
 
 
-def test_sync_only_reads_the_latest_limit(store, monkeypatch):
-    monkeypatch.setattr(config, "SYNC_LIMIT", 2)
-    tracker = FakeTracker(store.path)
+def test_sync_reads_every_open_report_beyond_the_limit(store, monkeypatch):
+    """설계 의도 6 — 최근 SYNC_LIMIT 건을 넘어도 끝나지 않은 건은 빠지지 않고, 오래전에 끝난 건만 다시 읽지 않는다."""
+    monkeypatch.setattr(config, "SYNC_LIMIT", 1)
+    tracker = ChunkTracker(store.path)
+    tracker.add_version("1.0", "2099-01-01")
+    store.save_milestones(tracker.versions(), "t")
+    old, loose, new = (register(store, tracker, i, 처리="등록(재현 대기)", milestone=m)["ticket_key"] for i, m in enumerate(("1.0", "", "1.0")))
+    state = lambda: {r["ticket_key"]: r["bts"]["status"] for r in store.list()}
+    tracker.set_status(old, RESOLVE)
+    assert sync.run(store, tracker)["synced"] == 3 and state() == {old: RESOLVE, loose: QA_REVIEW, new: QA_REVIEW}
+    assert tracker.calls == [[new], [loose]]   # 마일스톤에서 함께 온 old 는 따로 묻지 않는다
+    tracker.set_status(old, CLOSED)
+    tracker.set_status(loose, CLOSED)
+    sync.run(store, tracker)
+    assert state() == {old: CLOSED, loose: CLOSED, new: QA_REVIEW}
+    assert [r["ticket_key"] for r in sync.targets(store)] == [new]
+    tracker.set_status(old, IN_DEV)                            # 오래전에 끝난 건이 다시 열려도 마일스톤과 함께 온 값으로 알아챈다
+    tracker.calls.clear()
+    sync.run(store, tracker)
+    assert state()[old] == IN_DEV and [r["ticket_key"] for r in sync.targets(store)] == [new, old]
+    assert tracker.calls == [[new]]                            # 끝난 건을 따로 묻지 않는다
+    lagging = tracker.milestone_tickets("1.0")                 # 검색 색인이 늦어 바꾸기 전 값이 온다
+    rid = next(r["id"] for r in store.list() if r["ticket_key"] == old)
+    store.save_bts({rid: {"status": RESOLVE, "assignee": "", "updated": "2099-01-01T00:00:00", "synced_at": "t"}})
+    monkeypatch.setattr(tracker, "milestone_tickets", lambda name: lagging)
+    sync.run(store, tracker)
+    assert state()[old] == RESOLVE                             # 방금 쓴 상태를 옛 값으로 되돌리지 않는다
+
+
+def test_sync_reads_older_open_reports_even_if_versions_fail(store, monkeypatch):
+    monkeypatch.setattr(config, "SYNC_LIMIT", 1)
+    tracker = ChunkTracker(store.path)
     for i in range(3):
-        register(store, tracker, i % len(DEV_ITEMS), 처리="등록(재현 대기)")
-    assert sync.run(store, tracker)["synced"] == 2
-    assert [r["bts"] is not None for r in store.list()] == [True, True, False]   # 번호 큰 순
-    assert len(sync.targets(store)) == 2   # 대상 밖은 읽지도 화면에 세지도 않는다
+        register(store, tracker, i, 처리="등록(재현 대기)")
+    monkeypatch.setattr(tracker, "versions", lambda: (_ for _ in ()).throw(TrackerError("버전을 못 읽음")))
+    out = sync.run(store, tracker)
+    assert out["synced"] == 3 and out["errors"] == ["마일스톤 목록: 버전을 못 읽음"]
 
 
 def test_old_database_gets_new_columns_and_tables(tmp_path):
@@ -210,7 +239,7 @@ def web_client(store, tracker=None):
 
 
 def test_web_sync_button_reads_and_returns_home(store):
-    """[지금 동기화]는 홈에 있고, 끝나면 홈으로 돌아가 마지막 결과를 보인다. 예전 QA 보드 주소는 홈으로 넘긴다."""
+    """[지금 동기화]는 돌아갈 화면을 받지 않으면 홈으로 가고, 연결 표시가 마지막 결과를 보인다. 예전 QA 보드 주소는 홈으로 넘긴다."""
     client, tracker = web_client(store)
     key = register(store, tracker, 처리="등록(재현 대기)")["ticket_key"]
     tracker.set_status(key, RESOLVE)

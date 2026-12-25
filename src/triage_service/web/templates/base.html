@@ -9,27 +9,33 @@
   {# 공식 아이콘(_icon.svg) — 탭 아이콘·머리 로고·로그인·새 리포트 첫 화면이 같은 그림을 쓴다. 파일·경로를 따로 두지 않으려고 SVG 를 직접 넣는다 #}
   {% set icon_svg %}{% include "_icon.svg" %}{% endset %}
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,{{ icon_svg | trim | urlencode }}">
+  <script>
+    // 고른 화면 밝기를 그리기 전에 붙인다 — 밝은 화면이 잠깐 번쩍이지 않게. 저장소를 막은 브라우저는 OS 설정을 따른다
+    try { const v = localStorage.getItem("theme"); if (v === "light" || v === "dark") document.documentElement.dataset.theme = v; } catch {}
+  </script>
   <style>
     /* 디자인 토큰 — 색·모서리는 여기서만 정한다(app.py 설계 의도 8). 강조색은 공식 아이콘(_icon.svg)의 초록 한 가지, 구조는
        FinDart 디자인 기준(DESIGN.md): 회색 바탕 위 흰 면, 그림자 대신 1px 테두리, 모서리 6·8·12·16px (문서/서비스_설계.md §11.2).
        BTS 상태 색은 상태마다 하나로 고정한다(QA Review 파랑 --info · In Dev 주황 --warn · Resolve 보라 --violet · Check 회색 · Closed 초록 --ok).
        강조색은 글씨·링크용(--accent)과 버튼 바탕용(--accent-fill)을 나눈다 — 다크 모드에서 밝은 글씨색을 바탕에 쓰면 흰 글씨가
-       읽히지 않기 때문이다. 다크 모드는 브라우저·OS 설정을 따르고 전환 버튼은 두지 않는다 */
-    :root { color-scheme:light dark; --fg:#0f172a; --muted:#475569; --line:#e2e8f0; --line-strong:#cbd5e1; --bg:#f6f8fa;
-            --surface:#fff; --soft:#f4f7f9; --accent:#0d6650; --accent-fill:#0f6e57; --accent-dark:#0b5544; --tint:#e3f3ed;
-            --bubble:#ecf6f2; --info:#1d4ed8; --violet:#6d28d9; --on-accent:#fff; --changed:#fffbea; --bad:#b91c1c; --ok:#15803d; --warn:#b45309; --radius:12px;
-            --leading:1.7; --tracking:.02em; --measure:70ch; }   /* 글자: 줄 간격·글자 간격·한 줄 최대 길이 */
-    @media (prefers-color-scheme: dark) {
-      :root { --fg:#e6edf3; --muted:#94a3b8; --line:#243242; --line-strong:#334457; --bg:#0b1117; --surface:#111922; --soft:#16202b;
-              --accent:#4cc9a4; --accent-fill:#13715a; --accent-dark:#178263; --tint:rgba(76,201,164,.14); --bubble:#14292a; --info:#93c5fd; --violet:#c4b5fd;
-              --on-accent:#fff; --changed:#3a2e0c; --bad:#fca5a5; --ok:#6ee7b7; --warn:#fcd34d; }
-    }
+       읽히지 않기 때문이다. 색은 light-dark(밝게, 어둡게) 로 한 줄에 함께 적는다.
+       처음에는 브라우저·OS 설정을 따르고, 머리줄 버튼으로 고르면 그 값(data-theme)을 이 브라우저에 기억한다 */
+    :root { color-scheme:light dark;
+            --fg:light-dark(#2f3437, #d8dcdf); --muted:light-dark(#5a6066, #a7afb6); --line:light-dark(#e2dccf, #383f45); --line-strong:light-dark(#cbc3b2, #4b545b);
+            --bg:light-dark(#f4f1ea, #1d2124); --surface:light-dark(#fcfaf5, #252a2e); --soft:light-dark(#f0ece3, #2c3237);
+            --accent:light-dark(#0d6650, #6cc5a6); --accent-fill:light-dark(#0f6e57, #1a705a); --accent-dark:light-dark(#0b5544, #207a63); --on-accent:light-dark(#fff, #fff);
+            --tint:light-dark(#e0eee5, #30433f); --bubble:light-dark(#e6f0e8, #263a36); --changed:light-dark(#fbf0cf, #43391d);
+            --info:light-dark(#2a55b8, #9dbdf0); --violet:light-dark(#6840b0, #c3b3ee);
+            --bad:light-dark(#b0261f, #f0a3a0); --ok:light-dark(#1a6f3e, #84d3ad); --warn:light-dark(#944f00, #e8c56d);
+            --head:48px; --glide:cubic-bezier(.16, 1, .3, 1); --radius:12px; --leading:1.7; --tracking:.02em; --measure:70ch; }   /* 글자: 줄 간격·글자 간격·한 줄 최대 길이 */
+    :root[data-theme=light] { color-scheme:light; }
+    :root[data-theme=dark] { color-scheme:dark; }
     * { box-sizing: border-box; }
     body { margin:0; font:14px/var(--leading) "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, "Malgun Gothic", sans-serif; color:var(--fg); background:var(--bg);
            letter-spacing:var(--tracking); word-break:keep-all; overflow-wrap:break-word; }   /* 한국어 낱말을 중간에서 끊지 않고, 넘칠 때만 끊는다 */
     h1, h2, h3, .hero p { text-wrap:balance; }   /* 제목·소개 문장은 줄 길이를 고르게 */
     p, li { text-wrap:pretty; }
-    main > p { max-width:var(--measure); }   /* 화면 본문 문단만 — 가운데 맞춘 문단·카드 안 글은 그대로 */
+    main > p:not(.muted) { max-width:var(--measure); }   /* 화면 본문 문단만 — 가운데 맞춘 문단·카드 안 글은 그대로. 표 아래 안내(.muted)는 표 폭을 따라 문장 중간에서 끊기지 않게 */
     .hero p { max-width:36em; margin-left:auto; margin-right:auto; }
     th, td, button, input, select, textarea, code, .pill, .badge, .state, .tag { letter-spacing:normal; }   /* 표·입력·작은 표시는 촘촘한 그대로 */
     .en { font-size:.55em; font-weight:600; color:var(--muted); letter-spacing:.04em; margin-left:4px; white-space:nowrap; }   /* 프로그램 영어 이름 */
@@ -64,11 +70,30 @@
     nav.menu a { border-radius:8px; color:var(--muted); cursor:pointer; }
     nav.menu a:hover { background:var(--soft); color:var(--fg); }
     nav.menu a[aria-current="page"] { background:var(--tint); color:var(--accent); }
+    nav.menu a.new { background:var(--accent-fill); color:var(--on-accent); font-weight:600; }
+    nav.menu a.new:hover { background:var(--accent-dark); }
+    nav.menu a.new[aria-expanded] .ic { transform:rotate(45deg); }   /* 열려 있으면 + 가 × 로 — 다시 누르면 접힌다 */
+    @media (min-width:821px) { nav.menu a.new { margin-bottom:8px; } }
     header .who { font-size:13px; font-weight:600; padding:2px 12px; border:1px solid var(--line); border-radius:999px; background:var(--soft); white-space:nowrap; }
-    a.bts { font-size:12px; font-weight:600; padding:2px 12px; border:1px solid var(--line); border-radius:999px; white-space:nowrap; }
-    a.bts.ok { color:var(--ok); border-color:var(--ok); }
-    a.bts.partial, a.bts.running { color:var(--warn); border-color:var(--warn); }
-    a.bts.down { color:var(--bad); border-color:var(--bad); }
+    button.theme, header form button { font-size:12px; font-weight:600; padding:2px 12px; border-radius:999px; white-space:nowrap; }   /* 머리 높이 48px 를 지키는 크기 */
+    header form { order:1; }   /* 계정 버튼은 늘 맨 오른쪽 */
+    body > button.theme { position:fixed; top:12px; right:16px; z-index:8; }
+    .bts { font-size:12px; font-weight:600; padding:2px 12px; border:1px solid var(--line); border-radius:999px; white-space:nowrap; }
+    .bts.ok { color:var(--ok); border-color:var(--ok); }
+    .bts.partial, .bts.running { color:var(--warn); border-color:var(--warn); }
+    .bts.down { color:var(--bad); border-color:var(--bad); }
+    /* 현재 마일스톤 줄 — 머리 바로 아래에 붙어 홈이 아닌 화면에서 보인다. 홈에는 같은 숫자의 마일스톤 카드가 있다(app.py 설계 의도 30). 붙는 자리(표 머리글·탭·패널)는 --head 를 따른다 */
+    :root:has(.ms-strip) { --head:104px; }
+    .ms-strip { position:sticky; top:48px; z-index:5; height:56px; padding:0 16px; display:flex; align-items:center; gap:16px; white-space:nowrap; overflow:hidden; font-size:14px; color:var(--fg); text-decoration:none; background:var(--surface); border-bottom:1px solid var(--line); }
+    .ms-strip:hover { background:var(--soft); }
+    .ms-strip strong.rate { font-size:20px; }
+    .ms-strip .stack { flex:1 1 200px; min-width:0; } .ms-strip .stack small { display:none; }
+    @media (min-width:821px) { body:has(nav.menu) .ms-strip { margin-left:76px; } }
+    @media (min-width:1440px) { body:has(nav.menu) .ms-strip { margin-left:200px; } }
+    @media (max-width:520px) {   /* 휴대폰은 두 줄 — 위에 이름·완료율, 아래에 막대를 폭 가득 */
+      .ms-strip { flex-wrap:wrap; align-content:center; gap:3px 10px; padding:0 12px; font-size:13px; line-height:1.3; } .ms-strip strong.rate { font-size:15px; }
+      .ms-strip .stack { flex-basis:100%; } .ms-strip .stack li { padding:1px 4px; font-size:12px; }
+    }
     main { max-width:1040px; margin:0 auto; padding:24px 16px 48px; }
     a { color:var(--accent); }
     h1 { font-size:22px; line-height:1.3; margin:8px 0 16px; }
@@ -79,6 +104,7 @@
     th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
     tr:last-child > th, tr:last-child > td { border-bottom:0; }
     th { color:var(--muted); font-weight:600; white-space:nowrap; }
+    caption { display:none; padding:4px 6px; text-align:left; font-size:13px; }
     thead tr:last-child > th, tr:not(:has(td)):first-child > th { background:var(--soft); border-bottom:1px solid var(--line-strong); }
     table:not(.bars) tr:has(> th + td:last-child):hover > td { background:none; }
     tbody tr:hover > td { background:var(--soft); }
@@ -121,7 +147,6 @@
     .msg.me { align-self:flex-end; background:var(--bubble); border-color:var(--bubble); white-space:pre-wrap; }
     .msg.error { border-color:var(--bad); color:var(--bad); background:var(--surface); }
     .msg.confirm { max-width:100%; align-self:stretch; }
-    .narrow { max-width:720px; margin:0 auto; }
     .hero { text-align:center; padding:48px 0 8px; }
     .hero h1 { font-size:26px; margin:0 0 6px; }
     /* 첫 실행 마법사(setup.html) — 머리줄 없이 가운데 카드 하나. 시작 단계는 소개(한 줄 설명·흐름·믿을 이유·준비물)를 겸한다 */
@@ -164,7 +189,44 @@
     .flow { display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; }
     .flow .card { flex:1 1 150px; }
     .flow i { align-self:center; color:var(--muted); font-style:normal; }
+    a.sort { color:inherit; text-decoration:none; } a.sort span { font-size:.85em; opacity:.55; }   /* 정렬 (app.py 설계 의도 32) */
+    @media (max-width:820px) { th:has(a.sort) { white-space:normal; } th a.sort:not(.on) span { display:none; } }   /* 좁은 화면은 고른 칸에만 화살표 — 표가 옆으로 넘치지 않게 */
+    a.sort:hover, a.sort.on { color:var(--accent); } a.sort.on { font-weight:700; } a.sort.on span { opacity:1; }
+    /* 이슈 목록 — 네 화면이 같은 칸 모양을 쓴다 (app.py 설계 의도 36) */
+    .key { color:var(--muted); white-space:nowrap; font-size:.93em; } main a.key:not(.button) { text-decoration:underline dotted; text-underline-offset:3px; }
+    .note { display:block; color:var(--muted); font-size:13px; }
+    .stage { display:inline-block; line-height:1.3; white-space:nowrap; text-decoration:none; cursor:help; } .stage small { display:block; font-size:11px; color:var(--muted); }
+    .c-days, .c-created, .c-milestone, .c-todo { white-space:nowrap; }
+    .work-list { container:worklist / inline-size; }
+    .irow { display:grid; align-items:center; gap:4px 12px; grid-template-columns:12px 84px minmax(0, 1fr) 80px 80px 76px 160px; }
+    .irow.handed { grid-template-columns:12px 84px minmax(0, 1fr) 80px 110px 80px 76px; }
+    .irow > .meta { display:contents; } .irow .prio.inline { display:none; }
+    .irow.head { padding:8px 14px; font-size:13px; font-weight:600; color:var(--muted); } .irow.head::before { content:""; }
+    .irow > .button, .irow > .act { justify-self:end; }
+    @media (max-width:374px) { th, td { padding:8px 3px; } }
+    @container worklist (max-width:720px) {   /* 처리 패널을 열었거나 휴대폰 — 우선순위는 제목 앞, 나머지 칸은 제목 아래 */
+      details.item > summary.irow { grid-template-columns:12px minmax(0, 1fr) auto; }
+      .irow:not(.head) > .c-prio { display:none; } .irow .prio.inline { display:inline-flex; }
+      .irow > .c-title { grid-column:2; } .irow > .meta { display:flex; flex-wrap:wrap; gap:2px 12px; grid-column:2; grid-row:2; font-size:13px; color:var(--muted); }
+      .irow > .button, .irow > .act { grid-column:3; grid-row:1 / 3; } .irow .stage small { display:inline; margin-left:4px; }
+      .irow.head { display:flex; flex-wrap:wrap; gap:4px 14px; } .irow.head::before { display:none; } .irow.handed.head { display:none; }
+    }
+    .pages { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; margin:14px 0; font-size:14px; } .pages > .muted { margin-right:10px; }
+    main .pages a, main .pages strong { min-width:34px; padding:5px 8px; text-align:center; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--fg); text-decoration:none; }
+    main .pages strong { background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); }
+    #todo, #review, #handed, #carry { scroll-margin-top:calc(var(--head) + 8px); }   /* 정렬한 뒤 보던 목록으로 돌아올 때 머리에 가리지 않게 */
     .late { color:var(--bad); font-weight:600; }
+    /* 우선순위 아이콘 (_status.html prio) */
+    .prio { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:13px; vertical-align:-3px; }
+    .prio svg { width:16px; height:16px; flex:none; fill:none; stroke:var(--c); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+    .prio.top { font-weight:700; } .prio.draft { color:var(--muted); font-weight:400; } .prio.draft svg { opacity:.75; }
+    .prio.draft > span { text-decoration:underline dashed 1px; text-underline-offset:3px; }
+    td .prio.inline { display:none; }   /* 휴대폰에서만 우선순위 칸 대신 제목 앞에 붙는다 */
+    td .prio { position:relative; z-index:1; }   /* 줄 전체를 덮는 링크 위로 올려야 설명이 뜬다 */
+    @media (max-width:820px) { .prio > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } details.item .prio { min-width:0; } }
+    .clock { width:16px; height:16px; vertical-align:-3px; fill:var(--bad); }   /* 기준을 넘긴 머문 기간 (_status.html days) */
+    .clock path { fill:none; stroke:var(--surface); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+    td .late[title] { position:relative; z-index:1; }   /* 줄 전체를 덮는 링크 위로 올려야 설명이 뜬다 */
     /* 내 업무 — 할 일 종류 탭(밑줄), 접었다 펴는 줄 목록, 펼친 내용 (app.py 설계 의도 23) */
     .subtabs { display:flex; gap:4px; border-bottom:1px solid var(--line-strong); margin:8px 0 12px; overflow-x:auto; overflow-y:hidden; }
     .subtabs a { padding:8px 12px; color:var(--muted); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; font-weight:600; }
@@ -174,17 +236,26 @@
     .list { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
     details.item { border-bottom:1px solid var(--line); }
     details.item:last-child { border-bottom:0; }
-    details.item > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; cursor:pointer; list-style:none; }
+    details.item > summary { padding:10px 14px; cursor:pointer; list-style:none; }
     details.item > summary::-webkit-details-marker { display:none; }
-    details.item > summary > span:first-child::before { content:"▸"; color:var(--muted); margin-right:8px; }
-    details.item[open] > summary > span:first-child::before { content:"▾"; }
+    details.item > summary::before { content:"▸"; color:var(--muted); }
+    details.item[open] > summary::before { content:"▾"; }
     details.item > summary:hover, details.item[open] > summary { background:var(--soft); }
     details.item > summary .button { white-space:nowrap; }
-    .peek { padding:4px 14px 12px 34px; border-top:1px dashed var(--line); }
+    details.item[open]:has(> .peek .button) > summary .button { visibility:hidden; }   /* 펼치면 버튼은 내용 맨 아래로 — 자리는 남겨 칸이 밀리지 않게 */
+    .peek p.row { align-items:center; }
+    .peek { padding:8px 14px 8px 34px; border-top:1px dashed var(--line); }
     .peek p { margin:8px 0; }
     dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:8px 0; }
     dl.kv dt { color:var(--muted); }
     dl.kv dd { margin:0; }
+    .peek .sum { font-size:15px; font-weight:600; }
+    .peek dl.kv { display:flex; flex-wrap:wrap; gap:8px; }
+    .peek dl.kv > div { padding:4px 14px; border:1px solid var(--line); border-radius:8px; background:var(--soft); }
+    .peek dt { font-size:12px; }
+    .peek dd { font-weight:600; }
+    .peek blockquote { margin:12px 0; padding:2px 14px; border-left:3px solid var(--line-strong); }
+    .peek blockquote p { margin:2px 0; white-space:pre-line; }   /* 재현 절차처럼 줄을 나눠 쓴 원문은 줄을 살린다 */
     details.section { margin-top:32px; }
     details.section > summary { font-size:18px; font-weight:700; color:var(--fg); padding-bottom:8px; border-bottom:2px solid var(--line-strong); margin-bottom:12px; }
     /* 대시보드 그림 — 도넛(비율), 누적 막대(상태 구성), 세로 막대(일자별) (_charts.html) */
@@ -192,24 +263,31 @@
     .donut { --p:0; --c:var(--accent); width:88px; height:88px; flex:none; border-radius:50%; background:conic-gradient(var(--c) calc(var(--p) * 1%), var(--soft) 0); border:1px solid var(--line); display:grid; place-items:center; }
     .donut b { width:62px; height:62px; border-radius:50%; background:var(--surface); display:grid; place-items:center; font-size:15px; }
     .donut-wrap figcaption { font-weight:600; }
-    .stack { display:flex; height:16px; border-radius:999px; overflow:hidden; background:var(--soft); border:1px solid var(--line); }
-    .stack span { display:block; height:100%; }
-    .legend { display:flex; flex-wrap:wrap; gap:4px 16px; margin:10px 0 0; padding:0; list-style:none; font-size:13px; }
-    .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+    .stack { container-type:inline-size; }
+    .stack ol { display:flex; gap:2px; margin:0; padding:0; list-style:none; border-radius:8px; overflow:hidden; }
+    .stack li { flex:var(--n) 1 auto; padding:5px 10px; background:var(--c); color:var(--surface); font-size:14px; line-height:1.35; text-align:center; white-space:nowrap; }
+    .stack li.zero { flex:0 1 auto; background:var(--soft); color:var(--muted); } .stack li.zero b { font-weight:400; }
+    .stack small { display:block; font-size:11px; }
+    @container (max-width:560px) { .stack .x, .stack small { display:none; } }   /* 좁으면 "재현 6"처럼 줄인다 */
+    @container (max-width:300px) { .stack li { padding:5px 3px; font-size:11px; } }
     .cols { display:flex; align-items:stretch; gap:6px; height:160px; overflow-x:auto; }
     .cols > div { flex:1 0 28px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; }
     .cols .col { width:70%; min-height:2px; background:var(--accent); border-radius:4px 4px 0 0; }
     .cols small { font-size:11px; color:var(--muted); white-space:nowrap; }
-    /* 누르면 이동하는 글은 버튼처럼 보이게 — 본문의 클래스 없는 링크 전부(2026-12-11 경민 요청, 서비스_설계 §11.3) */
-    main a:not([class]):not(.subtabs a), nav.filter strong { display:inline-block; padding:1px 8px; margin:1px 0; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface); color:var(--accent); text-decoration:none; font-weight:600; line-height:1.5; }
-    main a:not([class]):not(.subtabs a):hover { border-color:var(--accent); background:var(--tint); }
+    /* 누르면 이동하는 글은 버튼처럼 보이게 — 본문의 클래스 없는 링크(2026-12-11 경민 요청, 서비스_설계 §11.3).
+       표의 이슈 제목은 뺀다 — 줄 전체가 눌리므로 제목까지 버튼이면 목록이 온통 강조로 보인다(2026-12-24) */
+    main a:not([class]):not(.subtabs a):not(:where(tbody td a[href^="/reports/"])), nav.filter strong { display:inline-block; padding:1px 8px; margin:1px 0; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface); color:var(--accent); text-decoration:none; font-weight:600; line-height:1.5; }
+    main a:not([class]):not(.subtabs a):not(:where(tbody td a[href^="/reports/"])):hover { border-color:var(--accent); background:var(--tint); }
+    main p a:not([class]):not(.subtabs a) { margin-right:3px; }   /* 버튼 모양 링크 바로 뒤의 조사가 테두리에 붙지 않게 */
     nav.filter strong { background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); }
     /* 내 업무 — 넘긴 이슈의 상태 알약과 진행 단계 (app.py 설계 의도 25) */
     .pill { display:inline-block; font-size:12px; font-weight:600; padding:1px 10px; border-radius:999px; border:1px solid currentColor; white-space:nowrap; vertical-align:middle; }
-    .pill.dev { color:var(--warn); } .pill.hold { color:var(--muted); } .pill.late { color:var(--bad); }
-    .track { display:flex; flex-wrap:wrap; list-style:none; padding:0; margin:6px 0 2px; font-size:12px; color:var(--muted); }
+    .pill.dev { color:var(--warn); } .pill.hold { color:var(--muted); } .pill.late { color:var(--bad); } .pill.fresh { color:var(--info); }
+    details.section#handed { margin-top:14px; } #handed:not([open]) > summary { margin:0; padding:0; border:0; }
+    #handed details.item > summary { color:var(--fg); font-weight:400; }   /* 줄은 지금 처리할 일과 같은 글씨 */
+    .track { display:flex; flex-wrap:wrap; row-gap:4px; list-style:none; padding:0; margin:10px 0 2px; font-size:14px; color:var(--muted); }
     .track li { display:flex; align-items:center; }
-    .track li::before { content:""; width:10px; height:10px; border-radius:50%; border:2px solid var(--line-strong); background:var(--surface); margin-right:5px; }
+    .track li::before { content:""; flex:none; width:10px; height:10px; border-radius:50%; border:2px solid var(--line-strong); background:var(--surface); margin-right:5px; }
     .track li:not(:last-child)::after { content:""; width:20px; height:2px; background:var(--line-strong); margin:0 6px; }
     .track li.done::before { background:var(--accent); border-color:var(--accent); }
     .track li.now { color:var(--fg); font-weight:700; }
@@ -218,7 +296,23 @@
     /* 내 업무 푸시 드로어 — 넓은 화면은 목록 옆에서 목록을 밀어내고, 좁은 화면은 목록 위를 덮는다 (app.py 설계 의도 26) */
     main.wide { max-width:none; }
     .work.has-drawer { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(480px, 1.25fr); gap:20px; align-items:start; }
-    .drawer { background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius); padding:16px 18px; position:sticky; top:64px; max-height:calc(100vh - 80px); overflow:auto; }
+    .drawer { background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius); padding:16px 18px; position:sticky; top:calc(var(--head) + 16px); max-height:calc(100vh - var(--head) - 32px); overflow:auto; }
+    /* 접고 펴기는 모두 서랍처럼 — 빨리 나와 부드럽게 멈춘다. 패널은 오른쪽에서, 접힌 줄은 위에서 나오고 닫으면 반대로 들어간다.
+       오류로 다시 그린 패널은 움직이지 않는다 (app.py 설계 의도 38) */
+    .drawer.slide { animation:drawer-in .48s var(--glide); }
+    .drawer.slide > * { animation:follow .38s .06s var(--glide) backwards; }   /* 내용은 반 박자 늦게 따라 들어온다. 16px 는 패널 안쪽 여백(18px)보다 작아 가로 스크롤 막대가 생기지 않는다 */
+    @keyframes drawer-in { from { transform:translateX(106%); } }
+    @keyframes follow { from { transform:translateX(16px); opacity:0; } }
+    main:has(.drawer) { overflow-x:clip; }   /* 드나드는 동안 가로 스크롤이 생기지 않게 */
+    :root { interpolate-size:allow-keywords; }   /* 높이 0 → auto 를 이어서 움직이게. 모르는 브라우저에서는 바로 펴진다 */
+    details:not(.sync)::details-content { height:0; overflow:clip; overflow-clip-margin:4px; align-content:unsafe end; transition:height .24s var(--glide), content-visibility .24s allow-discrete; }
+    details:not(.sync)[open]::details-content { height:auto; transition-duration:.34s; }
+    .sync[open] > .sync-pop { animation:drop .3s var(--glide); }
+    @keyframes drop { from { transform:translateY(-10px); opacity:0; } }
+    /* 내용이 짧아도 창 아래까지 채우고, 첫 화면은 가운데에 둔다 — 패널 아래가 비어 보이지 않게 */
+    .drawer.new { min-height:calc(100vh - var(--head) - 32px); }
+    .drawer.open { display:flex; flex-direction:column; } .drawer.open .hero { margin-top:auto; padding-top:0; } .drawer.open::after { content:""; margin-bottom:auto; }
+    @media (prefers-reduced-motion: reduce) { .drawer.slide, .drawer.slide > *, .sync[open] > .sync-pop { animation:none; } details:not(.sync)::details-content { transition:none; } }
     .drawer-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding-bottom:10px; margin-bottom:8px; border-bottom:2px solid var(--line-strong); }
     .drawer-head h2 { margin:6px 0 0; font-size:17px; border:0; padding:0; }
     .drawer-head .button { white-space:nowrap; }
@@ -227,7 +321,8 @@
     details.item.sel > summary { background:var(--tint); box-shadow:inset 3px 0 0 var(--accent); }
     @media (max-width:1100px) {
       .work.has-drawer { display:block; }
-      .drawer { position:fixed; inset:48px 0 0 0; max-height:none; border-radius:0; z-index:7; }
+      .drawer { position:fixed; inset:var(--head) 0 0 0; max-height:none; border-radius:0; z-index:7; }
+      .drawer.new { left:auto; width:min(620px, 100%); }   /* 뒤의 목록이 보이게 오른쪽만 덮는다 */
     }
     /* 홈 — 스프린트 카드(도넛 왼쪽·상태 막대 오른쪽), 마일스톤 줄, 표 안의 작은 표식 */
     /* 기다림 표시 (app.py 설계 의도 27) — 위쪽 흐르는 막대, 누른 버튼의 스피너, BTS 동기화 중 점 깜빡임 */
@@ -237,25 +332,33 @@
     @keyframes slide { from { left:-35%; } to { left:100%; } }
     button.busy::before { content:""; display:inline-block; width:12px; height:12px; margin-right:6px; vertical-align:-1px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .7s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
-    a.bts.running .dot { display:inline-block; animation:pulse 1s ease-in-out infinite; }
+    /* 연결 표시를 누르면 펴지는 창 (app.py 설계 의도 15) */
+    .sync { position:relative; min-width:0; } .sync > summary { list-style:none; cursor:pointer; } .sync > summary::-webkit-details-marker { display:none; }
+    .sync > summary:hover, .sync[open] > summary { background:var(--soft); }
+    .sync-pop { position:absolute; top:calc(100% + 8px); right:0; width:340px; max-height:70vh; overflow:auto; padding:14px 16px; border:1px solid var(--line-strong); border-radius:var(--radius); background:var(--surface); box-shadow:0 8px 24px rgb(0 0 0 / .16); font-size:13px; }
+    .sync-pop p { margin:6px 0 0; overflow-wrap:anywhere; } .sync-pop form { margin:12px 0 0; } .sync-pop button { width:100%; }
+    header:has(.sync[open]) { z-index:9; }   /* 옆 패널·맨 위로 버튼보다 위 */
+    .bts.running .dot { display:inline-block; animation:pulse 1s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity:.25; transform:scale(.7); } }
-    @media (prefers-reduced-motion: reduce) { .loadbar span { animation:none; left:0; width:100%; opacity:.5; } button.busy::before, a.bts.running .dot { animation:none; } }
+    @media (prefers-reduced-motion: reduce) { .loadbar span { animation:none; left:0; width:100%; opacity:.5; } button.busy::before, .bts.running .dot { animation:none; } }
     /* 스크롤 (서비스_설계 §11.3, 2026-12-11 경민 승인) — 긴 표의 머리글 줄과 내 업무 탭 줄은 위쪽 머리 바로 아래에 붙는다(엑셀 틀 고정처럼).
        표는 모서리를 overflow:clip 으로 자른다 — hidden 이면 표가 스크롤 상자가 되어 머리글이 붙지 않는다 */
-    thead tr:last-child > th, tr:not(:has(td)):first-child > th { position:sticky; top:48px; z-index:2; }
+    thead tr:last-child > th, tr:not(:has(td)):first-child > th { position:sticky; top:var(--head); z-index:2; }
     .drawer thead tr:last-child > th, .drawer tr:not(:has(td)):first-child > th { top:0; }
-    .subtabs { position:sticky; top:48px; z-index:3; background:var(--bg); scroll-snap-type:x mandatory; }
+    .subtabs { position:sticky; top:var(--head); z-index:3; background:var(--bg); scroll-snap-type:x mandatory; }
     .subtabs a { scroll-snap-align:start; }
     .totop { position:fixed; right:20px; bottom:20px; z-index:8; padding:8px 14px; border-radius:999px; border:1px solid var(--line-strong); background:var(--surface); color:var(--fg); font-weight:600; font-size:13px; text-decoration:none; }
     .totop:hover { border-color:var(--accent); color:var(--accent); }
     .totop[hidden] { display:none; }
     @media (max-width:820px) {
-      .opt { display:none; }   /* 휴대폰에서는 덜 중요한 칸(번호·입력 종류·접수 시각)을 숨겨 표가 옆으로 넘치지 않게 */
+      .opt { display:none; } td .prio.inline { display:inline-flex; } caption { display:table-caption; }   /* 휴대폰에서는 덜 중요한 칸(번호·입력 종류·접수 시각)을 숨겨 표가 옆으로 넘치지 않게 */
       th, td { padding:8px 6px; }
       td a:not([class]) { display:inline; padding:0 4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
       header { flex-wrap:nowrap; gap:8px; }
       header .logo-text, header .who .muted { display:none; }   /* 머리가 두 줄이 되면 붙는 머리글을 가린다 */
-      header a.bts, header .who { font-size:11px; padding:2px 8px; }
+      header .bts, header .who, button.theme, header form button { font-size:11px; padding:2px 8px; }
+      .sync { position:static; } .sync-pop { left:12px; right:12px; width:auto; }
+      header .bts { min-width:0; overflow:hidden; text-overflow:ellipsis; }   /* 자리가 모자라면 연결 표시부터 줄인다 */
       .totop { bottom:84px; right:12px; }
       body:has(.has-drawer) .totop { display:none; }
       .flow { flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:4px; }
@@ -266,11 +369,18 @@
        (제목 링크의 ::after 를 줄 크기로 늘림 — 스크립트 없음). 줄 안의 다른 링크(BTS 티켓)는 위로 올려 따로 눌린다.
        다른 화면으로 가는 링크(data-go)는 끝의 화살표가 밀려 "이동"을 알리고, 같은 화면에서 처리하는 버튼과 구분된다. 키보드 초점도 같은 모양 */
     tbody tr:has(a[href^="/reports/"]) { position:relative; }
+    tbody td a[href^="/reports/"] { color:var(--fg); font-weight:500; text-decoration:none; }
+    tbody tr:is(:hover, :focus-within) td a[href^="/reports/"] { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
     tbody td a[href^="/reports/"]::after { content:""; position:absolute; inset:0; }
     tbody tr:has(a[href^="/reports/"]) td a:not([href^="/reports/"]) { position:relative; z-index:1; }
-    tbody tr:has(a[href^="/reports/"]):is(:hover, :focus-within) > td { background:var(--tint); }
-    tbody tr:has(a[href^="/reports/"]):is(:hover, :focus-within) > td:first-child { box-shadow:inset 3px 0 0 var(--accent); }
+    tbody tr:has(a[href^="/reports/"]):is(:hover, :focus-within) > td { background:var(--soft); }   /* 초록 바탕·왼쪽 선은 [내 담당] 전용이라 여기서는 중립색만 */
     details.item > summary:is(:hover, :focus-visible) { box-shadow:inset 3px 0 0 var(--accent); }
+    /* 내가 담당한 이슈 — 표에서 바탕·왼쪽 선·[내 담당] 표시로 알린다. 색만으로 구분하지 않는다 (app.py 설계 의도 31) */
+    tr:has(.tag.my) > td { background:var(--bubble); }
+    tr:has(.tag.my) > td:first-child { box-shadow:inset 4px 0 0 var(--accent-fill); }
+    tbody tr:has(.tag.my):is(:hover, :focus-within) > td { background:color-mix(in srgb, var(--bubble), var(--fg) 6%); }   /* 초록을 유지한 채 한 단계 진하게 */
+    .tag.urgent { background:var(--bad); color:var(--surface); }   /* 긴급 사인 — 표에서 가장 강한 색은 이것 하나 */
+    .tag.my { background:var(--accent-fill); color:var(--on-accent); }
     a[data-go]::after { content:"→" / ""; display:inline-block; margin-left:4px; transition:transform .15s; }
     a[data-go]:is(:hover, :focus-visible)::after { transform:translateX(3px); }
     :is(button, a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -292,7 +402,6 @@
     nav.seg a:hover { background:var(--soft); color:var(--fg); }
     nav.seg a.on { background:var(--accent-fill); color:var(--on-accent); }
     .split-num .donut-wrap { margin:0; }
-    .legend li { min-width:96px; }
     .tag { display:inline-block; font-size:12px; padding:0 8px; border-radius:6px; background:var(--tint); color:var(--accent); font-weight:600; }
     .states { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; }
     .states .card { text-align:center; text-decoration:none; color:var(--fg); padding:8px; }
@@ -313,11 +422,27 @@
     {# 확장 레일 — 넓은 화면은 왼쪽 기둥(1440px 이상이면 이름까지 펼침), 좁은 화면은 아래 메뉴 줄 (서비스_설계 §11.4, CSS 만) #}
     {% set icons = {"/": "M3 11l9-8 9 8M5 10v10h14V10", "/mine": "M4 4h16v16H4zM8 12l3 3 5-6", "/reports": "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1",
                     "/dashboard": "M4 20V11M10 20V4M16 20v-8M21 20H3", "/connect": "M8 2h8v20H8zM11 18h2"} %}
-    <nav class="menu" aria-label="메뉴">{% for href, name, here in [("/", "홈", path == "/"), ("/mine", "내 업무", path == "/mine"),
+    {# 새 리포트는 어느 화면에서든 누를 수 있게 메뉴 맨 앞에 채운 버튼으로 둔다 (app.py 설계 의도 9) #}
+    <nav class="menu" aria-label="메뉴">{% if can(user, "/new") %}<a class="new" href="{{ back if new else "/new" }}"{% if new %} aria-expanded="true"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>새 리포트</span></a>{% endif %}{% for href, name, here in [("/", "홈", path == "/"), ("/mine", "내 업무", path == "/mine"),
         ("/reports", "리포트", path.startswith("/reports")), ("/dashboard", "대시보드", path in ("/dashboard", "/triage"))] + ([("/connect", "휴대폰 접속", path == "/connect")] if lan else []) if can(user, href) %}
       <a href="{{ href }}"{% if here %} aria-current="page"{% endif %}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons[href] }}"/></svg><span>{{ name }}</span>{% if href == "/mine" and todo_count %}<b class="count" aria-label="처리할 일 {{ todo_count }}건">{{ todo_count }}</b>{% endif %}</a>{% endfor %}</nav>{% endif %}
     {% if bts %}{% set who = {"jira": "Jira", "redmine": "Redmine", "fake": "가짜 BTS"}.get(bts.bts, bts.bts or "BTS") %}
-    <a class="bts {{ bts.state }}" href="/" title="{{ bts.errors | join(' / ') if bts.errors else 'BTS 연결 상태 — 마지막 동기화 결과' }}"{% if bts.state == "running" %} aria-busy="true"{% endif %}><span class="dot">●</span> {{ who }} {{ {"never": "확인 전", "running": "읽는 중", "ok": "연결됨", "partial": "일부 실패", "down": "연결 안 됨"}[bts.state] }}{% if bts.ago and bts.state != "running" %} · {{ bts.ago }} 전{% endif %}</a>{% endif %}{% if not guest %}{% if user and user.id %}<span class="who" title="로그인한 사람">{{ user.name }} <span class="muted">· {{ ROLES[user.role] }}</span></span>{% elif me_name %}<span class="who" title="BTS 토큰 주인 — 사람별 로그인이 아니면 이 계정이 '나'입니다">{{ me_name }} <span class="muted">· BTS 계정</span></span>{% endif %}{% endif %}{% if setup_again %}<form method="post" action="/setup/again" style="margin:0" title="계정이 아직 없습니다 — 작업 페이지를 멈추고 첫 실행 설정으로 돌아갑니다"><button type="submit">계정 만들기</button></form>{% endif %}{% if user %}<form method="post" action="/logout" style="margin:0"><button class="quiet" type="submit">로그아웃</button></form>{% endif %}</header>{% endblock %}
+    {# 누르면 그 자리에서 마지막 결과와 [지금 동기화]가 펴진다. 끝나면 sync_back(누른 화면)으로 돌아온다 (app.py 설계 의도 15) #}
+    <details class="sync"><summary class="bts {{ bts.state }}" title="{{ bts.errors | join(' / ') if bts.errors else 'BTS 연결 상태 — 누르면 마지막 동기화 결과' }}"{% if bts.state == "running" %} aria-busy="true"{% endif %}><span class="dot">●</span> {{ who }} {{ {"never": "확인 전", "running": "읽는 중", "ok": "연결됨", "partial": "일부 실패", "down": "연결 안 됨"}[bts.state] }}{% if bts.ago and bts.state != "running" %} · {{ bts.ago }} 전{% endif %}</summary>
+      <div class="sync-pop">
+        <strong>{{ {"never": "아직 BTS를 읽지 않았습니다", "running": "BTS를 읽고 있습니다", "ok": "BTS를 모두 읽었습니다", "partial": "BTS 일부를 읽지 못했습니다", "down": "BTS에 연결하지 못했습니다"}[bts.state] }}</strong>
+        {% if sync_result %}<p class="muted">마지막 결과: {{ sync_result.synced }}건 읽음{% if sync_result.errors %}, <span class="late">읽지 못한 것 {{ sync_result.errors | length }}건</span>{% endif %}</p>
+        {% for e in sync_result.errors %}<p class="error">읽지 못했습니다 — {{ e }}</p>{% endfor %}{% if sync_result.errors or sync_result.missing %}<p class="muted">이전에 읽은 값은 그대로 둡니다.</p>{% endif %}
+        {% if sync_result.missing %}<p>BTS에서 찾지 못한 티켓: {{ sync_result.missing | join(", ") }}</p>{% endif %}
+        {% if sync_result.intake %}<p>Resolve 가 된 개발 배정 건을 QA팀에 배정했습니다: {{ sync_result.intake | join(", ") }}</p>{% endif %}
+        {% if sync_result.carried %}<p>목표 업데이트가 지난 미완료 이슈를 진행 중인 스프린트로 옮겼습니다: {{ sync_result.carried | join(", ") }}</p>{% endif %}{% endif %}
+        {% if not guest %}<form method="post" action="/qa/sync"><input type="hidden" name="back" value="{{ sync_back or back or ("/reports/" ~ rec.id if rec else "") }}"><button type="submit">지금 동기화</button></form>
+        {% if AUTO_SYNC and AUTO_SYNC > 0 %}<p class="muted">홈·내 업무·대시보드를 열 때 {{ AUTO_SYNC }}분이 지났으면 알아서 읽습니다.</p>{% endif %}{% endif %}
+      </div></details>{% endif %}{% if not guest %}{% if user and user.id %}<span class="who" title="로그인한 사람">{{ user.name }} <span class="muted">· {{ ROLES[user.role] }}</span></span>{% elif me_name %}<span class="who" title="BTS 토큰 주인 — 사람별 로그인이 아니면 이 계정이 '나'입니다">{{ me_name }} <span class="muted">· BTS 계정</span></span>{% endif %}{% endif %}{% if setup_again %}<form method="post" action="/setup/again" style="margin:0" title="계정이 아직 없습니다 — 작업 페이지를 멈추고 첫 실행 설정으로 돌아갑니다"><button type="submit">계정 만들기</button></form>{% endif %}{% if user %}<form method="post" action="/logout" style="margin:0"><button class="quiet" type="submit">로그아웃</button></form>{% endif %}</header>{% if now_ms and path != "/" %}{% import "_charts.html" as chart %}
+  <a class="ms-strip" href="/" aria-label="현재 마일스톤 {{ now_ms.name }} 현황, 누르면 홈"><span><strong>{{ now_ms.name }}</strong>{% if now_ms.d_day is not none %} <span class="muted">{% if now_ms.d_day >= 0 %}D-{{ now_ms.d_day }}{% else %}출시일 {{ -now_ms.d_day }}일 지남{% endif %}</span>{% endif %}</span>
+  {% if now_ms.total %}<span><strong class="rate">{{ now_ms.rate }}%</strong> <span class="muted">{{ now_ms.closed }} / {{ now_ms.total }}건 완료</span></span>
+  {% set rows = [] %}{% for s in STATUSES %}{% set _ = rows.append((s, now_ms.closed if s == "Closed" else now_ms.left[s], STATUS_TONES[s])) %}{% endfor %}{{ chart.stack(rows) }}
+  {% else %}<span class="muted">아직 등록한 티켓이 없습니다</span>{% endif %}</a>{% endif %}{% endblock %}
   <div class="loadbar" id="loadbar" aria-hidden="true"><span></span></div>
   <script>
     // 보내기 잠금(app.py 설계 의도 27): POST 폼을 보내면 누른 버튼에 스피너를 띄우고 그 폼의 버튼을 모두 잠가 두 번 보내지 않게 한다.
@@ -336,6 +461,66 @@
       });
     });
     addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+  </script>
+  <script>
+    // 되묻기(app.py 설계 의도 33): 본문 폼에 쓰던 내용이 있는데 링크를 누르거나 다른 폼을 보내면 지워지기 전에 묻는다. 새로 고침·창 닫기는
+    // 브라우저가 정한 문구로 묻는다. data-keep 은 서버가 다시 그려 준 "아직 보내지 않은 내용", data-ask 는 되돌릴 수 없는 버튼의 물음이다.
+    // 잡는 단계(capture)에서 먼저 돌아, 취소하면 보내기 잠금·패널 접기가 시작되지 않는다
+    (() => {
+      const edited = e => e.type === "checkbox" || e.type === "radio" ? e.checked !== e.defaultChecked
+        : e.tagName === "SELECT" ? e.selectedIndex !== Math.max(0, [...e.options].findIndex(o => o.defaultSelected))
+        : (e.tagName === "TEXTAREA" || e.type === "text") && e.value !== e.defaultValue;
+      const unsent = except => [...document.querySelectorAll('main form[method="post"]')].some(f => f !== except && ("keep" in f.dataset || [...f.elements].some(edited)));
+      const stay = (e, question) => { if (confirm(question)) return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
+      const LOSE = "쓰던 내용이 지워집니다. 계속할까요?";
+      let leaving = false;
+      addEventListener("click", e => {
+        const a = e.target.closest?.("a[href]");
+        if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target || a.getAttribute("href").startsWith("#")) return;
+        if (unsent() && stay(e, LOSE)) return;
+        leaving = true;
+      }, true);
+      addEventListener("submit", e => {
+        const ask = e.submitter?.dataset.ask;
+        if ((unsent(e.target) && stay(e, LOSE)) || (ask && stay(e, ask))) return;
+        leaving = true;
+      }, true);
+      addEventListener("beforeunload", e => { if (!leaving && unsent()) e.preventDefault(); });
+    })();
+  </script>
+  <script>
+    // 오른쪽 패널은 [닫기]를 누르거나, 새 리포트면 메뉴 버튼을 다시 누르면 오른쪽으로 밀려 들어간다(app.py 설계 의도 9·38).
+    // 넣은 내용이 있으면 위 되묻기가 먼저 묻는다. 스크립트가 없으면 움직임 없이 닫힌 화면으로 간다
+    addEventListener("DOMContentLoaded", () => {
+      const panel = document.querySelector(".drawer");
+      if (panel) document.querySelectorAll("nav.menu a.new[aria-expanded], .drawer-head a[data-close]").forEach(a => a.addEventListener("click", e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        const go = () => { location.href = a.href; };
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+        panel.animate([{ transform:"none" }, { transform:"translateX(106%)" }], { duration:260, easing:"cubic-bezier(.16, .8, .5, 1)", fill:"forwards" }); setTimeout(go, 250);
+      }));
+    });
+  </script>
+  <button class="theme" type="button" hidden></button>
+  <script>
+    // 밝게·어둡게 전환 — 버튼 글자는 누르면 바뀔 쪽이다. 머리줄이 있으면 그 안으로 옮기고, 로그인·첫 설정처럼 없으면 오른쪽 위에 둔다
+    (() => {
+      const root = document.documentElement, os = matchMedia("(prefers-color-scheme: dark)"), b = document.querySelector("button.theme");
+      const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : os.matches;
+      const show = () => { b.textContent = dark() ? "밝게" : "어둡게"; b.setAttribute("aria-label", dark() ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기"); };
+      b.addEventListener("click", () => { root.dataset.theme = dark() ? "light" : "dark"; try { localStorage.setItem("theme", root.dataset.theme); } catch {} show(); });
+      os.addEventListener("change", show);
+      document.querySelector("header")?.append(b); b.hidden = false; show();
+    })();
+  </script>
+  <script>
+    // 연결 표시 창은 바깥을 누르거나 Esc 를 누르면 닫힌다. 스크립트가 없으면 표시를 다시 눌러 닫는다
+    (() => {
+      const d = document.querySelector("details.sync"); if (!d) return;
+      addEventListener("click", e => { if (!d.contains(e.target)) d.open = false; });
+      addEventListener("keydown", e => { if (e.key === "Escape" && d.open) { d.open = false; d.querySelector("summary").focus(); } });
+    })();
   </script>
   <a class="totop" href="#top" hidden aria-label="맨 위로">↑ 맨 위로</a>
   <script>

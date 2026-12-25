@@ -32,8 +32,8 @@
 </div>
 
 <h2>상태 <span class="muted" style="font-weight:400">— 이 서비스의 처리 단계</span></h2>
-{% set tones = {"접수": "line-strong", "트리아지 중": "accent", "검토 대기": "warn", "등록 완료": "ok", "폐기": "muted", "실패": "bad"} %}
-{% set state_rows = [] %}{% for s, n in m.states.items() %}{% set _ = state_rows.append((s, n, tones.get(s, "line-strong"))) %}{% endfor %}
+{% set tones = {"접수": "info", "트리아지 중": "accent", "검토 대기": "warn", "등록 완료": "ok", "폐기": "muted", "실패": "bad"} %}
+{% set state_rows = [] %}{% for s, n in m.states.items() %}{% set _ = state_rows.append((s, n, tones.get(s, "muted"))) %}{% endfor %}
 <section class="card">{{ chart.stack(state_rows) }}</section>
 <div class="states">{% for s, n in m.states.items() %}<a class="card" href="/reports?state={{ s | urlencode }}"><span class="muted">{{ s }}</span><br><span class="big">{{ n }}</span></a>{% endfor %}</div>
 

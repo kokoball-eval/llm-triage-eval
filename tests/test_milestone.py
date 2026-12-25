@@ -122,6 +122,7 @@ def test_redmine_milestone_reads_every_page(store):
         if request.url.path.endswith("versions.json"):
             return httpx2.Response(200, json={"versions": [{"id": 1, "name": "0.0.1", "status": "open"}]})
         off = int(request.url.params["offset"])
+        assert request.url.params["sort"] == "id:desc"   # 상한을 넘으면 오래된 이슈가 잘리게
         rows = [{"id": n, "subject": "t", "status": {"name": "Closed"}} for n in range(off, min(off + 100, 130))]
         return httpx2.Response(200, json={"issues": rows, "total_count": 130})
     tracker = RedmineTracker({**MAPPING["redmine"]}, {}, httpx2.Client(base_url="http://x", transport=httpx2.MockTransport(pages)))
@@ -258,9 +259,9 @@ def test_web_home_milestone_card(store):
     tracker.set_status(key, CLOSED)
     client.post("/qa/sync")
     page = client.get("/").text
-    assert "마일스톤 0.0.1" in page and "100.0%" in page and "(1 / 1건 Closed)" in page and "D-" in page
+    assert "마일스톤 0.0.1" in page and "100.0%" in page and "(1 / 1건 완료)" in page and "D-" in page
     page = client.get("/?milestone=0.1.0").text
-    assert "마일스톤 0.1.0" in page and "(0 / 1건 Closed)" in page and "QA Review" in page   # 재현 대기 건이 QA Review 표에
+    assert "마일스톤 0.1.0" in page and "(0 / 1건 완료)" in page and "QA Review" in page   # 재현 대기 건이 QA Review 표에
     assert "마일스톤 0.0.1" in client.get("/?milestone=없는것").text   # 모르는 값이면 현재 마일스톤
 
 
@@ -296,7 +297,7 @@ def test_check_prints_milestones(tmp_path, monkeypatch, capsys):
 def test_jira_milestone_name_is_quoted(store):
     tracker, rec = adapter("jira", store)
     tracker.milestone_tickets(r'1.0 "hot\fix"')
-    assert r'fixVersion = "1.0 \"hot\\fix\"" ORDER BY key' in rec.requests[-1].url.params["jql"]
+    assert r'fixVersion = "1.0 \"hot\\fix\"" ORDER BY key DESC' in rec.requests[-1].url.params["jql"]
 
 
 def test_jira_reconcile_ids_stay_the_same_across_pages(store, monkeypatch):
@@ -319,7 +320,20 @@ def test_sync_warns_when_milestone_limit_reached(store, monkeypatch):
     monkeypatch.setattr(config, "MILESTONE_LIMIT", 1)
     tracker = fake(store)
     register(store, tracker)
+    register(store, tracker)
+    sync.run(store, tracker)
+    read = tracker.milestone_tickets
+    monkeypatch.setattr(tracker, "milestone_tickets", lambda name: read(name)[:1])   # 실제 어댑터처럼 상한에서 자른다
     assert any("1건까지만 읽었습니다" in e for e in sync.run(store, tracker)["errors"])
+    assert len(store.tickets("0.0.1")) == 2                          # 못 읽은 이슈도 마일스톤에 남는다
+
+
+def test_partly_read_milestone_keeps_older_tickets(store):
+    """상한에 걸려 새 이슈만 읽었으면, 못 읽은 이슈를 마일스톤에서 빠진 것으로 보지 않는다."""
+    store.save_milestones(PLAN, "t1")
+    store.save_tickets("0.0.1", [bt("A", QA_REVIEW), bt("B", RESOLVE)], "t1")
+    store.save_tickets("0.0.1", [bt("B", IN_DEV)], "t2", whole=False)
+    assert [(t["key"], t["status"]) for t in store.tickets("0.0.1")] == [("A", QA_REVIEW), ("B", IN_DEV)]
 
 
 def test_linked_existing_ticket_keeps_no_milestone(store):

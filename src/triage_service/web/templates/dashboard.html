@@ -11,7 +11,7 @@
   {% endfor %}
   </table>
 {% endmacro %}
-{% block body %}{% from "_status.html" import st with context %}
+{% block body %}{% from "_status.html" import st, head, row, pages with context %}
 {{ chart.tabs("qa", "QA팀 대응 분석 — 어디서 막혔나") }}
 {% if ms %}
 <nav class="filter">마일스톤:
@@ -21,7 +21,7 @@
 </nav>
 
 <h2>대응 흐름 <span class="muted" style="font-weight:400">— 병목(기준 초과) {{ r.flow | map(attribute=2) | sum }}건</span></h2>
-{% set flow_rows = [] %}{% for status, n, late in r.flow %}{% set _ = flow_rows.append((status, n, STATUS_TONES.get(status, "line-strong"))) %}{% endfor %}
+{% set flow_rows = [] %}{% for status, n, late in r.flow %}{% set _ = flow_rows.append((status, n, STATUS_TONES.get(status, "muted"))) %}{% endfor %}
 <section class="card">{{ chart.stack(flow_rows, "미해결 티켓이 없습니다") }}</section>
 <div class="flow">
   {% for status, n, late in r.flow %}
@@ -50,15 +50,17 @@
 </nav>
 <p>지난 업데이트에서 넘어온 이슈 <strong>{{ sp.carried_in }}</strong>건{% if not sp.repeat %} · 2회 이상 이월된 이슈는 없습니다{% endif %}</p>
 {% if sp.repeat %}
+<h3 id="carry">이월 2회 이상 <span class="badge">{{ pager.total }}</span></h3>
 <table>
-  <tr><th>이월 2회 이상</th><th>티켓</th><th>상태</th><th>담당자</th><th>이월</th></tr>
-  {% for t in sp.repeat %}<tr><td>{{ t.title }}</td><td style="white-space:nowrap">{{ t.key }}</td><td>{{ st(t.status) }}</td><td>{{ t.assignee or "없음" }}</td><td><span class="late">{{ t.n }}회</span></td></tr>{% endfor %}
+  {{ head("carry") }}
+  <tbody>{% for t in repeat %}{{ row("carry", t) }}{% endfor %}</tbody>
 </table>
+{{ pages(pager) }}
 {% endif %}
 <p class="muted">목표 업데이트가 지나도 닫히지 않은 이슈는 동기화가 진행 중인 업데이트로 옮깁니다. 스프린트 완료 현황은 <a href="/" data-go>홈</a>에 있습니다.</p>
 
 <p class="muted">모델이 얼마나 맞혔는지(사람 수정 비율·처리 시간 등)는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
 {% else %}
-<p class="muted">마일스톤이 없습니다. <a href="/" data-go>홈</a>에서 [지금 동기화]를 누르면 BTS 버전을 읽어 옵니다. 모델 지표는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
+<p class="muted">마일스톤이 없습니다. 위쪽 연결 표시에서 [지금 동기화]를 누르면 BTS 버전을 읽어 옵니다. 모델 지표는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
 {% endif %}
 {% endblock %}

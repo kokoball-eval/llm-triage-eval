@@ -39,6 +39,7 @@
    담당자·머문 일수·기준 초과와 할 일(긴급 사인 요청이면 팀장 사인, 아니면 재현 확인)을 보인다.
    2026-12-11(경민 요청): 고른 마일스톤이 아니라 지금 있는 마일스톤 전체에서 모으고, 이번 스프린트가 목표인 건을 위로 올린다.
    QA 가 매주 챙기는 단위가 스프린트라서다(홈도 스프린트 카드가 먼저).
+   2026-12-24: 긴급 사인을 기다리는 건은 스프린트와 상관없이 맨 위에 둔다. 사인이 늦으면 개발이 시작하지 못한다.
 """
 
 import math
@@ -272,7 +273,7 @@ def sprint(tickets: list[dict], name: str, carries: dict | None = None) -> dict:
 
 def qa_review(tickets: list[dict], records: list[dict], changes: dict, now: datetime | None = None, sprint: str = "") -> list[dict]:
     """설계 의도 13 — 홈의 QA Review 이슈 전체(누가 들고 있고 얼마나 머물렀나). tickets 는 마일스톤 티켓, records 는 등록한
-    리포트(같은 티켓이면 제목·긴급 여부·상세 화면 번호를 리포트에서 가져온다). sprint 가 목표인 건 먼저, 그 안에서 오래 머문 순."""
+    리포트(같은 티켓이면 제목·긴급 여부·상세 화면 번호를 리포트에서 가져온다). 긴급 사인 건이 맨 위, 그다음 sprint 가 목표인 건, 그 안에서 오래 머문 순."""
     at = (now or datetime.now()).astimezone()
     by_key = {r["ticket_key"]: r for r in records if r["ticket_key"]}
     rows = []
@@ -280,9 +281,9 @@ def qa_review(tickets: list[dict], records: list[dict], changes: dict, now: date
         if t["status"] != QA_REVIEW:
             continue
         r, days = by_key.get(t["key"]), stay_days(changes.get(t["key"], []), QA_REVIEW, t["updated"], at)
-        rows.append({"key": t["key"], "title": r["report"].title if r else t["title"], "assignee": t["assignee"],
+        rows.append({"key": t["key"], "status": QA_REVIEW, "title": r["report"].title if r else t["title"], "assignee": t["assignee"],
                      "days": round(days, 1), "limit": config.BOTTLENECK_DAYS[QA_REVIEW], "late": days > config.BOTTLENECK_DAYS[QA_REVIEW],
-                     "urgent": bool(r) and urgent(r),
+                     "urgent": bool(r) and urgent(r), "prio": ((r.get("final_fields") or {}) if r else {}).get("우선순위", ""),
                      "rid": r["id"] if r else None, "milestone": t.get("milestone", ""),
                      "in_sprint": bool(sprint) and t.get("sprint") == sprint})
-    return sorted(rows, key=lambda x: (not x["in_sprint"], -x["days"]))
+    return sorted(rows, key=lambda x: (not x["urgent"], not x["in_sprint"], -x["days"]))

@@ -118,7 +118,7 @@ def test_web_dashboard_qa_section(store):
     client.post("/qa/sync")
     page = client.get("/dashboard").text
     assert "QA팀 대응 분석" in page and "<strong>0.0.1</strong>" in page and "(1 / 3건)" not in page   # 완료율은 홈에
-    assert "(1 / 3건 Closed)" in client.get("/").text
+    assert "(1 / 3건 완료)" in client.get("/").text
     assert "대응 흐름" in page and "구성원별 부하" in page and f"<th>{dev['assignment']['team']}</th>" in page
     assert "사람이 바꾼 배정" not in page                                  # 모델 품질 지표는 트리아지 품질 화면으로
     assert '사람이 바꾼 배정</span><br><span class="big">33.3%</span> <span class="muted">(1 / 3건)' in client.get("/triage").text
@@ -166,7 +166,7 @@ def test_response_empty():
 
 # ── 홈의 QA Review (화면 개편) ───────────────────────────
 
-def test_qa_review_rows_whole_team_oldest_first_with_action():
+def test_qa_review_rows_whole_team_urgent_first_with_action():
     from datetime import datetime
     from types import SimpleNamespace
     now = datetime.fromisoformat("2026-11-26T12:00:00")
@@ -175,8 +175,8 @@ def test_qa_review_rows_whole_team_oldest_first_with_action():
                {"key": "C", "status": IN_DEV, "assignee": "x", "updated": "", "title": "C", "team": ""}]
     records = [{"id": 7, "ticket_key": "A", "report": SimpleNamespace(title="리포트 A"), "final_fields": {"처리": "긴급 사인 요청"}}]
     rows = metrics.qa_review(tickets, records, {"A": [("2026-11-26T10:00:00", None, QA_REVIEW)]}, now=now)
-    assert [r["key"] for r in rows] == ["B", "A"]                          # 오래 머문 순, QA Review 만
-    b, a = rows
+    assert [r["key"] for r in rows] == ["A", "B"]                          # 긴급 사인 건은 덜 머물렀어도 맨 위, QA Review 만
+    a, b = rows
     assert (b["late"], b["rid"], b["urgent"], b["title"]) == (True, None, False, "BTS 제목 B")   # 6일 > 2일, BTS 에서 직접 만든 이슈
     assert (a["late"], a["rid"], a["urgent"], a["title"], a["assignee"]) == (False, 7, True, "리포트 A", "박대무")
 
@@ -208,7 +208,7 @@ def test_web_report_list_shows_bts_status_after_registering(store):
     key = register(store, tracker)["ticket_key"]
     client.post("/qa/sync")
     page = client.get("/reports").text
-    assert "BTS 상태 (등록한 건)" in page and "<th>BTS 상태</th>" in page and '<td><abbr class="st" title="QA 재현 확인 중">QA Review</abbr>' in page
+    assert "BTS 상태 (등록한 건)" in page and 'sort=status"' in page and '<abbr class="stage" title="QA 재현 확인 중">재현 확인<small>QA Review</small></abbr>' in page
     assert key in client.get("/reports?bts=QA Review").text
-    assert key not in client.get("/reports?bts=Closed").text and "'Closed' 상태인 리포트가 없습니다" in client.get("/reports?bts=Closed").text
+    assert key not in client.get("/reports?bts=Closed").text and "'완료' 상태인 리포트가 없습니다" in client.get("/reports?bts=Closed").text
     assert key in client.get("/reports?bts=엉뚱").text                       # 모르는 값은 전체

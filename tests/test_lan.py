@@ -3,6 +3,8 @@
 실제 망은 쓰지 않는다. TestClient 의 접속 기기 주소는 "testclient"(이 PC 가 아닌 기기)라 휴대폰에서 온 요청처럼 다뤄진다.
 """
 
+import socket
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -112,6 +114,7 @@ def test_cli_lan_starts_on_all_interfaces_with_lan_host(tmp_path, monkeypatch, c
     monkeypatch.setenv("TRIAGE_DEMO_PASSWORD", PASSWORD)
     monkeypatch.setattr(config, "load_env", lambda: None)
     monkeypatch.setattr(cli, "lan_addresses", lambda: [("192.168.0.23", "phone"), ("10.2.16.88", "pc")])
+    monkeypatch.setattr(cli, "in_use", lambda: False)   # 이 PC 에서 서비스를 켜 둔 채 시험해도 흔들리지 않게
     seen = {}
     monkeypatch.setattr(cli.uvicorn, "run", lambda app, host, port, proxy_headers: seen.update(app=app, host=host, proxy=proxy_headers))
     assert cli.main(["--lan"]) == 0
@@ -124,6 +127,19 @@ def test_cli_lan_starts_on_all_interfaces_with_lan_host(tmp_path, monkeypatch, c
         assert client.get("/", follow_redirects=False).headers["location"] == "/login"
     client = TestClient(seen["app"], base_url="http://192.168.0.23:8000")
     assert client.get("/", follow_redirects=False).headers["location"] == "/login"   # 와이파이 주소로 온 요청을 받는다(로그인 화면으로)
+
+
+def test_cli_second_start_stops_before_touching_the_first_ones_jobs(tmp_path, monkeypatch, capsys):
+    """포트를 이미 쓰고 있으면 작업자를 만들지 않고 끝낸다 (cli 설계 의도 10)."""
+    monkeypatch.setenv("TRIAGE_BTS_MAPPING", str(config.MAPPING_PATH))
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "service.db")
+    monkeypatch.setattr(config, "load_env", lambda: None)
+    monkeypatch.setattr(cli, "run_setup", lambda: True)
+    monkeypatch.setattr(cli, "Worker", lambda store: pytest.fail("작업자를 만들면 안 된다"))
+    with socket.create_server((config.HOST, 0)) as first:
+        monkeypatch.setattr(config, "PORT", first.getsockname()[1])
+        assert cli.main([]) == 2 and "이미 쓰고 있습니다" in capsys.readouterr().out
+    assert not cli.in_use()
 
 
 @pytest.mark.parametrize("card, kind", [

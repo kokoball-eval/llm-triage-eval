@@ -26,6 +26,9 @@
    main 을 처음부터 다시 돌려 첫 실행 마법사로 돌아간다. 이때만 uvicorn.Server 로 띄워 멈출 손잡이(should_exit)를 쥔다.
    작업자(Worker)는 다시 돌 때도 같은 것을 넘겨 쓴다 — 작업자 스레드는 멈출 수 없어서, 새로 만들면 돌던 트리아지와 새 작업자가
    모델을 동시에 부르고 새 작업자의 복구가 그 건을 '중단됨'으로 덮는다(worker 설계 의도 1·4).
+10. 포트를 이미 쓰고 있으면 작업자를 시작하기 전에 끝낸다(in_use). uvicorn 은 포트를 잡기 전에 작업자부터 시작해서, 실수로 두 번 켜면
+   곧 꺼질 두 번째 실행이 첫 서버가 처리하던 건을 '중단됨'으로 바꾸고 기다리던 건을 가져갔다(독립 검토에서 발견). shortcut: 포트를
+   바꿔 같은 DB 로 켜는 것은 막지 못한다. 그렇게 쓸 일이 생기면 DB 에 켜진 서버를 적는다.
 """
 
 import os
@@ -126,6 +129,9 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
             print(f"망이 여러 개입니다. 노트북 브라우저에서 http://127.0.0.1:{config.PORT}/connect 를 열면 주소별 QR 코드가 있습니다.")
     if users:
         print(f"사람별 로그인: {len(users)}명 ({config.USERS_PATH.name})")
+    if in_use():
+        print(f"포트 {config.PORT} 을 이미 쓰고 있습니다 — 이 서비스가 켜져 있으면 그 화면을 쓰고, 다른 프로그램이면 끈 뒤 다시 실행하세요")
+        return 2
     print(f"작업 페이지: http://{config.HOST}:{config.PORT}  · BTS: {loaded['use']} ({config.mapping_path().name})  (종료: Ctrl+C)")
     again = {}
 
@@ -148,6 +154,13 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
         return 0
     return main(argv, worker) if again else 0
 
+
+
+def in_use() -> bool:
+    """설계 의도 10 — 이 PC 의 그 포트에서 응답하는 서버가 있는지."""
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex((config.HOST, config.PORT)) == 0
 
 
 def run_setup() -> bool:

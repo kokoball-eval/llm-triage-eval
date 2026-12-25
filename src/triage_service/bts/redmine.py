@@ -132,7 +132,7 @@ class RedmineTracker:
         vid, out, offset, total = self.version_id(name), [], 0, 1
         while offset < total and len(out) < config.MILESTONE_LIMIT:
             page = call(self.http, "GET", "/issues.json", params={
-                "project_id": self.s["project_id"], "fixed_version_id": vid, "status_id": "*", "limit": 100, "offset": offset}).json()
+                "project_id": self.s["project_id"], "fixed_version_id": vid, "status_id": "*", "sort": "id:desc", "limit": 100, "offset": offset}).json()   # 상한을 넘치면 오래된 이슈가 잘리게
             batch = page.get("issues", [])
             out += [BtsTicket(str(i["id"]), i.get("subject", ""), BtsState(
                 i["status"]["name"], (i.get("assigned_to") or {}).get("name", ""), i.get("updated_on", "")),

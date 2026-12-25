@@ -6,8 +6,9 @@
 2. 트리아지는 triage_eval.triage.pipeline.triage() 를 그대로 호출한다. 프롬프트·체크리스트·안전장치를 서비스에서
    고치지 않는다. 처리 구성 지문(run_config)을 결과와 함께 저장해, 어떤 구성이 낸 판정인지 남긴다.
 3. 실패는 숨기지 않는다. 모델 호출 실패(success=False)나 예외는 "실패" 상태와 오류 내용으로 남기고 다음 건으로 넘어간다.
-4. 서버가 처리 도중 꺼지면 "접수"·"트리아지 중"에 멈춘 건이 남는다. 다시 켤 때 이런 건을 "실패"(중단됨)로 바꿔,
-   사람이 [다시 시도]로 처리하게 한다. 조용히 다시 돌리지 않는 것은 중단 원인을 사람이 먼저 보게 하기 위해서다.
+4. 서버가 꺼지면 "트리아지 중"이던 한 건과 "접수"로 기다리던 건이 남는다. 다시 켤 때 처리하던 건은 "실패"(중단됨)로 바꿔
+   사람이 [다시 시도]로 처리하게 한다. 그 건이 중단 원인일 수 있어 조용히 다시 돌리지 않는다. 기다리던 건은 시작하지도 않았으니
+   들어온 순서대로 다시 줄 세운다. 처음에는 모두 실패로 바꿨는데, 수백 건이 밀려 있으면 사람이 하나씩 다시 눌러야 했다.
 5. 작업자 스레드는 죽으면 안 된다. 상태 기록(DB 잠김 등)까지 실패해도 그 건만 실패로 남기거나 기록을 남기고 다음 건으로
    넘어간다. 스레드가 멈추면 뒤에 들어온 리포트가 모두 "접수"에 쌓인 채 아무 표시 없이 멈추기 때문이다.
 """
@@ -52,10 +53,11 @@ class Worker:
                 print(f"[작업자] 리포트 {rid} 처리 중 기록 실패: {e!r}")
 
     def recover(self) -> None:
-        """설계 의도 4 — 처리 중에 멈춘 건을 실패로 바꾼다."""
-        for state in flow.PENDING:
-            for rec in self.store.list(state):
-                self.store.move(rec["id"], flow.FAILED, failed_step="트리아지", error=INTERRUPTED)
+        """설계 의도 4 — 처리 중에 멈춘 건은 실패로 바꾸고, 기다리던 건은 다시 줄 세운다."""
+        for rec in self.store.list(flow.TRIAGING):
+            self.store.move(rec["id"], flow.FAILED, failed_step="트리아지", error=INTERRUPTED)
+        for rec in reversed(self.store.list(flow.RECEIVED)):   # list 는 번호 큰 순
+            self.submit(rec["id"])
 
     def process(self, rid: int) -> None:
         """한 건을 트리아지하고 검토 대기로 보낸다. 실패하면 실패 상태로 남긴다 (설계 의도 2·3)."""

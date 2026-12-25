@@ -1,13 +1,11 @@
 {% extends "base.html" %}
-{% block title %}내 업무{% endblock %}
-{% macro days(r) %}{{ r.days }}일{% if r.late %} <span class="late">기준 {{ r.limit }}일 초과</span>{% endif %}{% endmacro %}
-{% block body %}{% from "_status.html" import st with context %}
+{% block title %}{{ "새 리포트" if new else "내 업무" }}{% endblock %}
+{% block body %}{% from "_status.html" import st, clock, line, line_head, pages with context %}
 <div class="work{% if drawer %} has-drawer{% endif %}">
 <div class="work-list">
 <div class="row" style="margin-top:0;align-items:center;justify-content:space-between">
   {# 내가 누구인지는 머리 오른쪽에 보인다. 제목에는 리더가 팀원의 일을 볼 때만 그 사람 이름 (2026-12-11 경민 요청) #}
   <h1 style="margin:8px 0">내 업무{% if m and other %} <span class="muted" style="font-size:15px;font-weight:400">— {{ m.me }} 님의 업무</span>{% endif %}</h1>
-  <a class="button primary" href="/new">+ 새 리포트</a>
 </div>
 {% if people %}
 <form method="get" action="/mine" class="row" style="margin-top:0;align-items:center">
@@ -22,77 +20,68 @@
 <div class="box">{% if synced %}BTS 토큰 주인이 QA팀 그룹 구성원이 아니거나 읽지 못했습니다. 화면 위 BTS 연결 표시와 <code>triage-serve --check</code>를 확인하세요.{% if me_error %} (읽지 못한 이유: {{ me_error }}){% endif %}{% else %}BTS에서 내 계정을 읽는 중입니다. 잠시 뒤 다시 열어 주세요.{% endif %}</div>
 {% endif %}
 
-{% set mine_rows = m.mine if m else [] %}
-{% set repro_rows = mine_rows | rejectattr("action", "equalto", "retest") | list %}
-{% set retest_rows = mine_rows | selectattr("action", "equalto", "retest") | list %}
-{% set counts = {"": mine_rows | length + review | length + failed | length, "repro": repro_rows | length, "retest": retest_rows | length,
-                 "review": review | length, "failed": failed | length} %}
 {% set todo = counts[""] %}
-{% set who_q = "&who=" ~ (viewing | urlencode) if people and viewing else "" %}
+{% set who_q = ("&who=" ~ (viewing | urlencode) if people and viewing else "") ~ ("&sort=" ~ sort if sort else "") %}
 {# 처리 버튼은 오른쪽 처리 패널(푸시 드로어)을 연다 — 상세 화면으로 가지 않는다 (app.py 설계 의도 26) #}
-{% macro open_href(rid) %}/mine?tab={{ tab }}{{ who_q }}&amp;open={{ rid }}#drawer{% endmacro %}
-{# 원문 앞부분과 확정(없으면 모델) 8칸 요약 — 줄을 펼치면 보인다 (app.py 설계 의도 23) #}
-{% macro peek(rec) %}{% set f = rec.final_fields or rec.model_fields or {} %}
+{% macro open_href(rid) %}{{ back }}{{ "&" if "?" in back else "?" }}open={{ rid }}#drawer{% endmacro %}
+{# 처리 버튼 — 접힌 줄은 오른쪽, 펼치면 내용 맨 아래. 다 읽은 자리에서 바로 누르게 한다 (app.py 설계 의도 23) #}
+{% macro act(r) %}{% if r.kind == "failed" %}<a class="button" href="{{ open_href(r.rid) }}">살펴보고 다시 시도</a>{% elif r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">{{ {"review": "8칸 확인하고 등록", "sign": "사인하기", "retest": "회귀 테스트 결과 넣기"}.get(r.action or r.kind, "재현 확인하기") }}</a>{% else %}<span class="muted act">BTS에서 처리</span>{% endif %}{% endmacro %}
+{# 줄을 펼치면 보이는 내용 — 무슨 일인지(요약), 어떻게 판단했는지(네 칸), 근거(원문 앞부분) 순서. 확정 값이 없으면 모델 값이라고 밝힌다 (app.py 설계 의도 23) #}
+{% macro peek(rec, r=None, act="") %}{% set f = rec.final_fields or rec.model_fields or {} %}
 <div class="peek">
-  <p>{{ rec.report.body | truncate(240) }}</p>
-  <dl class="kv">{% for k in ["요약", "분류", "우선순위", "모듈", "처리"] if f.get(k) %}<dt>{{ k }}</dt><dd>{{ f.get(k) }}</dd>{% endfor %}</dl>
-  <p class="muted"><a href="/reports/{{ rec.id }}" data-go>#{{ rec.id }} 상세 화면</a> · {{ TRACKS[rec.report.track] }}{% if rec.ticket_key %} · <a href="{{ rec.ticket_url }}" target="_blank" rel="noopener">{{ rec.ticket_key }} BTS에서 보기</a>{% endif %}</p>
+  {% if r %}{# 넘긴 이슈의 진행 과정 (app.py 설계 의도 25) #}
+  <ol class="track" aria-label="진행 과정">{% for at, s, step in r.steps %}<li class="{{ step }}{% if s == "Check" %} hold{% endif %}"><span>{% if at %}<time datetime="{{ at }}" title="{{ at | replace("T", " ") }}">{{ (at | when).split(" ")[0] }}</time> {% endif %}{{ STATUS_STEP.get(s, s) }}{% if step == "now" %} — {{ r.assignee or "담당 없음" }}, {{ r.days }}일째{% elif step == "next" and s == "Resolve" %} ({{ m.me ~ " 님" if other else "내" }} 차례){% endif %}</span></li>{% endfor %}</ol>
+  <p class="muted">목표 {{ sprint_label(r.sprint) if r.sprint else "없음" }}{% if r.carry %} · 이월 {{ r.carry }}회{% endif %} · 담당 팀 {{ r.team }}{% if r.status == "Check" %} · 보류 사유는 코멘트를 확인하세요{% endif %}</p>
+  {% endif %}
+  {% if f %}<p class="sum">{{ f.get("요약") }}{% if not rec.final_fields %} <span class="tag">모델 작성 · 확인 전</span>{% endif %}</p>
+  <dl class="kv">{% for k in ["우선순위", "분류", "모듈", "처리"] if f.get(k) %}<div><dt>{{ k }}</dt><dd{% if f.get(k) in ("Critical", URGENT) %} class="late"{% endif %}>{{ f.get(k) }}</dd></div>{% endfor %}</dl>{% endif %}
+  <blockquote><span class="muted">원문 · {{ TRACKS[rec.report.track] }}</span><p>{{ rec.report.body | replace("\r", "") | replace("\n\n", "\n") | truncate(240) }}</p></blockquote>
+  <p class="row">{{ act }}<a href="/reports/{{ rec.id }}" data-go>#{{ rec.id }} 상세 화면</a>{% if rec.ticket_key %} <a href="{{ rec.ticket_url }}" target="_blank" rel="noopener">{{ rec.ticket_key }} BTS에서 보기</a>{% endif %}</p>
 </div>{% endmacro %}
-{% macro ticket_row(r) %}{# 버튼은 {% call %} 안에서 넘긴다 — 글자를 HTML 로 이어 붙이지 않아 BTS 에서 온 이름도 그대로 이스케이프된다 #}
-<details class="item{% if r.rid and r.rid == open %} sel{% endif %}"><summary><span>{{ r.title }} <span class="muted">{{ r.key }} · {{ st(r.status) }} · {{ days(r) }}</span></span>{{ caller() }}</summary>
-{% if r.rid and recs.get(r.rid) %}{{ peek(recs[r.rid]) }}{% else %}<div class="peek"><p class="muted">BTS에서 직접 만든 이슈라 이 서비스에 원문이 없습니다. 담당: {{ r.assignee or "없음" }}</p></div>{% endif %}
-</details>{% endmacro %}
-
-<h2>지금 처리할 일 <span class="badge">{{ todo }}</span></h2>
-<nav class="subtabs" aria-label="할 일 종류">{% for k, name in tabs.items() %}<a href="/mine?tab={{ k }}{{ who_q }}"{% if k == tab %} class="on" aria-current="true"{% endif %}>{{ name }} <span class="count">{{ counts[k] }}</span></a>{% endfor %}</nav>
-{% if todo %}
-{% if counts[tab] %}
-<div class="list">
-  {% if tab in ("", "repro") %}{% for r in repro_rows %}{% call ticket_row(r) %}{% if r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">{{ "사인하기" if r.action == "sign" else "재현 확인하기" }}</a>{% else %}<span class="muted">BTS에서 처리</span>{% endif %}{% endcall %}{% endfor %}{% endif %}
-  {% if tab in ("", "retest") %}{% for r in retest_rows %}{% call ticket_row(r) %}{% if r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">회귀 테스트 결과 넣기</a>{% else %}<span class="muted">BTS에서 처리</span>{% endif %}{% endcall %}{% endfor %}{% endif %}
-  {% if tab in ("", "review") %}{% for r in review %}
-  <details class="item{% if r.id == open %} sel{% endif %}"><summary><span>{{ r.report.title }} <span class="muted">#{{ r.id }} · 검토 대기 — 모델이 8칸을 채웠습니다</span></span><a class="button primary" href="{{ open_href(r.id) }}">8칸 확인하고 등록</a></summary>{{ peek(r) }}</details>
-  {% endfor %}{% endif %}
-  {% if tab in ("", "failed") %}{% for r in failed %}
-  <details class="item{% if r.id == open %} sel{% endif %}"><summary><span>{{ r.report.title }} <span class="muted">#{{ r.id }} · 실패{% if r.error %} — {{ r.error }}{% endif %}</span></span><a class="button" href="{{ open_href(r.id) }}">살펴보고 다시 시도</a></summary>{{ peek(r) }}</details>
-  {% endfor %}{% endif %}
-</div>
-<p class="muted">줄을 누르면 원문과 8칸 요약이 펼쳐집니다. 기준 일수를 넘긴 이슈는 빨갛게 보이고, 버튼을 누르면 그 이슈의 처리 칸으로 갑니다.</p>
-{% else %}<p class="muted">이 종류의 처리할 일이 없습니다.</p>{% endif %}
-{% else %}<p class="muted">지금 처리할 일이 없습니다.</p>{% endif %}
 
 {% if m %}
-{# 넘긴 이슈가 지금 흐름의 어디에 있는지 — 단계 표시(재현 확인 → 개발 대응 → 회귀 테스트 → 완료)와 상태 알약·한 줄 설명 (app.py 설계 의도 25) #}
-{% macro track(r) %}{% set pos = {"QA Review": 0, "In Dev": 1, "Check": 1, "Resolve": 2, "Closed": 3}.get(r.status, 1) %}
-<ol class="track" aria-label="진행 단계">{% for name in ["재현 확인", "개발 대응", "회귀 테스트", "완료"] %}
-  <li class="{% if loop.index0 < pos %}done{% elif loop.index0 == pos %}now{% if r.status == 'Check' %} hold{% endif %}{% endif %}">{% if loop.index0 == pos and r.status == "Check" %}보류{% else %}{{ name }}{% endif %}</li>{% endfor %}
-</ol>{% endmacro %}
-{% set dev = m.handed | selectattr("status", "equalto", "In Dev") | list %}
-{% set hold = m.handed | selectattr("status", "equalto", "Check") | list %}
-{% set late = m.handed | selectattr("late") | list %}
-<details class="more section"{% if late %} open{% endif %}>
+{# 내가 넘긴 이슈 — 할 일 위에 한 줄로 접어 두고, 접힌 줄만 봐도 진행 상황을 알게 한다 (app.py 설계 의도 25) #}
+{% set late = m.handed | selectattr("late") | list %}{% set fresh = m.handed | selectattr("fresh") | list %}
+<details class="more section" id="handed"{% if handed_open %} open{% endif %}>
   <summary>내가 넘긴 이슈 <span class="badge">{{ m.handed | length }}</span>
-    <span class="pill dev">개발 대응 중 {{ dev | length }}</span> <span class="pill hold">보류 {{ hold | length }}</span>{% if late %} <span class="pill late">기준 초과 {{ late | length }}</span>{% endif %}</summary>
+    <span class="pill dev">개발 대응 {{ m.handed | selectattr("status", "equalto", "In Dev") | list | length }}</span> <span class="pill hold">보류 {{ m.handed | selectattr("status", "equalto", "Check") | list | length }}</span>{% if late %} <span class="pill late">기준 초과 {{ late | length }}</span>{% endif %}{% if fresh %} <span class="pill fresh">오늘 바뀜 {{ fresh | length }}</span>{% endif %}</summary>
   {% if m.handed %}
-  <div class="list">{% for r in m.handed %}
-    <details class="item{% if r.rid and r.rid == open %} sel{% endif %}"><summary><span>{{ r.title }} <span class="muted">{{ r.key }}</span>
-      {{ track(r) }}
-      <span class="muted">{% if r.status == "Check" %}보류 중 — {{ r.assignee or "담당 없음" }} {{ r.team }}, 사유 코멘트를 확인하세요{% else %}{{ r.team or "개발팀" }} {{ r.assignee or "담당 없음" }} 대응 중{% endif %} · {{ r.days }}일째 (기준 {{ r.limit }}일)</span></span>
-      <span class="pill {{ 'late' if r.late else ('hold' if r.status == 'Check' else 'dev') }}">{% if r.late %}기준 {{ r.limit }}일 초과{% elif r.status == "Check" %}보류{% else %}개발 대응 중{% endif %}</span></summary>
-    {% if r.rid and recs.get(r.rid) %}{{ peek(recs[r.rid]) }}{% else %}<div class="peek"><p class="muted">BTS에서 직접 만든 이슈라 이 서비스에 원문이 없습니다.</p></div>{% endif %}
-    </details>{% endfor %}</div>
-  <p class="muted">개발이 고쳐 Resolve 가 되면 위 "지금 처리할 일"의 회귀 테스트로 돌아옵니다. 기준을 넘긴 이슈가 있으면 이 구역이 펼쳐진 채로 열립니다.</p>
+  {{ line_head("handed") }}
+  <div class="list">{% for r in handed %}
+    <details class="item{% if r.rid == open %} sel{% endif %}"><summary class="irow handed">{% call(at) line("handed", r) %}{% if at == "title" and r.fresh %} <span class="tag">새로 바뀜</span>{% endif %}{% endcall %}</summary>
+    {{ peek(recs[r.rid], r) }}</details>{% endfor %}</div>
+  {{ pages(handed_pager) }}
+  <p class="muted">줄을 누르면 진행 과정이 보입니다. 날짜는 이 서비스가 BTS에서 바뀐 것을 발견한 날이라 실제보다 늦을 수 있습니다. 개발이 고쳐 Resolve 가 되면 아래 "지금 처리할 일"의 회귀 테스트로 돌아옵니다.</p>
   {% else %}<p class="muted">넘긴 이슈가 없습니다.</p>{% endif %}
 </details>
 {% endif %}
+
+<h2 id="todo">지금 처리할 일 <span class="badge">{{ todo }}</span></h2>
+{% if todo %}<p class="muted">줄을 누르면 요약과 원문이 펼쳐지고, 버튼을 누르면 처리 칸이 열립니다. {{ clock("n") }} 표시는 기준 일수를 넘긴 이슈입니다.</p>{% endif %}
+<nav class="subtabs" aria-label="할 일 종류">{% for k, name in tabs.items() %}<a href="/mine?tab={{ k }}{{ who_q }}"{% if k == tab %} class="on" aria-current="true"{% endif %}>{{ name }} <span class="count">{{ counts[k] }}</span></a>{% endfor %}</nav>
+{% if todo %}
+{% if counts[tab] %}
+{{ line_head("mine", base, "#todo") }}
+<div class="list">{% for r in rows %}{% set rec = r.rec or recs.get(r.rid) %}
+  <details class="item{% if r.rid and r.rid == open %} sel{% endif %}"><summary class="irow mine">{% call(at) line("mine", r) %}{% if at == "act" %}{{ act(r) }}{% endif %}{% endcall %}</summary>
+  {% if rec %}{{ peek(rec, act=act(r)) }}{% else %}<div class="peek"><p class="muted">BTS에서 직접 만든 이슈라 이 서비스에 원문이 없습니다. 담당: {{ r.assignee or "없음" }}</p></div>{% endif %}</details>{% endfor %}
 </div>
-{% if drawer %}{% from "_original.html" import original %}
+{{ pages(pager) }}
+{% else %}<p class="muted">이 종류의 처리할 일이 없습니다.</p>{% endif %}
+{% else %}<p class="muted">지금 처리할 일이 없습니다.</p>{% endif %}
+</div>
+{% if new %}{# 새 리포트 접수 — 처리 패널과 같은 자리 (app.py 설계 의도 9·26) #}
+<aside class="drawer new{% if not form.said and not error and 'title' not in form %} open slide{% endif %}" id="drawer" aria-label="새 리포트">
+  <div class="drawer-head"><h2>새 리포트</h2><a class="button" href="{{ back }}" data-close aria-label="새 리포트 닫기">닫기 ✕</a></div>
+  {% include "_new.html" %}
+</aside>
+{% elif drawer %}{% from "_original.html" import original %}
 {# 푸시 드로어 — 고른 한 건의 처리 칸. 칸과 서버 검사는 상세 화면과 같은 부품이다 (app.py 설계 의도 26) #}
-<aside class="drawer" id="drawer" aria-label="처리 패널">
+<aside class="drawer{% if not problems %} slide{% endif %}" id="drawer" aria-label="처리 패널">
   <div class="drawer-head">
     <div><span class="state {{ rec.state }}">{{ rec.state }}</span>{% if rec.ticket_key %} <span class="muted">{{ rec.ticket_key }}{% if rec.bts %} · {{ st(rec.bts.status) }}{% endif %}</span>{% endif %}
       <h2>#{{ rec.id }} {{ rec.report.title }}</h2></div>
-    <div class="row" style="margin:0;flex-wrap:nowrap"><a class="button" href="/reports/{{ rec.id }}" data-go>상세 화면</a><a class="button" href="{{ back }}" aria-label="처리 패널 닫기">닫기 ✕</a></div>
+    <div class="row" style="margin:0;flex-wrap:nowrap"><a class="button" href="/reports/{{ rec.id }}" data-go>상세 화면</a><a class="button" href="{{ back }}" data-close aria-label="처리 패널 닫기">닫기 ✕</a></div>
   </div>
   {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
   {% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}

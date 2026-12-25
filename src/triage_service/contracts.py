@@ -166,4 +166,8 @@ class Tracker(Protocol):
 
 
 class TrackerError(Exception):
-    """BTS 가 등록·조회를 거절했을 때 어댑터가 올리는 예외."""
+    """BTS 가 등록·조회를 거절했을 때 어댑터가 올리는 예외. code 는 HTTP 상태 번호나 "timeout"·"network"(첫 실행 설정이 이유를 풀어 쓸 때 본다)."""
+
+    def __init__(self, message: str = "", code: int | str = ""):
+        super().__init__(message)
+        self.code = code

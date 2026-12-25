@@ -39,11 +39,11 @@ def call(http: httpx2.Client, method: str, path: str, *, creating: bool = False,
     try:
         resp = http.request(method, path, **kw)
     except httpx2.TimeoutException:
-        raise TrackerError(UNCERTAIN if creating else f"BTS 응답 없음 ({method} {path})")
+        raise TrackerError(UNCERTAIN if creating else f"BTS 응답 없음 ({method} {path})", "timeout")
     except httpx2.HTTPError as e:
-        raise TrackerError(f"BTS 에 연결할 수 없습니다 ({method} {path}): {type(e).__name__}")
+        raise TrackerError(f"BTS 에 연결할 수 없습니다 ({method} {path}): {type(e).__name__}", "network")
     if resp.status_code >= 400:
-        raise TrackerError(f"BTS 가 거절했습니다 ({method} {path} → {resp.status_code}): {brief(resp)}")
+        raise TrackerError(f"BTS 가 거절했습니다 ({method} {path} → {resp.status_code}): {brief(resp)}", resp.status_code)
     return resp
 
 

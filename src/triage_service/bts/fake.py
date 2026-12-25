@@ -73,7 +73,7 @@ class FakeTracker:
         return "QA팀장"
 
     def projects(self) -> list[Project]:   # 설계 의도 7
-        return [Project("FAKE", "가짜 BTS", (("Bug", "Bug"),))]
+        return [Project("FAKE", "연습용 프로젝트", (("Bug", "Bug"),))]
 
     def priorities(self) -> list[tuple[str, str, bool]]:
         return [(p, p, p == "Minor") for p in ("Critical", "Major", "Minor", "Trivial")]

@@ -77,7 +77,7 @@
     header .who { font-size:13px; font-weight:600; padding:2px 12px; border:1px solid var(--line); border-radius:999px; background:var(--soft); white-space:nowrap; }
     button.theme, header form button { font-size:12px; font-weight:600; padding:2px 12px; border-radius:999px; white-space:nowrap; }   /* 머리 높이 48px 를 지키는 크기 */
     header form { order:1; }   /* 계정 버튼은 늘 맨 오른쪽 */
-    body > button.theme { position:fixed; top:12px; right:16px; z-index:8; }
+    body > button.theme { position:absolute; top:12px; right:16px; z-index:8; }
     .bts { font-size:12px; font-weight:600; padding:2px 12px; border:1px solid var(--line); border-radius:999px; white-space:nowrap; }
     .bts.ok { color:var(--ok); border-color:var(--ok); }
     .bts.partial, .bts.running { color:var(--warn); border-color:var(--warn); }
@@ -149,22 +149,43 @@
     .msg.confirm { max-width:100%; align-self:stretch; }
     .hero { text-align:center; padding:48px 0 8px; }
     .hero h1 { font-size:26px; margin:0 0 6px; }
-    /* 첫 실행 마법사(setup.html) — 머리줄 없이 가운데 카드 하나. 시작 단계는 소개(한 줄 설명·흐름·믿을 이유·준비물)를 겸한다 */
-    .setup { max-width:720px; margin:6vh auto 0; padding:36px 44px; font-size:15px; }
+    /* 첫 실행 설정(setup.html)과 로그인 — 머리줄 없이 가운데 카드 하나. 설정은 할 일 목록(.tasks)이고 한 번에 한 단계만 열린다 */
+    .setup { max-width:640px; margin:6vh auto 0; padding:32px 36px; }
     .setup.login { max-width:440px; }
     .setup .hero { padding:8px 0 4px; }
     .setup .hero h1 { font-size:30px; }
     .setup .hero .en { display:block; margin:4px 0 0; font-size:15px; }   /* 영어 이름은 한국어 이름 아래 */
     .setup.login form { max-width:320px; margin:16px auto 0; }
     .setup.login .row { justify-content:center; }
-    .setup .flow { margin:16px 0; text-align:left; }
-    .setup .flow .card { padding:12px 14px; background:var(--soft); }
-    .setup ul.points { margin:12px 0; padding-left:20px; }
-    .setup .actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:16px; }
-    .setup .skip { text-align:center; margin:12px 0 0; font-size:14px; }
-    .setup .skip button { border:0; background:none; padding:2px 4px; text-decoration:underline; }
-    @media (max-width:820px) { .setup .flow { flex-direction:column; overflow:visible; }  .setup .flow .card { flex:auto; }  .setup .flow i { display:none; } }   /* 공용 .flow 의 가로 넘김 대신 세로로 쌓는다 */
-    @media (max-width:520px) { .setup { margin-top:12px; padding:20px 16px; font-size:14px; }  .setup .hero h1 { font-size:24px; } }
+    .setup > .who { display:flex; align-items:center; gap:8px; margin:0 0 16px; font-weight:600; } .setup > .who svg { display:block; }
+    .setup .gauge { display:flex; align-items:center; gap:12px; } .setup progress { flex:1; height:8px; accent-color:var(--accent); }
+    /* 설정 카드의 글자는 제목 22 · 단계 이름 16 · 본문과 버튼 14 · 설명 13px, 버튼은 로그인 카드까지 모두 높이 38px·간격 8px */
+    .setup :is(button, a.button) { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:0 16px; font-size:14px; font-weight:600; line-height:1.3; }
+    .setup code { font:inherit; font-weight:600; white-space:nowrap; }   /* 파일 이름·명령이 줄 중간에서 끊기거나 한글만 다른 글꼴로 나오지 않게 */
+    .setup .row { gap:8px; margin:16px 0 0; } .setup p { margin:8px 0 0; } .setup .box { margin:12px 0 0; }
+    .setup label { margin:16px 0 6px; } .setup label .muted { font-weight:400; }
+    .tasks { list-style:none; margin:20px 0 0; padding:0; }
+    .tasks > li { position:relative; display:grid; grid-template-columns:28px minmax(0, 1fr) auto; column-gap:12px; padding-bottom:20px; }
+    .tasks > li:not(:last-child)::before { content:""; position:absolute; left:13px; top:32px; bottom:4px; width:2px; background:var(--line); } .tasks > li.ok:not(:last-child)::before { background:var(--accent-fill); }   /* 다음 번호로 이어지는 선 */
+    .tasks .mark { box-sizing:border-box; width:28px; height:28px; border:2px solid var(--line-strong); border-radius:50%; font-size:14px; font-weight:700; line-height:24px; text-align:center; }
+    .tasks .name { align-self:center; min-height:28px; } .tasks .name strong { display:block; font-size:16px; line-height:28px; } .tasks .name p { margin:0; }
+    .tasks > li > form { align-self:center; }
+    .tasks .ok > .mark, .tasks .now > .mark { background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); }
+    .tasks .warn > .mark { border-color:var(--warn); color:var(--warn); } .tasks .wait { color:var(--muted); } .tasks .wait strong { font-weight:500; }
+    .tasks .open { grid-column:2 / -1; display:grid; grid-template-rows:1fr; } .tasks .open > div { min-width:0; min-height:0; padding-top:8px; } .tasks .open > div > :first-child { margin-top:0; } .tasks .open .box { margin-bottom:16px; }
+    .tasks .opening { animation:unfold .45s var(--glide); } .tasks .opening > div { animation:clip .45s; }   /* 앞 단계를 마치면 다음 단계가 아래로 펼쳐진다. 펼치는 동안만 넘친 칸을 가린다 */
+    @keyframes unfold { from { grid-template-rows:0fr; opacity:0; } }
+    @keyframes clip { from, to { overflow:hidden; } }
+    .setup .how { margin:8px 0 0; padding-left:20px; font-size:13px; } .setup .how li { margin:2px 0; }
+    .tasks .gauge { margin-top:12px; } .setup .error details { margin-top:6px; font-size:13px; color:var(--muted); } .setup details.more { margin-top:20px; }
+    .wait-server a { animation:appear 0s 4s both; }   /* 작업 페이지가 다시 켜질 때까지 버튼을 감춘다 */
+    @keyframes appear { from { visibility:hidden; } }
+    .connect fieldset { border:0; margin:0; padding:0; } .connect legend { margin:0 0 6px; padding:0; font-weight:600; }
+    .connect .checks label { display:inline-flex; align-items:center; gap:6px; margin:0 20px 0 0; font-weight:400; } .connect .checks input { margin:0; }
+    .connect:has([value=fake]:checked) .site, .connect:not(:has([value=jira]:checked)) .jira, .connect:has([value=jira]:checked) .redmine, .connect:not(:has([value=fake]:checked)) .fake { display:none; }   /* 고른 BTS 에 필요한 칸만 */
+    .setup .skip { margin:4px 0 0; padding-top:4px; border-top:1px solid var(--line); } .setup.login .skip { margin-top:20px; padding:0; text-align:center; border:0; }
+    @media (prefers-reduced-motion: reduce) { .tasks .opening, .tasks .opening > div { animation:none; } }
+    @media (max-width:520px) { .setup { margin-top:12px; padding:20px 16px; }  .setup .hero h1 { font-size:24px; } }
     /* 입력 카드 — FinDart 질문 입력창처럼 16px 모서리 상자 안에 테두리 없는 입력 칸, 아래 줄에 안내와 보내기 */
     form.say { margin-top:16px; padding:10px 12px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); }
     form.say:focus-within { border-color:var(--accent); }

@@ -11,18 +11,68 @@
    들어온 순서대로 다시 줄 세운다. 처음에는 모두 실패로 바꿨는데, 수백 건이 밀려 있으면 사람이 하나씩 다시 눌러야 했다.
 5. 작업자 스레드는 죽으면 안 된다. 상태 기록(DB 잠김 등)까지 실패해도 그 건만 실패로 남기거나 기록을 남기고 다음 건으로
    넘어간다. 스레드가 멈추면 뒤에 들어온 리포트가 모두 "접수"에 쌓인 채 아무 표시 없이 멈추기 때문이다.
+6. 첫 실행 설정이 모델 준비를 미리 알린다(model_state). 확인하지 않으면 설정을 다 마치고 넣은 첫 리포트가 "실패"로 나와야 모델이
+   없는 줄 안다. 모델을 부르지 않고 설치 목록만 읽는다. 모델 서버를 아는 곳을 늘리지 않으려고 여기에 둔다(tests/test_structure.py).
+   Ollama 가 연결만 받고 답하지 않아도 화면이 멈추지 않게 3초까지만 기다린다.
+7. 첫 실행 설정의 [모델 받기]는 터미널을 모르는 사람도 모델을 받게 한다(2026-12-24 경민 결정). 사람이 눌렀을 때만 뒤에서 받고 화면은
+   진행률을 읽기만 한다. 한 번에 하나만 돌고(두 번 눌러도 하나), 설정을 마쳐 서버가 바뀌어도 같은 프로세스라 이어진다(DOWNLOAD).
+   프로그램을 끄면 멈춘다. 다시 누르면 Ollama 가 받던 곳부터 잇는다.
 """
 
 import queue
 import threading
 
 from triage_eval import llm
+from triage_eval.config import MODEL
 from triage_eval.contracts import check_format, parse_response
 from triage_eval.triage.pipeline import run_config, triage
 from triage_service import flow, routing
 from triage_service.store import Store
 
 INTERRUPTED = "서버가 처리 도중 다시 시작되어 중단됨 — [다시 시도]로 다시 처리하세요"
+
+
+def model_state(client_factory=lambda: llm.ollama.Client(timeout=3)) -> str:
+    """설계 의도 6 — "ready"(설치됨) | "missing"(모델 없음) | "off"(Ollama 에 연결하지 못함)."""
+    try:
+        return "ready" if any(m["model"] == MODEL for m in client_factory().list()["models"]) else "missing"
+    except Exception:
+        return "off"
+
+
+class Download:
+    """설계 의도 7 — running 이면 받는 중. done·total 은 바이트, error 는 마지막 실패 이유."""
+
+    def __init__(self, client_factory=llm.client):
+        self.client_factory = client_factory
+        self.lock = threading.Lock()
+        self.running, self.done, self.total, self.error = False, 0, 0, ""
+
+    @property
+    def percent(self) -> int:
+        return self.done * 100 // self.total if self.total else 0
+
+    def start(self) -> None:
+        with self.lock:
+            if self.running:
+                return
+            self.running, self.done, self.total, self.error = True, 0, 0, ""
+        threading.Thread(target=self._run, name="model-download", daemon=True).start()
+
+    def _run(self) -> None:
+        parts = {}   # 조각(digest)마다 (받은 양, 전체) — 조각이 차례로 나타나 합쳐서 센다
+        try:
+            for p in self.client_factory().pull(MODEL, stream=True):
+                if p.get("digest") and p.get("total"):
+                    parts[p["digest"]] = (p.get("completed") or 0, p["total"])
+                    self.done, self.total = (sum(x) for x in zip(*parts.values()))
+        except Exception as e:
+            self.error = str(e)[:300] or type(e).__name__
+        finally:
+            self.running = False
+
+
+DOWNLOAD = Download()
 
 
 class Worker:

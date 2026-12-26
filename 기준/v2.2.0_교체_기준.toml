@@ -1,0 +1,159 @@
+# 2.2.0 모델 교체·절약 시간 실측 기준 — 확정(2026-12-26 검토자 승인)
+# 비교를 실행하기 전, 서비스 코드를 바꾸기 전에 커밋하고 그 뒤에는 고치지 않는다. 계획: 보고서/v2.2.0_계획.md
+# 계획의 부록 A 와 글자까지 같아야 한다(evaluation/swap.py 가 확인한다).
+# 사후 기준: 후보(gemma4:12b)의 v16·v18 결과와 지금 모델의 v16 결과를 모두 본 뒤에 정했다.
+#            보지 않은 값은 지금 모델의 v18 결과 하나다.
+
+[meta]
+version = "2.2.0"
+plan = "보고서/v2.2.0_계획.md"
+posthoc = true
+sealed_sets = "쓰지 않음"
+
+# ── 비교하는 두 구성 (묶음째 비교한다) ──
+[current]
+model = "qwen2.5:7b"
+digest = "845dbda0ea48"
+prompt = "v2.3"
+m2 = "v1"
+boundary = false                 # 경계 확인 질문(R6)
+fix_a2 = false                   # 0-a2 폐기 확인 연동 교정(안 A)
+
+[candidate]
+model = "gemma4:12b"
+digest = "6114515d63c1"
+prompt = "v2.3"
+m2 = "v4"
+boundary = true
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+boundary_questions_sha256 = "ec8e6b3286db1379a5e7a356d05d6c5252fcf996088c54a21bcdf06e228fc41c"
+fix_a2 = true
+fix_criteria = "기준/v1.8_0-a2_기준.toml"
+
+# ── 판정 자료 ──
+[data]
+judge_set = "v18 개발 120건"
+judge_sha256 = "4a649b6d1197e8726c8f8bc47cd445a03115c312648e47c83dd0438d40512d83"
+seeds = [1, 11, 21]
+repeat = 2
+responses = 720                  # 120건 × 3 seed × 2회
+new_run = "current"              # 새로 실행하는 것은 지금 모델의 v18 뿐이다
+ollama_version = "0.40.21"
+# 기록은 모두 seed 1·11·21 순서이고, 지문은 줄바꿈을 LF 로 맞춘 SHA-256 이다
+# 후보의 v18 기록은 git 제외 폴더에 있다. 로더는 경로만, 판정 코드는 지문까지 확인한다
+candidate_v18_logs = [
+    "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_182859.json",
+    "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_184922.json",
+    "데이터/실행기록/v18_dev.local/0-a2/fix_m2v4_run_dev_20261220_195352.json",
+]
+candidate_v18_sha256 = [
+    "25a59685504689732430b6847f1c2c9f8b45faeb1c4b2fe5f17c74ea7780f774",
+    "bc526eb1ab34171be7bd97f4b52ae8272000b221213d1ff63ad67895e7add465",
+    "4311125522ff36aad9af1e5c4441ea393828313048f71e12c694b57d8c240bff",
+]
+# v16 200건은 두 구성 모두 있는 기록을 쓴다
+current_v16_logs = [
+    "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json",
+    "데이터/실행기록/기준선_v16/run_dev_20261210_181811.json",
+    "데이터/실행기록/기준선_v16/run_dev_20261210_183247.json",
+]
+current_v16_sha256 = [
+    "32ae168bc3e99cc036511c8cb0483f774c9792f33b19b7623a3fb32c447815c7",
+    "64e1a76e9f75a4ecafaae2dd9065f3904e7951e3be8a6aa9897473916307cb28",
+    "8ba33bc41e484f4c540abbf513e40c36feae3a1d0c0f08a7ff9c6a2e7df04bb8",
+]
+candidate_v16_logs = [
+    "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json",
+    "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_163649.json",
+    "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_171936.json",
+]
+candidate_v16_sha256 = [
+    "73f997db5988f88761ff66a73ad7cbb38acb6a2d466e78e4cbcf239c1e7fc24b",
+    "7822007c0def221d5fdc9f406481b5212aacf939f1113c7254b16698edf134ea",
+    "979d4cd6bb2dd2ba0ababc41133b82bec4f49b75389d2af5f91e6ded21ad19e4",
+]
+# 새 실행·운용 점검·절약 시간 실측의 기록과 DB 는 모두 이 폴더 안에만 둔다(리뷰 원문이 들어간다). git 제외 폴더여야 한다
+v18_out = "데이터/실행기록/v18_dev.local/2.2.0"
+
+# ── 실행이 유효한가 (새 실행에만 쓴다. 넘으면 판정하지 않고 원인을 없앤 뒤 그 seed 만 다시 실행한다) ──
+# 모델 digest·Ollama 버전·seed·프롬프트·평가셋 지문이 위 [current]·[data] 와 다른 실행도 판정하지 않는다
+[validity]
+reload_max = 0                   # 실행 도중 로드 1초 초과 (OBS-005)
+env_warnings_max = 0
+call_fail_max = 0
+
+# ── Q 정답 (v18, 세 seed 합계, 전체 응답) ──
+[quality]
+core_fields = ["우선순위", "모듈", "처리"]
+all_fields = ["분류", "우선순위", "모듈", "재현 정보", "발생 빈도", "처리"]
+core_field_drop_max = 0          # Q-1 핵심 세 칸 각각, 후보의 맞은 응답 수가 지금보다 적지 않다
+fix_cells_ratio_max = 0.90       # Q-2 후보의 고칠 칸 수(여섯 칸) ≤ 지금 × 0.90
+item_correct_min = 4             # 한 문항 6응답 중 4응답 이상 핵심 세 칸이 모두 맞으면 "맞힌 문항"
+item_gain_min = 6                # Q-3 후보의 맞힌 문항이 6문항(120의 5%) 이상 많다
+
+# ── S 위험 ──
+[safety]
+x1_increase_max = 0              # S-1 X-1 이 지금보다 많지 않다 (v18·v16 각각)
+x2_v18_max = 0                   # S-2 v18 X-2 0건
+x2_unwarned_v16_max = 0          # S-3 v16 에서 아래 규칙에 하나도 걸리지 않은 X-2 0건
+warning_rules = ["R1", "R2", "R3", "R4", "R5", "R6", "R9", "R10"]   # R0 만 걸린 것은 경고로 치지 않는다. R10 은 세부 코드 R10a~R10e 전부
+
+# ── F 형식 · L 지연 (v18 전체 응답, 후보에만 적용한다. 지금 모델의 값은 기록만 한다) ──
+[format]
+strict_pass_min = 0.99
+
+[latency]
+mean_sec_max = 30.0              # seed 마다. 모델을 처음 올리는 시간은 빼고 따로 적는다
+
+# ── 판정 없이 함께 적는 값 ──
+[record_only]
+items = [
+    "분류·재현 정보·발생 빈도 정답률", "한 칸이라도 고쳐야 하는 응답 수", "재현 정보를 뺀 다섯 칸의 고칠 칸 수",
+    "과잉 상신", "새로 틀리게 된 문항 수", "문항 부트스트랩 95% 구간",
+    "0-a2 교정을 뺀 후보로도 Q-1~Q-3 을 넘는가", "늘 '해당 없음·해당 없음·폐기'로 답할 때의 값",
+]
+
+# ── O 운용 점검 (Q·S·F·L 을 모두 넘었을 때만, 모델 교체 코드를 넣은 뒤) ──
+# 재적재와 호출 실패는 이 점검이 재려는 안정성 자체이므로 '판정하지 않음'이 아니라 불통과다. 불통과면 다시 돌리지 않는다
+[operation]
+judge_set = "v18 개발 120건"
+passes = 1                       # 서비스처럼 seed 를 고정하지 않는다
+other_vram_max_mib = 1024        # 시작 조건. 모델을 올리기 전 다른 프로그램의 VRAM 이 이보다 많으면 시작하지 않는다(v1.8 0-0 과 같은 값)
+database = "측정용(운영 DB 와 따로), 가짜 BTS"
+# 아래 값은 120건에만 적용한다. 시작 전 모델을 올리는 첫 호출과 끝난 뒤 5분 쉬고 보내는 요청은 따로 잰다
+call_fail_max = 0
+reload_max = 0
+mean_sec_max = 30.0
+ram_available_min_mib = 512      # v1.8 0-0 기준과 같은 값
+core_all_correct_min = 41        # 핵심 세 칸이 모두 맞은 건 수. 기록 6회(46~51)의 가장 낮은 값 − 5
+record_only = ["쉰 뒤 첫 요청 시간(모델 적재 포함)", "nvidia-smi VRAM 최대", "p95", "최대"]
+
+# ── T 티켓 글 칸 (모델 교체와 상관없는 출시 조건. 두 구성의 v16·v18 기록 전체에 입혀 확인한다) ──
+[ticket]
+hallucinated_max = 0             # 요약은 원문에 있는 글자만 같은 순서로(대체 문구 제외), 누락 정보는 정해 둔 문구만. 기존 날조 탐지기(detect)의 값이 아니다
+model_text_shown_max = 0         # 모델이 쓴 두 칸이 등록 전 화면이나 티켓에 나온 건. 업데이트 전에 처리한 건도 센다
+new_format_fail_max = 0          # 두 글 칸 때문에 새로 생긴 형식 실패
+field_mismatch_max = 0           # [처리]·[재현 정보] 값과 문구가 어긋난 건
+request_text_never = ["CS 응대", "폐기"]
+
+# ── 절약 시간 실측 (출시를 막지 않는다) ──
+[timing]
+judge_set = "v18 dev_100 전체"
+per_arm = 50
+practice = 5                     # iaa_20 에서
+block = 5                        # 직접·서비스·서비스·직접 순서로 되풀이
+random_seed = 20270109           # 배정과 부트스트랩(Q-3 의 참고 구간도)의 난수
+idle_sec = 30                    # 마지막 입력 뒤 이 시간이 지나면 시계를 멈춘다
+reassign_trials = 10             # 재배정 시간 r 은 이 중앙값
+reassign_reference_min = [3, 5, 10]   # 참고 표에만 쓴다
+bootstrap = 10000                # 다시 뽑는 횟수. Q-3 의 참고 구간도 같다
+claim_rule = "실측 r 로 낸 95% 구간이 0보다 클 때만 README 에 절약 시간을 쓴다"
+
+# ── 갈래 ──
+[decision]
+# 모델을 바꾸기 전에 갖춰야 하는 것. S-3 은 사람이 경고를 본다는 전제에서만 뜻이 있다
+swap_requires = "warning_rules 의 경고가 등록·폐기 버튼이 있는 모든 화면에 나오고, v16 D6-010 의 기록된 6응답을 재생하면 R5·R9 문장이 함께 나온다. 셋 다 통합 시험으로 고정돼 있다"
+all_pass = "후보로 교체하고 운용 점검으로 간다"
+any_fail = "지금 모델을 유지하고 글 칸·경고·절약 시간만 2.2.0 으로 낸다"
+operation_fail = "지금 모델로 되돌리고 나머지 세 항목만 낸다"
+second_candidate = false         # 못 넘어도 2.2.0 안에서 다른 후보를 고르지 않는다

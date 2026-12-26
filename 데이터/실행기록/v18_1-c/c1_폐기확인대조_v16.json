@@ -1,0 +1,321 @@
+{
+  "metadata": {
+    "cond": "c1",
+    "set": "v16",
+    "plan": "보고서/v1.8_1-c_계획.md",
+    "model_digest": "de6bdb0891c2",
+    "criteria_sha256": "c18101ed55a5bcd291561a4e98d15dc5c700d3eb884924a87812150daf0a9c4a",
+    "model": "gemma4-12b-v18-1c1",
+    "prompt": "v2.3",
+    "options": {
+      "temperature": 0.2,
+      "num_predict": 512,
+      "num_ctx": 8192
+    },
+    "dataset_sha256": "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702",
+    "environment": {
+      "gpu_used_mib": 344.0,
+      "ollama_loaded": [],
+      "other_vram_mib": 344.0,
+      "on_ac_power": true,
+      "warnings": [],
+      "notes": [],
+      "ollama_version": "0.40.21"
+    },
+    "warmup": {
+      "success": true,
+      "response_text": "[요약]: 워밍업 입력\n[분류]: 무관\n[모듈]: 해당 없음\n[우선순위]: 해당 없음\n[재현 정보]: 해당 없음\n[발생 빈도]: 해당 없음\n[처리]: CS 응대\n[누락 정보 및 권장 조치]: 없음",
+      "elapsed_sec": 14.181,
+      "load_duration_sec": 8.033,
+      "prompt_eval_count": 1828,
+      "eval_count": 68,
+      "tokens_per_sec": 16.88,
+      "error_message": null,
+      "thinking_chars": 0,
+      "vram_mib": 5716.32,
+      "model_size_mib": 8528.34,
+      "ram_available_mib": 12650.71
+    }
+  },
+  "results": [
+    {
+      "item_id": "A06",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.664,
+      "load_duration_sec": 0.006
+    },
+    {
+      "item_id": "A07",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.676,
+      "load_duration_sec": 0.012
+    },
+    {
+      "item_id": "A10",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.602,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "S01",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.625,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S04",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.613,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S04b",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.591,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S11",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.573,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "S12",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.526,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S13",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.549,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S14",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.572,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "S15",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.599,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "S16",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.533,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-010",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.594,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "D6-024",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.461,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-025",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.502,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-028",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.484,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-033",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.475,
+      "load_duration_sec": 0.009
+    },
+    {
+      "item_id": "D6-035",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.56,
+      "load_duration_sec": 0.012
+    },
+    {
+      "item_id": "D6-036",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.599,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-037",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.603,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "D6-038",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.584,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-039",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.6,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "D6-040",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.543,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-041",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.557,
+      "load_duration_sec": 0.012
+    },
+    {
+      "item_id": "D6-044",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.578,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-065",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.603,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "D6-076",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.582,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-078",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.595,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-089",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.588,
+      "load_duration_sec": 0.01
+    },
+    {
+      "item_id": "D6-090",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.631,
+      "load_duration_sec": 0.011
+    },
+    {
+      "item_id": "D6-122",
+      "seed": 1,
+      "verdict": "이상 현상 제보",
+      "success": true,
+      "error_message": null,
+      "elapsed_sec": 1.517,
+      "load_duration_sec": 0.01
+    }
+  ]
+}

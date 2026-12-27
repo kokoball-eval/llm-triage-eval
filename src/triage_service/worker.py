@@ -17,6 +17,10 @@
 7. 첫 실행 설정의 [모델 받기]는 터미널을 모르는 사람도 모델을 받게 한다(2026-12-24 경민 결정). 사람이 눌렀을 때만 뒤에서 받고 화면은
    진행률을 읽기만 한다. 한 번에 하나만 돌고(두 번 눌러도 하나), 설정을 마쳐 서버가 바뀌어도 같은 프로세스라 이어진다(DOWNLOAD).
    프로그램을 끄면 멈춘다. 다시 누르면 Ollama 가 받던 곳부터 잇는다.
+8. 모델이 쓴 글 두 칸은 초안에 넣지 않는다(review 설계 의도 12). 업데이트 전에 처리해 검토 대기나 등록 실패로 남은 건은 옛 모델 글을
+   갖고 있어, 서버를 켤 때 화면 요청을 받기 전에 새 방식으로 바꾼다. 등록 완료·폐기는 이력이라 바꾸지 않는다. 달라지는 칸만 저장해
+   여러 번 켜도 결과가 같다.
+9. 고정 문구 파일은 작업자를 만들 때 읽는다. 작업자 스레드를 켜지 않는 시험에서도 등록 화면이 같은 문구를 쓰게 하려는 것이다.
 """
 
 import queue
@@ -24,9 +28,10 @@ import threading
 
 from triage_eval import llm
 from triage_eval.config import MODEL
-from triage_eval.contracts import check_format, parse_response
+from triage_eval.contracts import parse_response
 from triage_eval.triage.pipeline import run_config, triage
-from triage_service import flow, routing
+from triage_eval.triage.route import load_ticket
+from triage_service import flow, review
 from triage_service.store import Store
 
 INTERRUPTED = "서버가 처리 도중 다시 시작되어 중단됨 — [다시 시도]로 다시 처리하세요"
@@ -79,6 +84,7 @@ class Worker:
     def __init__(self, store: Store, client_factory=llm.client):
         self.store = store
         self.client_factory = client_factory
+        self.ticket = load_ticket()   # 설계 의도 9
         self.client = None
         self.jobs: queue.Queue[int] = queue.Queue()
         self.thread: threading.Thread | None = None
@@ -103,9 +109,12 @@ class Worker:
                 print(f"[작업자] 리포트 {rid} 처리 중 기록 실패: {e!r}")
 
     def recover(self) -> None:
-        """설계 의도 4 — 처리 중에 멈춘 건은 실패로 바꾸고, 기다리던 건은 다시 줄 세운다."""
+        """설계 의도 4·8 — 처리 중에 멈춘 건은 실패로 바꾸고, 업데이트 전에 처리한 건의 글 칸을 바꾸고, 기다리던 건은 다시 줄 세운다."""
         for rec in self.store.list(flow.TRIAGING):
             self.store.move(rec["id"], flow.FAILED, failed_step="트리아지", error=INTERRUPTED)
+        for rec in self.store.list(flow.REVIEW) + self.store.list(flow.FAILED):
+            if rec["model_fields"] and (new := review.refresh(rec, self.ticket)):   # 트리아지에 실패한 건은 채운 칸이 없다
+                self.store.rewrite(rec["id"], rec["state"], **new)
         for rec in reversed(self.store.list(flow.RECEIVED)):   # list 는 번호 큰 순
             self.submit(rec["id"])
 
@@ -120,9 +129,8 @@ class Worker:
                 self.store.move(rid, flow.FAILED, result=result, failed_step="트리아지",
                                 error=f"모델 호출 실패: {result.get('error_message')}")
                 return
-            text = result["response_text"]
-            self.store.move(rid, flow.REVIEW, result={**result, "format": check_format(text)}, pipeline=run_config(),
-                            routing=routing.decide(result), model_fields=parse_response(text))
+            self.store.move(rid, flow.REVIEW, pipeline=run_config(),
+                            **review.draft(rec["report"], parse_response(result["response_text"]), result, self.ticket))
         except Exception as e:   # 설계 의도 3
             current = self.store.get(rid)
             if current and current["state"] in flow.PENDING:

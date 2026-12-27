@@ -29,7 +29,8 @@
    버튼은 어느 화면에서든 누를 수 있게 메뉴 맨 앞에 두고, 화면은 내 업무의 오른쪽 패널에 그린다(설계 의도 26 과 같은 자리라 처리할
    일 목록이 보인다). 메뉴 버튼을 다시 누르거나 [닫기]를 누르면 접힌다(설계 의도 38).
 10. 검토 화면은 원문(왼쪽)과 8칸 폼(오른쪽)을 두 단으로 놓아 원문을 보며 바로 고친다. 좁은 화면에서는 한 단이 된다. 모델이
-   낸 값과 달라진 칸은 테두리로 표시하고, 모델 원본 응답이 든 처리 기록은 검토에 필요한 정보가 아니라 접는다. 대시보드의
+   낸 값과 달라진 칸은 테두리와 "(처음 값: …)"으로 표시하고(어느 칸인지는 review.edits 가 정한다), 모델이 고른 판단 여섯 칸이 든
+   처리 기록(review.judged)은 검토에 필요한 정보가 아니라 접는다. 모델이 쓴 두 칸은 등록 전 화면에 보이지 않는다(review 설계 의도 12·15). 대시보드의
    카드·막대 스타일은 base.html 로 옮겨 첫 화면과 같은 틀을 쓰고, 맨 위 핵심 숫자는 metrics.compute() 결과를 그대로 보인다.
 11. 화면은 BTS 에서 읽어 둔 상태(sync.py)를 보여 주기만 한다(설계 의도 20 의 홈·내 업무). BTS 를 부르는 것은 [지금 동기화]
    (POST /qa/sync)뿐이고, 네트워크를 기다리는 동안 다른 요청을 막지 않도록 스레드에서 실행한다(설계 의도 6).
@@ -74,7 +75,7 @@
    BTS 구성원 표에서만 받는다(화면 입력은 신뢰 경계). 사람별 로그인이 아니면 역할이 없어 예전처럼 모두 열린다.
 23. 내 업무의 지금 처리할 일은 할 일 종류별 탭(?tab=, MINE_TABS)으로 나누고 첫 탭은 전체다(2026-12-11 경민 요청). 줄마다
    <details> 로 접어 두고 펼치면 요약(무슨 일인지) → 네 칸(어떻게 판단했는지) → 원문 앞부분(근거) → BTS 링크 순서로 보여, 상세 화면에
-   가기 전에 판단하게 한다. 사람이 확정하기 전 값에는 "모델 작성 · 확인 전"을 붙인다. 처리 버튼은 접힌 줄에서는 오른쪽 끝, 펼치면 내용
+   가기 전에 판단하게 한다. 사람이 확정하기 전 네 칸에는 "모델 작성 · 확인 전"을 붙인다(요약은 원문 제목이라 붙이지 않는다). 처리 버튼은 접힌 줄에서는 오른쪽 끝, 펼치면 내용
    맨 아래에 하나만 보인다 — 다 읽은 뒤 윗줄로 되돌아가지 않게 한다(2026-12-24). 모두 자바스크립트 없이 동작하고, 모르는 tab 값은 전체로 간다.
 24. 리포트 목록의 상태는 두 가지다. 등록 전은 이 서비스의 처리 단계(flow.STATES: 접수·트리아지 중·검토 대기·폐기·실패 —
    BTS 에 아직 티켓이 없어 BTS 상태로 말할 수 없다), 등록한 뒤에는 동기화로 읽은 BTS 상태(QA Review 등 다섯 단계)를 보인다.
@@ -142,6 +143,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, NO_MODULE, split_modules
+from triage_eval.ticket import MISSING
 from triage_service import assign, auth, config, flow, metrics, qa, review, sync
 from triage_service import sprint as sprint_mod   # 대시보드의 sprint 매개변수와 이름이 겹치지 않게
 from triage_service.bts import make_tracker, settings
@@ -154,7 +156,7 @@ from triage_service.store import Store
 from triage_service.worker import Worker
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-templates.env.globals.update(URGENT=assign.URGENT, APP_NAME=config.APP_NAME, APP_NAME_EN=config.APP_NAME_EN, TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
+templates.env.globals.update(URGENT=assign.URGENT, APP_NAME=config.APP_NAME, APP_NAME_EN=config.APP_NAME_EN, TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, MISSING=MISSING, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
                              STATES=flow.STATES, PENDING=flow.PENDING, REVIEW=flow.REVIEW, FAILED=flow.FAILED, REGISTERED=flow.REGISTERED, STATUSES=STATUSES,
                              STATUS_TONES={"QA Review": "info", "In Dev": "warn", "Resolve": "violet", "Check": "muted", "Closed": "ok"},   # BTS 상태 색(base.html 토큰)
                              STATUS_HELP={"QA Review": "QA 재현 확인 중", "In Dev": "개발 대응 중", "Resolve": "수정 완료 — 회귀 테스트 필요",
@@ -309,7 +311,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         if back:   # 설계 의도 26 — 내 업무 처리 패널에서 보낸 것이면 오류도 패널에 다시 그린다(쓴 값 그대로)
             q = parse_qs(urlsplit(back).query)
             return mine_page(request, q.get("who", [""])[0], q.get("tab", [""])[0], rec["id"], drawer=c, status_code=status_code, sort=q.get("sort", [""])[0])
-        return page(request, "detail.html", status_code=status_code, **c)
+        return page(request, "detail.html", status_code=status_code, judged=review.judged(rec["result"]), **c)
 
     def work_ctx(request: Request, rec: dict, values: dict, problems: list, team: str = assign.AUTO, repro: str = assign.AUTO,
                  milestone: str | None = None, member: str = assign.AUTO, sprint_: str | None = None, **ctx) -> dict:
@@ -319,6 +321,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         milestones = store.milestones()   # 설계 의도 13
         elapsed = int((datetime.now() - datetime.fromisoformat(rec["created_at"])).total_seconds()) if rec["state"] in flow.PENDING else None
         return dict(rec=rec, values=values, problems=problems, elapsed=elapsed,
+                    first_values={e["field"]: e["before"] for e in review.edits(rec, values)},   # 설계 의도 10
                     teams=assign.teams(assign_rules), team=team, AUTO=assign.AUTO, repro=repro, REPRO_CHOICES=assign.REPRO_CHOICES,
                     repro_default=assign.cs_repro(values), suggested=suggested, member=member,
                     urgent=qa.urgent(rec) and bool(assign_rules), **candidates(rec, values, suggested),
@@ -607,7 +610,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         sprint_ = _str(form, "sprint")
         try:   # DB·BTS 호출은 기다리는 동안 다른 요청을 막지 않게 스레드에서 (설계 의도 6)
             await run_in_threadpool(syncer.hold, review.register, store, tracker, rid, values, assign_rules, team, repro, milestone, member, sprint_,
-                                    actor(request)[1])
+                                    actor(request)[1], worker.ticket)
         except ValueError as e:   # 다시 그릴 때도 구성원을 BTS 에서 읽으므로 스레드에서 (설계 의도 6)
             return await run_in_threadpool(detail_page, request, store.get(rid), values, e.args[0], 422, team, repro, milestone, member, sprint_,
                                            back_of(form))

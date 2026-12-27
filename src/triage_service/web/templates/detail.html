@@ -71,8 +71,9 @@
 <div class="box">
   {% if rec.pipeline %}<p class="muted">프롬프트 {{ rec.pipeline.prompt_version }} · 방법 {{ rec.pipeline.method }} · 안전장치 {{ rec.pipeline.guardrail_version }} · 응답 시간 {{ rec.result.elapsed_sec }}초</p>{% endif %}
   {% if rec.result.guardrail and rec.result.guardrail.applied %}<p class="muted">안전장치가 고친 것: {{ rec.result.guardrail.applied | map(attribute="rule") | join(", ") }}</p>{% endif %}
-  <p class="muted">모델 원본 응답</p>
-  <pre>{{ rec.result.raw_response_text or rec.result.response_text }}</pre>
+  {% if judged %}<p class="muted">모델이 고른 값(안전장치가 고치기 전). 모델이 쓴 요약·누락 정보는 지어낸 내용일 수 있어 보이지 않습니다.</p>
+  <table class="kv-table">{% for f, v in judged.items() %}<tr><th>{{ f }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">트리아지에 실패해 모델이 고른 값이 없습니다.</p>{% endif %}
 </div>
 </details>
 {% endif %}

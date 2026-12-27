@@ -21,6 +21,7 @@
    나중의 서비스 자동 등록이 이 함수 하나를 쓴다. 8칸은 칸마다 새로 쓴다. 모델 응답의 줄을 고쳐 쓰면 칸 밖 줄이나 같은 칸이
    두 번 나온 응답에서 모델 글이 남을 수 있기 때문이다. 제목은 공백·줄바꿈을 한 칸으로 줄여 한 줄로 만든다(제목 속 "[분류]:"
    같은 글이 새 칸이 되지 않게). 양식 문구는 5-a 누락 항목(기준서에서만 뽑음) 글자 그대로인지 읽을 때 확인한다.
+   ticket_missing() 은 서비스도 쓰므로 triage_eval/ticket.py 에 있다(2.2.0).
 11. (1-b) v1.7-archive 참고.
 12. (6) R9 주입 신호는 응답이 아니라 리포트 제목·본문만 본다(보고서/v1.7_6_계획.md §2). 판정 지시가 섞인 글은 모델이
    지시를 따랐든 아니든 사람이 본다(fail-closed). 판정 값 낱말은 contracts 값 목록의 공백 지운 꼴인지 읽을 때 확인한다.
@@ -37,6 +38,7 @@ from pathlib import Path
 from triage_eval.config import V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, parse_response, split_modules
 from triage_eval.evaluation.release import AUTO_FIELDS
+from triage_eval.ticket import ticket_missing
 from triage_eval.triage.prompt import load_missing_items
 
 ALWAYS_HUMAN = ("Critical", "판단보류")          # v1.6 [release].always_human_priorities 와 같다(시험이 확인)
@@ -138,14 +140,6 @@ def ticket_title(item_input: dict, tpl: dict) -> str:
     lines = [l for l in (item_input.get("body") or "").splitlines() if l.strip()]
     title = " ".join((item_input.get("title") or "").split()) or " ".join((lines[0] if lines else "").split())
     return title[: tpl["summary"]["max_chars"]]
-
-
-def ticket_missing(track: str, pred: dict, tpl: dict) -> str:
-    """설계 의도 10 — [누락 정보 및 권장 조치] 고정 양식."""
-    m = tpl["missing"]
-    if pred.get("처리") in m["when_action"] or pred.get("재현 정보") in m["when_repro"]:
-        return m["prefix"] + m["sep"].join(m["track_a"] if track == "A" else m["track_b"])
-    return m["none"]
 
 
 def auto_ticket(item: dict, response_text: str, tpl: dict) -> str:

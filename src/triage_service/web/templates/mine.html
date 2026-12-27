@@ -26,14 +26,15 @@
 {% macro open_href(rid) %}{{ back }}{{ "&" if "?" in back else "?" }}open={{ rid }}#drawer{% endmacro %}
 {# 처리 버튼 — 접힌 줄은 오른쪽, 펼치면 내용 맨 아래. 다 읽은 자리에서 바로 누르게 한다 (app.py 설계 의도 23) #}
 {% macro act(r) %}{% if r.kind == "failed" %}<a class="button" href="{{ open_href(r.rid) }}">살펴보고 다시 시도</a>{% elif r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">{{ {"review": "8칸 확인하고 등록", "sign": "사인하기", "retest": "회귀 테스트 결과 넣기"}.get(r.action or r.kind, "재현 확인하기") }}</a>{% else %}<span class="muted act">BTS에서 처리</span>{% endif %}{% endmacro %}
-{# 줄을 펼치면 보이는 내용 — 무슨 일인지(요약), 어떻게 판단했는지(네 칸), 근거(원문 앞부분) 순서. 확정 값이 없으면 모델 값이라고 밝힌다 (app.py 설계 의도 23) #}
+{# 줄을 펼치면 보이는 내용 — 무슨 일인지(요약), 어떻게 판단했는지(네 칸), 근거(원문 앞부분) 순서. 확정 전 네 칸은 모델 값이라고 밝힌다 (app.py 설계 의도 23) #}
 {% macro peek(rec, r=None, act="") %}{% set f = rec.final_fields or rec.model_fields or {} %}
 <div class="peek">
   {% if r %}{# 넘긴 이슈의 진행 과정 (app.py 설계 의도 25) #}
   <ol class="track" aria-label="진행 과정">{% for at, s, step in r.steps %}<li class="{{ step }}{% if s == "Check" %} hold{% endif %}"><span>{% if at %}<time datetime="{{ at }}" title="{{ at | replace("T", " ") }}">{{ (at | when).split(" ")[0] }}</time> {% endif %}{{ STATUS_STEP.get(s, s) }}{% if step == "now" %} — {{ r.assignee or "담당 없음" }}, {{ r.days }}일째{% elif step == "next" and s == "Resolve" %} ({{ m.me ~ " 님" if other else "내" }} 차례){% endif %}</span></li>{% endfor %}</ol>
   <p class="muted">목표 {{ sprint_label(r.sprint) if r.sprint else "없음" }}{% if r.carry %} · 이월 {{ r.carry }}회{% endif %} · 담당 팀 {{ r.team }}{% if r.status == "Check" %} · 보류 사유는 코멘트를 확인하세요{% endif %}</p>
   {% endif %}
-  {% if f %}<p class="sum">{{ f.get("요약") }}{% if not rec.final_fields %} <span class="tag">모델 작성 · 확인 전</span>{% endif %}</p>
+  {% if f %}<p class="sum">{{ f.get("요약") }}</p>
+  {% if not rec.final_fields %}<p><span class="tag">모델 작성 · 확인 전</span></p>{% endif %}
   <dl class="kv">{% for k in ["우선순위", "분류", "모듈", "처리"] if f.get(k) %}<div><dt>{{ k }}</dt><dd{% if f.get(k) in ("Critical", URGENT) %} class="late"{% endif %}>{{ f.get(k) }}</dd></div>{% endfor %}</dl>{% endif %}
   <blockquote><span class="muted">원문 · {{ TRACKS[rec.report.track] }}</span><p>{{ rec.report.body | replace("\r", "") | replace("\n\n", "\n") | truncate(240) }}</p></blockquote>
   <p class="row">{{ act }}<a href="/reports/{{ rec.id }}" data-go>#{{ rec.id }} 상세 화면</a>{% if rec.ticket_key %} <a href="{{ rec.ticket_url }}" target="_blank" rel="noopener">{{ rec.ticket_key }} BTS에서 보기</a>{% endif %}</p>

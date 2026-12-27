@@ -3,8 +3,9 @@
 [설계 의도]
 1. 상태는 move() 로만 바꾸고, 바꿀 때마다 flow.check 로 허용 전이인지 확인한다. 읽기와 쓰기를 한 트랜잭션
    (BEGIN IMMEDIATE)에서 해서, 작업자와 화면이 같은 건을 동시에 바꿔도 허용되지 않은 전이가 끼어들지 않는다.
-2. 모델이 낸 8칸(model_fields)과 사람이 확정한 8칸(final_fields), 사람이 고친 칸 목록(edits: 칸·고치기 전·고친 뒤)을
-   따로 남긴다. 대시보드의 "사람 수정 비율"과 이후 학습·평가 데이터 후보의 근거가 된다.
+2. 처음 채운 8칸(model_fields: 판단 여섯 칸은 모델 값, 글 두 칸은 원문 제목과 정해 둔 문구 — review 설계 의도 12)과 사람이 확정한
+   8칸(final_fields), 사람이 고친 칸 목록(edits: 칸·고치기 전·고친 뒤)을 따로 남긴다. 대시보드의 "사람 수정 비율"과 이후 학습·평가
+   데이터 후보의 근거가 된다. 모델이 쓴 글 두 칸은 result 의 응답에만 있다.
 3. 트리아지 결과 전체(시도 기록·안전장치 적용 내역)와 처리 구성 지문(pipeline: 프롬프트 버전·지문·방법 등)을 함께 남긴다.
    나중에 구성이 바뀌어도 어떤 구성이 낸 판정인지 알 수 있다.
 4. 호출마다 연결을 새로 연다. 작업자 스레드와 웹 요청이 연결을 공유하지 않아 스레드 문제가 없고, 건수가 적어 비용도 작다.
@@ -28,6 +29,8 @@
    남긴다(처음 읽은 상태도 한 줄, 재오픈 수의 근거). 시각은 BTS 가 바뀐 때가 아니라 동기화가 발견한 때다. 동기화에서 그 마일스톤 검색에 더는 나오지 않는 티켓은 마일스톤을 비운다
    (BTS 에서 다른 버전으로 옮겼거나 버전을 뺀 경우). shortcut: 티켓 하나에 마일스톤 하나 — Jira 는 버전을 여러 개 걸 수 있지만
    마지막에 읽은 마일스톤에만 센다. 한 티켓을 여러 마일스톤에 거는 운영을 하게 되면 키를 (티켓, 마일스톤)으로 올린다.
+12. 업데이트로 값을 채우는 방식이 바뀌면 rewrite() 로 칸만 고친다(worker 설계 의도 8). 상태가 바뀐 것이 아니므로 이력과 마지막 변경
+   시각을 남기지 않는다. 마지막 변경 시각은 내 업무의 "머문 기간"이라, 바꾸면 오래 기다린 건이 새 건처럼 보인다.
 """
 
 import json
@@ -319,6 +322,14 @@ class Store:
             c.execute("INSERT INTO transitions (report_id, at, src, dst) VALUES (?, ?, ?, ?)",
                       (rid, t, row["state"], dst))   # 설계 의도 8
         return self.get(rid)
+
+    def rewrite(self, rid: int, state: str, **columns) -> None:
+        """상태·이력·마지막 변경 시각은 두고 JSON 칸만 고친다 (설계 의도 12). 그사이 상태가 state 에서 바뀌었으면 고치지 않는다."""
+        if unknown := set(columns) - set(JSON_COLUMNS):
+            raise ValueError(f"모르는 칸: {sorted(unknown)}")
+        with connect(self.path) as c:
+            c.execute(f"UPDATE reports SET {', '.join(f'{k} = ?' for k in columns)} WHERE id = ? AND state = ?",
+                      (*(json.dumps(v, ensure_ascii=False) for v in columns.values()), rid, state))
 
 
 def _decode(row: sqlite3.Row) -> dict:

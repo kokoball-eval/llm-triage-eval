@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from conftest import DEV, FakeClient
 from triage_eval.config import BASELINE_DIR, FINAL_SET, MODEL, OPTIONS, THINK
-from triage_eval.contracts import FIELDS, parse_response
+from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, parse_response
 from triage_eval.evaluation.gate import CHANGE_NOTES
 from triage_eval.triage.pipeline import run_config
 from triage_eval.triage.prompt import SYSTEM_PROMPT, build_input, build_prompt
@@ -133,7 +133,9 @@ def test_worker_triages_into_review(store):
     rid = triaged(store, item, client)
     rec = store.get(rid)
     assert rec["state"] == flow.REVIEW
-    assert rec["model_fields"] == parse_response(rec["result"]["response_text"])
+    model = parse_response(rec["result"]["response_text"])   # 판단 여섯 칸만 모델 값이다. 글 두 칸은 tests/test_text_fields.py
+    assert {f: v for f, v in rec["model_fields"].items() if f not in FREE_TEXT_FIELDS} == {f: v for f, v in model.items() if f not in FREE_TEXT_FIELDS}
+    assert rec["model_fields"]["요약"] == item["input"]["title"]
     assert rec["model_fields"]["분류"] == item["labels"]["분류"][0]
     assert rec["pipeline"] == json.loads(json.dumps(run_config(), ensure_ascii=False))
     assert rec["routing"]["reason"] == routing.REASON
@@ -392,18 +394,18 @@ def test_web_detail_marks_current_step(web, store):
 
 
 def test_web_review_is_two_columns_and_marks_changed_fields(web, store):
-    """검토 화면은 원문·폼 두 단이고, 모델 값과 다른 칸만 표시하며 처리 기록은 접혀 있다 (app 설계 의도 10)."""
+    """검토 화면은 원문·폼 두 단이고, 처음 값과 다른 칸만 표시하며 처리 기록은 접혀 있다 (app 설계 의도 10)."""
     rid = int(web.post("/reports", data=form_of(DEV_ITEMS[0]), follow_redirects=False).headers["location"].rsplit("/", 1)[1])
     web.worker.process(rid)
     page = web.get(f"/reports/{rid}").text
     assert '<div class="split">' in page and '<details class="log">' in page and "원문" in page
-    assert "(모델:" not in page and page.count('class=" changed"') == 0   # 안 고쳤으면 표시 없음
+    assert "(처음 값:" not in page and page.count('class=" changed"') == 0   # 안 고쳤으면 표시 없음
     values = store.get(rid)["model_fields"]
     data = {f: values[f] for f in FIELDS if f != "모듈"}
     data["모듈"] = [m.strip() for m in values["모듈"].split("/")]
     data["분류"] = "엉터리"   # 허용 값이 아니라 등록되지 않고, 고친 값이 담긴 검토 화면이 오류와 함께 다시 나온다
     page = web.post(f"/reports/{rid}/register", data=data).text
-    assert "(모델:" in page and "changed" in page
+    assert "(처음 값:" in page and "changed" in page
 
 
 def test_web_shows_input_errors(web):

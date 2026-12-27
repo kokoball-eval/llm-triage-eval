@@ -24,14 +24,27 @@
    그대로라, Resolve 가 되면 그 사람의 회귀 테스트 차례다(S5-5b). 그룹을 읽지 못하면 BTS 등록 실패와 같이 다룬다.
 11. 목표 스프린트(sprint.py)는 검토 화면에서 고른 업데이트 날짜다(기본값은 우선순위 규칙). 마일스톤처럼 배정 기록에 남기고,
    이미 있던 티켓에 연결할 때는 그 티켓의 스프린트를 바꾸지 않는다.
+12. 모델이 자유롭게 쓴 두 칸은 쓰지 않는다. 없는 사실을 지어낼 수 있고 코드로는 다 잡지 못하기 때문이다(보고서/v2.2.0_계획.md §3).
+   초안(draft)의 [요약]은 원문 제목, [누락 정보 및 권장 조치]는 정해 둔 문구로 채운다. 형식 검사도 이 초안으로 한다. 모델 글만 틀렸는데
+   "고쳐야 등록할 수 있습니다"라고 알리지 않게 하려는 것이다. 모델 답 자체의 형식은 result 의 response_text 로 다시 검사할 수 있다.
+13. [누락 정보 및 권장 조치] 문구는 처리·재현 정보에 따라 달라지므로 사람이 건드리지 않았으면 등록할 때 확정한 값으로 다시 정한다.
+   건드렸다는 것은 (가) 앞선 등록 시도의 고친 기록(edits)에 있거나 (나) 낸 값이 직전 화면 값과 다르다는 뜻이다. (나)만 보면 BTS 등록에
+   실패해 되돌아온 건에서 사람이 앞서 쓴 글을 자동 문구로 덮는다. 다시 정한 문구는 고친 칸으로 세지 않고, 사람이 쓴 글은 우연히 자동
+   문구와 같아져도 고친 기록을 지우지 않는다. 검토 화면의 표시도 같은 함수(edits)가 정한다. 나머지 일곱 칸은 등록할 때 다시 정하지
+   않으므로 초안과 다른지만 본다.
+14. 업데이트 전에 처리한 건은 refresh() 가 두 칸을 새 방식으로 바꾼다. 사람이 고친 칸은 그대로 두고 고치기 전 값만 새 초안으로 바꾼다.
+15. 화면의 처리 기록에는 판단 여섯 칸만 보인다(judged). 답을 읽지 못했을 때 원문을 대신 보여 주면 모델이 쓴 글이 거기로 새어 나온다.
+   허용 값 밖의 값도 모델이 쓴 글일 수 있어 보이지 않는다. 검토 폼은 무엇을 고칠지 알아야 하므로 그 값을 "허용 값 아님"과 함께
+   보인다. 원문은 DB(result)에 남는다.
 """
 
 import threading
 from datetime import date
 
-from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors
-from triage_service import assign, flow, qa, sprint
-from triage_service.contracts import CHECK, Issue
+from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors, parse_response
+from triage_eval.ticket import MISSING, SUMMARY, missing, title
+from triage_service import assign, flow, qa, routing, sprint
+from triage_service.contracts import CHECK, Issue, Report
 from triage_service.store import Store
 
 _decision_lock = threading.Lock()   # 등록·폐기·다시 시도를 한 번에 하나씩 (설계 의도 2)
@@ -58,18 +71,53 @@ def problems(fields: dict[str, str]) -> list[str]:
     return out
 
 
-def edits(model_fields: dict | None, final: dict[str, str]) -> list[dict]:
-    model_fields = model_fields or {}
-    return [{"field": f, "before": model_fields.get(f), "after": final[f]}
-            for f in FIELDS if model_fields.get(f) != final.get(f)]
+def draft(report: Report, model: dict[str, str], result: dict, tpl: dict) -> dict:
+    """설계 의도 12 — 모델 답에서 읽은 칸(model)으로 저장할 초안(model_fields)과 그에 딸린 routing·result 를 만든다."""
+    summary, source, dropped = title(report.to_item()["input"], tpl)
+    fields = {**model, SUMMARY: summary, MISSING: missing(report.track, model, tpl)}
+    return {"model_fields": fields, "routing": routing.decide(result, source, dropped),
+            "result": {**result, "format": check_format(to_text(fields))}}
+
+
+def refresh(rec: dict, tpl: dict) -> dict:
+    """설계 의도 14 — 업데이트 전에 처리한 건에서 바꿀 칸만 돌려준다. 이미 새 방식이면 빈 dict 라 여러 번 불러도 같다."""
+    new = draft(rec["report"], rec["model_fields"], rec["result"] or {}, tpl)
+    if final := rec["final_fields"]:
+        first, touched = new["model_fields"], {e["field"] for e in rec["edits"] or []}
+        if SUMMARY not in touched:
+            final = {**final, SUMMARY: first[SUMMARY]}
+        if MISSING not in touched:
+            final = {**final, MISSING: missing(rec["report"].track, final, tpl)}
+        new["final_fields"] = final
+        new["edits"] = [{**e, "before": first[e["field"]]} if e["field"] in FREE_TEXT_FIELDS else e for e in rec["edits"] or []]
+    return {k: v for k, v in new.items() if v != rec[k]}
+
+
+def judged(result: dict | None) -> dict[str, str]:
+    """설계 의도 15 — 처리 기록에 보일 모델의 판단 여섯 칸(안전장치가 고치기 전). 트리아지에 실패했으면 빈 dict."""
+    if not result or not result.get("success"):
+        return {}
+    values = parse_response(result.get("raw_response_text") or result.get("response_text") or "")
+    bad = {f for f, _ in enum_errors(values)}
+    return {f: "빠졌거나 허용 값이 아님" if f in bad else values[f] for f in FIELDS if f not in FREE_TEXT_FIELDS}
+
+
+def edits(rec: dict, values: dict[str, str]) -> list[dict]:
+    """설계 의도 3·13 — 사람이 고친 칸. 등록할 때와 검토 화면을 그릴 때 함께 쓴다. values 는 자동 문구를 다시 정하기 전의 값이어야 한다."""
+    first = rec["model_fields"] or {}
+    shown = (rec["final_fields"] or first).get(MISSING) or ""
+    touched = any(e["field"] == MISSING for e in rec["edits"] or []) or (values.get(MISSING) or "").strip() != shown.strip()
+    return [{"field": f, "before": first.get(f), "after": values.get(f)}
+            for f in FIELDS if (touched if f == MISSING else first.get(f) != values.get(f))]
 
 
 def register(store: Store, tracker, rid: int, fields: dict[str, str], rules: dict | None = None,
              team: str = assign.AUTO, repro: str = assign.AUTO, milestone: str = "", member: str = assign.AUTO,
-             sprint_: str = "", actor: str = "") -> dict:
+             sprint_: str = "", actor: str = "", tpl: dict | None = None) -> dict:
     """검토 대기 → 등록 완료. 입력 문제가 있으면 ValueError(문제 목록), 상태가 맞지 않으면 flow.FlowError.
     rules·team 은 자동 배정 규칙과 검토 화면에서 고른 팀(설계 의도 7), repro 는 CS 응대 건의 QA 재현 필요 선택(assign 설계 의도 7),
-    member 는 고른 구성원 ID(assign 설계 의도 9), sprint_ 은 목표 스프린트(업데이트 날짜, 빈 문자열이면 없음, 설계 의도 11)."""
+    member 는 고른 구성원 ID(assign 설계 의도 9), sprint_ 은 목표 스프린트(업데이트 날짜, 빈 문자열이면 없음, 설계 의도 11),
+    tpl 은 고정 문구(route.load_ticket) — 있으면 사람이 건드리지 않은 [누락 정보 및 권장 조치]를 다시 정한다(설계 의도 13)."""
     found = problems(fields)
     if found:
         raise ValueError(found)
@@ -86,7 +134,9 @@ def register(store: Store, tracker, rid: int, fields: dict[str, str], rules: dic
     with _decision_lock:
         rec = store.get(rid)
         flow.check(rec["state"], flow.REGISTERED)
-        changed = edits(rec["model_fields"], final)
+        changed = edits(rec, final)
+        if tpl and MISSING not in {e["field"] for e in changed}:   # 설계 의도 13
+            final[MISSING] = missing(rec["report"].track, final, tpl)
         ref = store.ref(rid)
         try:   # 설계 의도 5 — 같은 리포트의 티켓이 이미 있으면 새로 만들지 않는다
             ticket = tracker.find(ref)

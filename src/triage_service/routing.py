@@ -5,11 +5,14 @@
    56건 중 32건(57.1%)이 검토 없이 통과해 사전 기준(50% 이하)을 넘었다(보고서/v1.5까지_요약.md). 측정으로 채택되지 않은
    규칙을 서비스에 넣지 않는다.
 2. 결정과 이유를 함께 돌려준다. 새 라우팅 규칙이 측정으로 채택되면 이 함수만 바꾸고, 화면에는 이유가 그대로 보인다.
+3. 검토하는 사람에게 알릴 문장은 notes 에 담는다. 지금은 원문 제목을 요약으로 옮기며 뺀 문자 수 하나다(triage_eval/ticket.py). 화면은
+   받은 문장을 차례로 보여 주기만 한다.
 """
 
 REASON = "모든 응답 사람 확인 — 자동 등록 라우팅은 v1.5 측정에서 채택되지 않음"
 
 
-def decide(result: dict) -> dict:
-    """result: triage() 결과. 돌려주는 queue 는 '검토' 하나뿐이다 (설계 의도 1)."""
-    return {"queue": "검토", "reason": REASON}
+def decide(result: dict, source: str = "", dropped: int = 0) -> dict:
+    """result: triage() 결과. 돌려주는 queue 는 '검토' 하나뿐이다 (설계 의도 1). source·dropped: 요약을 가져온 곳과 뺀 문자 수 (설계 의도 3)."""
+    notes = [f"{source}에서 등록할 수 없는 문자 {dropped}개를 뺐습니다. 원문은 티켓 본문에 있습니다"] if dropped else []
+    return {"queue": "검토", "reason": REASON, "notes": notes}

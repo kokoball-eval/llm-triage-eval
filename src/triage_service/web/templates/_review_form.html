@@ -1,6 +1,6 @@
 {# 8칸 검토·등록 폼 — 상세 화면과 내 업무 처리 패널이 함께 쓴다. 칸 이름과 서버 검사는 하나다 (app.py 설계 의도 26) #}
 <h2 id="review">검토 — 확인하고 고친 뒤 등록</h2>
-{% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% endif %}
+{% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% for note in rec.routing.notes %}<p class="muted">{{ note }}</p>{% endfor %}{% endif %}
 {% if rec.result and rec.result.format and not rec.result.format.strict_pass %}
 <div class="box error">모델 응답이 형식 규칙을 지키지 못했습니다({{ rec.result.format.failed_rules | join(", ") }}). 빈 칸이나 허용 값 밖의 값을 고쳐야 등록할 수 있습니다.</div>
 {% endif %}
@@ -9,10 +9,10 @@
   {% include "_back.html" %}
   <div class="fields">
   {% for f in FIELDS %}
-    {% set changed = rec.model_fields and rec.model_fields.get(f) != values.get(f) %}
+    {% set changed = f in first_values %}
     <div class="{{ 'wide' if f == '모듈' or f not in ENUMS else '' }} {{ 'changed' if changed else '' }}">
     <label for="f{{ loop.index }}">{{ f }}
-      {% if changed %}<span class="muted">(모델: {{ rec.model_fields.get(f) or "없음" }})</span>{% endif %}</label>
+      {% if changed %}<span class="muted">(처음 값: {{ first_values[f] or "없음" }})</span>{% endif %}</label>
     {% if f in ENUMS %}
       <select id="f{{ loop.index }}" name="{{ f }}">
         {% if values.get(f) not in ENUMS[f] %}<option value="{{ values.get(f) or '' }}" selected>{{ values.get(f) or "(선택)" }} — 허용 값 아님</option>{% endif %}
@@ -25,6 +25,7 @@
       </div>
     {% else %}
       <input type="text" id="f{{ loop.index }}" name="{{ f }}" value="{{ values.get(f) or '' }}">
+      {% if f == MISSING %}<p class="muted">{{ "직접 고친 글이라 그대로 등록합니다." if changed else "그대로 두면 등록할 때 처리·재현 정보에 맞춰 다시 정합니다." }}{% if values.get("처리") == URGENT %} 권장 조치는 자동으로 채우지 않습니다. 필요하면 직접 적으세요.{% endif %}</p>{% endif %}
     {% endif %}
     </div>
   {% endfor %}

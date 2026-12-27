@@ -36,6 +36,7 @@ triage-1-ab2 = "triage_eval.evaluation.requery_ab2:main"   # (v1.8 1-ab②) Top-
 triage-rationale = "triage_eval.evaluation.rationale:main"   # (v1.8 1-c-3) 짧은 근거 540건 검사
 triage-1-c-data = "triage_eval.evaluation.sft_data:main"     # (v1.8 1-c) 학습·검증 입력 만들기와 검사
 triage-1-c = "triage_eval.evaluation.sft_judge:main"         # (v1.8 1-c) 학습 세 조건 실행·seed 1 관문·판정
+triage-swap = "triage_eval.evaluation.swap:main"           # (2.2.0-B) 서비스 모델 교체 판정
 triage-serve = "triage_service.cli:main"                  # 작업 페이지 (http://127.0.0.1:8000)
 
 # src/triage_eval 을 패키지로 설치한다. uv 가 편집 가능 모드로 설치하므로 코드를 고치면 바로 반영되고,

@@ -8,6 +8,31 @@
 {% for strong, items in rec.routing.warnings | groupby("strong") | reverse %}<div class="box{{ " error" if strong }}"><ul>{% for w in items %}<li><strong>{{ w.group }}</strong> — {{ w.text }}</li>{% endfor %}</ul></div>
 {% endfor %}{% endif %}
 <form method="post" action="/reports/{{ rec.id }}/register"{% if problems %} data-keep{% endif %}>
+  {% if review_clock %}{# 검토 시간 시계 — 측정할 때만 붙는다 (app.py 설계 의도 39) #}
+  <input type="hidden" name="review_sec" value="{{ rec.review_sec or 0 }}">
+  <script>
+    (() => {
+      const form = document.currentScript.closest("form"), box = form.elements.review_sec;
+      const key = "{{ review_clock.key }}-{{ rec.id }}-{{ rec.updated_at }}", idle = {{ review_clock.idle }} * 1000;
+      let ms = box.value * 1000;
+      let last = performance.now(), input = last, sent = false, on = document.visibilityState === "visible";
+      const add = () => {   // 앞서 센 때부터 지금까지. 마지막 입력에서 idle 이 지난 뒤는 빼고, 탭이 가려져 있었으면 더하지 않는다
+        const now = performance.now();
+        ms = Math.max(ms, localStorage[key] || 0);   // 남긴 값과 더하지 않고 큰 쪽에서 잇는다. 뒤로 가기나 다른 탭의 옛 화면이 큰 값을 덮지 않게 셀 때마다 본다
+        if (on) ms += Math.max(0, Math.min(now, input + idle) - last);
+        last = now;
+        localStorage[key] = ms;
+      };
+      for (const type of ["pointermove", "pointerdown", "keydown", "wheel", "scroll"])
+        addEventListener(type, () => { add(); input = last; }, {capture: true, passive: true});
+      document.addEventListener("visibilitychange", () => { add(); on = !sent && document.visibilityState === "visible"; });
+      addEventListener("pagehide", add);
+      form.addEventListener("click", e => {   // capture 라서 버튼의 confirm() 보다 먼저 돈다 — 창이 뜨기 전에 시간을 정한다
+        if (e.target.closest("button")) { add(); box.value = Math.max(1, Math.round(ms / 1000)); }
+      }, true);
+      form.addEventListener("submit", () => { on = false; sent = true; });   // 서버와 BTS 를 기다리는 시간은 세지 않는다
+    })();
+  </script>{% endif %}
   <button type="submit" disabled hidden></button>{# 요약 칸에서 Enter 를 눌러도 등록되지 않게 — 폼의 첫 제출 버튼이 꺼져 있으면 브라우저가 Enter 로 보내지 않는다 #}
   {% include "_back.html" %}
   <div class="fields">

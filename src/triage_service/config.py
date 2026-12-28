@@ -21,7 +21,7 @@
 import os
 from pathlib import Path
 
-from triage_eval.config import DATA, ROOT
+from triage_eval.config import DATA, ROOT, SETS
 from triage_service.contracts import CHECK, IN_DEV, QA_REVIEW, RESOLVE
 
 APP_NAME, APP_NAME_EN = "LLM 트리아지", "LLM Triage"   # 화면에 보이는 프로그램 이름(한국어가 주, 영어는 작게)
@@ -45,6 +45,7 @@ USERS_PATH = ROOT / "설정" / "사용자.local.toml"   # 사람별 계정(git �
 # 붙여넣기 입력 길이 상한 (설계 의도 4). 측정한 평가셋에서 가장 긴 제목은 57자, 본문은 438자다.
 TITLE_MAX = 100
 BODY_MAX = 1000
+REVIEW_SEC_MAX = 3600     # 검토 시간(초)으로 받는 가장 큰 값 (review 설계 의도 16)
 STATUS_REFRESH_SEC = 1    # 트리아지가 끝날 때까지 상세 화면을 다시 읽는 간격
 AUTO_SYNC_MINUTES = 10    # 화면을 열 때 마지막 동기화가 이보다 오래됐으면 뒤에서 다시 읽는다(분, None·0 이하면 끈다. sync 설계 의도 10)
 BOTTLENECK_DAYS = {QA_REVIEW: 2, IN_DEV: 7, RESOLVE: 2, CHECK: 14}   # 상태별로 이만큼(일) 넘게 머물면 병목으로 본다 (sync 설계 의도 13)
@@ -56,6 +57,9 @@ MILESTONE_LIMIT = 5000    # 동기화에서 마일스톤 하나당 읽는 BTS �
 PAGE_SIZE = 50            # 이슈 목록 한 페이지의 줄 수 (web/app.py 설계 의도 37)
 SYNC_CHUNK = 50           # 한 번의 BTS 요청에 담는 티켓 수 (50 이하: Jira 검색의 reconcileIssues 가 ID 50개까지만 받는다. Redmine limit 100)
 JIRA_ID_MEMORY = 500      # Jira 어댑터가 기억하는 티켓 키 → 숫자 ID 수 상한(오래된 것부터 잊는다, jira.py 설계 의도 10)
+# 절약 시간 실측(timing.py)의 파일. 폴더는 기준 파일 [data] v18_out(git 제외)이 정한다
+TIMING_DB, TIMING_PLAN = "절약시간.db", "절약시간_배정.json"
+TIMING_OLD_LABELS = SETS / "v18_개발_100건_라벨.교정전_1340dcce0f77b3ed.local.json"   # 라벨을 다시 고르기 전 파일(git 제외)
 
 
 def load_env(path: Path = ENV_PATH) -> None:

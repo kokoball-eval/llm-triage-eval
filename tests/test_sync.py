@@ -219,8 +219,9 @@ def test_old_database_gets_new_columns_and_tables(tmp_path):
                   ('{"track": "A", "title": "옛 리포트", "body": "본문"}',))
     store = Store(path)
     with sqlite3.connect(path) as c:
-        assert "bts" in {r[1] for r in c.execute("PRAGMA table_info(reports)")}
-    assert store.get(1)["bts"] is None and store.qa_log() == {}
+        columns = {r[1]: r[2] for r in c.execute("PRAGMA table_info(reports)")}
+    assert (columns["bts"], columns["review_sec"]) == ("TEXT", "INTEGER")   # 자료형도 새로 만든 DB 와 같다
+    assert store.get(1)["bts"] is None and store.get(1)["review_sec"] is None and store.qa_log() == {}
 
 
 # ── 표시 ───────────────────────────────────────────────

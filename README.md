@@ -112,6 +112,7 @@ src/triage_service/          트리아지 서비스 — 위 triage() 를 그대�
 ├─ auth.py         로그인 — 사람별 계정(사용자 파일, scrypt 해시) 또는 공용 시연 비밀번호, 서명한 쿠키, 실패 제한, triage-user
 ├─ setup.py        첫 실행 마법사 — 계정 파일이 없을 때 BTS 연결·프로젝트·관리자 계정을 한 흐름으로 설정
 ├─ web/            화면 — FastAPI + Jinja2 (결과를 보여 주기만, app.py · setup_app.py)
+├─ timing.py       절약 시간 실측 — 배정·측정용 DB·측정 화면·집계 (uv run triage-timing, 평소 서비스에서는 쓰지 않음)
 └─ cli.py          실행 명령 (uv run triage-serve [--check])
 ```
 

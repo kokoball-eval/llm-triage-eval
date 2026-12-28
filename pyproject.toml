@@ -38,6 +38,7 @@ triage-1-c-data = "triage_eval.evaluation.sft_data:main"     # (v1.8 1-c) 학습
 triage-1-c = "triage_eval.evaluation.sft_judge:main"         # (v1.8 1-c) 학습 세 조건 실행·seed 1 관문·판정
 triage-swap = "triage_eval.evaluation.swap:main"           # (2.2.0-B) 서비스 모델 교체 판정
 triage-serve = "triage_service.cli:main"                  # 작업 페이지 (http://127.0.0.1:8000)
+triage-timing = "triage_service.timing:main"              # (2.2.0-C) 절약 시간 실측 — 배정·측정 서버·집계
 
 # src/triage_eval 을 패키지로 설치한다. uv 가 편집 가능 모드로 설치하므로 코드를 고치면 바로 반영되고,
 # 폴더 깊이와 관계없이 `triage_eval.<하위 패키지>` 로 import 된다.

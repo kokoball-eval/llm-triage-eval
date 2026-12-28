@@ -126,6 +126,12 @@
 38. 접고 펴기는 모두 서랍처럼 밀려 나온다(2026-12-24 경민 선택, base.html). 오른쪽 패널은 옆에서, 접힌 줄은 위에서 나오고 닫으면 반대로
    들어가, 무엇이 어디서 나왔는지 눈으로 이어진다. 자주 여는 화면이라 0.5초를 넘기지 않는다. 오류로 다시 그린 패널은 움직이지 않는다
    (새로 연 것이 아니다). CSS 만으로 움직이고, 닫을 때만 base.html 의 스크립트가 들어가는 움직임을 보인 뒤 옮겨 간다.
+39. 검토 시간 시계(_review_form.html)는 review_idle_sec 를 넘길 때만 붙는다. 넘기는 곳은 절약 시간 실측(timing.py)뿐이다. 넘기지 않으면
+   화면이 보낸 값도 버린다. 시계는 탭이 보이고 마지막 입력에서 그 초가 지나지 않은 동안만 더한다. 화면은 늘 그 건의 누적을 보내고
+   서버는 덮어쓴다(review 설계 의도 16). 입력 오류로 다시 그릴 때는 받은 값을 돌려주고, 등록에 실패하면 저장한 값에서 잇는다. 새로 고침이나
+   탭을 닫은 경우를 위해 브라우저에도 남기되, 두 값은 더하지 않고 셀 때마다 큰 쪽을 쓴다. 이름에 DB 고유값·번호·마지막 변경 시각을 넣어 다른 DB 나
+   [다시 시도] 앞의 시간이 섞이지 않는다. 버튼을 누르는 순간 값을 정한다. [폐기]의 되묻기(confirm)보다 먼저라, 폐기를 확정하면 창에
+   머문 시간이 들어가지 않는다(취소하면 계속 검토한 것으로 보고 센다). 0.5초 만에 버린 글이 빈 값이 되지 않게 가장 작은 값은 1초다.
 """
 
 import re
@@ -231,10 +237,12 @@ templates.env.filters["when"] = when
 def create_app(store: Store | None = None, worker: Worker | None = None, tracker=None,
                start_worker: bool = True, allowed_hosts=config.ALLOWED_HOSTS,
                sources: list | None = None, sources_off: dict | None = None, assign_rules: dict | None = None,
-               login: auth.Login | None = None, lan_urls: list[tuple[str, str]] | None = None, setup_again=None) -> FastAPI:
+               login: auth.Login | None = None, lan_urls: list[tuple[str, str]] | None = None, setup_again=None,
+               review_idle_sec: int | None = None) -> FastAPI:
     """assign_rules: 자동 배정 규칙(설정 [assign], 없으면 배정하지 않음). tracker 를 넘기지 않으면 설정 파일에서 둘 다 읽는다.
     login·lan_urls: 망 접속 모드(cli --lan)의 로그인과 휴대폰으로 열 수 있는 (주소, 종류) 목록 — 없으면 지금처럼 이 PC 만 받는다(설계 의도 19).
-    setup_again: 계정 없이 둘러보는 중일 때 첫 실행 마법사로 돌아가게 하는 콜백(설계 의도 29, cli 가 넘긴다)."""
+    setup_again: 계정 없이 둘러보는 중일 때 첫 실행 마법사로 돌아가게 하는 콜백(설계 의도 29, cli 가 넘긴다).
+    review_idle_sec: 검토 시간을 재는 측정 서버에서만 넘긴다 — 마지막 입력 뒤 시계를 멈추는 초(설계 의도 39)."""
     store = store or Store(config.DB_PATH)
     worker = worker or Worker(store)
     if tracker is None:
@@ -244,6 +252,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         loaded = intake_settings.load(config.sources_path(), config.mapping_path())
         sources, sources_off = intake.make_sources(loaded), loaded["off"]
     sources_off = sources_off or {}
+    review_clock = {"key": f"clock-{store.instance}", "idle": review_idle_sec} if review_idle_sec else None   # 설계 의도 39
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -282,7 +291,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                                                           "todo_count": 0 if ctx.get("guest") else len(turn) + (n := counts())[flow.REVIEW] + n[flow.FAILED],   # 설계 의도 26
                                                           "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name,
                                                           "my_name": "" if ctx.get("guest") or not (me := person(request)) else me.name, "my_keys": {t["key"] for t in turn},   # 설계 의도 31
-                                                          "setup_again": bool(setup_again) and not ctx.get("guest"), **ctx}, status_code=status_code)
+                                                          "setup_again": bool(setup_again) and not ctx.get("guest"), "review_clock": review_clock, **ctx}, status_code=status_code)
 
     def my_turn(request: Request) -> list[dict]:
         """설계 의도 26·31 — 내 차례 티켓. 레일의 내 업무 배지 수와 표의 [내 차례] 표시에 쓴다. 읽어 둔 DB 값만 쓴다."""
@@ -597,6 +606,10 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         a = rec["assignment"]
         return a["team"] if a and a["team"] != a["suggested"] else assign.AUTO
 
+    def spent(form) -> int | None:
+        """설계 의도 39 — 시계를 켜지 않은 서버는 화면이 보낸 시간을 받지 않는다."""
+        return review.seconds(_str(form, "review_sec")) if review_clock else None
+
     @app.post("/reports/{rid}/register")
     async def register(request: Request, rid: int):
         get_or_404(rid)
@@ -610,9 +623,9 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         sprint_ = _str(form, "sprint")
         try:   # DB·BTS 호출은 기다리는 동안 다른 요청을 막지 않게 스레드에서 (설계 의도 6)
             await run_in_threadpool(syncer.hold, review.register, store, tracker, rid, values, assign_rules, team, repro, milestone, member, sprint_,
-                                    actor(request)[1], worker.ticket)
+                                    actor(request)[1], worker.ticket, spent(form))
         except ValueError as e:   # 다시 그릴 때도 구성원을 BTS 에서 읽으므로 스레드에서 (설계 의도 6)
-            return await run_in_threadpool(detail_page, request, store.get(rid), values, e.args[0], 422, team, repro, milestone, member, sprint_,
+            return await run_in_threadpool(detail_page, request, {**store.get(rid), "review_sec": spent(form)}, values, e.args[0], 422, team, repro, milestone, member, sprint_,
                                            back_of(form))
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back_of(form))
@@ -652,9 +665,10 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     @app.post("/reports/{rid}/discard")
     async def discard(request: Request, rid: int):   # 설계 의도 26 — 내 업무 처리 패널에서 보냈으면 그리로 돌아간다
         get_or_404(rid)
-        back = back_of(await request.form())
+        form = await request.form()
+        back = back_of(form)
         try:
-            await run_in_threadpool(review.discard, store, rid)
+            await run_in_threadpool(review.discard, store, rid, spent(form))
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back)
         return go(rid, back)

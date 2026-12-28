@@ -38,14 +38,18 @@
 15. 화면의 처리 기록에는 판단 여섯 칸만 보인다(judged). 답을 읽지 못했을 때 원문을 대신 보여 주면 모델이 쓴 글이 거기로 새어 나온다.
    허용 값 밖의 값도 모델이 쓴 글일 수 있어 보이지 않는다. 검토 폼은 무엇을 고칠지 알아야 하므로 그 값을 "허용 값 아님"과 함께
    보인다. 원문은 DB(result)에 남는다.
+16. 검토 시간(review_sec)은 화면이 센 누적 초를 그대로 덮어쓴다. 여기서 앞의 값에 더하면 등록에 실패해 되돌아온 건의 시간이 두 번
+   더해진다. 1~3,600 의 정수만 받고(화면 입력은 신뢰 경계), 아니면 비워 둔 채 등록·폐기를 그대로 한다. [다시 시도]는 새로 시작하는
+   일이라 비운다. 시계는 측정할 때만 켜므로(app 설계 의도 39) 평소에는 늘 비어 있다.
 """
 
+import re
 import threading
 from datetime import date
 
 from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors, parse_response
 from triage_eval.ticket import MISSING, SUMMARY, missing, title
-from triage_service import assign, flow, qa, routing, sprint
+from triage_service import assign, config, flow, qa, routing, sprint
 from triage_service.contracts import CHECK, Issue, Report
 from triage_service.store import Store
 
@@ -113,13 +117,19 @@ def edits(rec: dict, values: dict[str, str]) -> list[dict]:
             for f in FIELDS if (touched if f == MISSING else first.get(f) != values.get(f))]
 
 
+def seconds(text: str) -> int | None:
+    """설계 의도 16 — 화면이 보낸 검토 시간(초). 1~3,600 의 정수가 아니면 None."""
+    return int(text) if re.fullmatch(r"[1-9][0-9]{0,3}", text) and int(text) <= config.REVIEW_SEC_MAX else None
+
+
 def register(store: Store, tracker, rid: int, fields: dict[str, str], rules: dict | None = None,
              team: str = assign.AUTO, repro: str = assign.AUTO, milestone: str = "", member: str = assign.AUTO,
-             sprint_: str = "", actor: str = "", tpl: dict | None = None) -> dict:
+             sprint_: str = "", actor: str = "", tpl: dict | None = None, review_sec: int | None = None) -> dict:
     """검토 대기 → 등록 완료. 입력 문제가 있으면 ValueError(문제 목록), 상태가 맞지 않으면 flow.FlowError.
     rules·team 은 자동 배정 규칙과 검토 화면에서 고른 팀(설계 의도 7), repro 는 CS 응대 건의 QA 재현 필요 선택(assign 설계 의도 7),
     member 는 고른 구성원 ID(assign 설계 의도 9), sprint_ 은 목표 스프린트(업데이트 날짜, 빈 문자열이면 없음, 설계 의도 11),
-    tpl 은 고정 문구(route.load_ticket) — 있으면 사람이 건드리지 않은 [누락 정보 및 권장 조치]를 다시 정한다(설계 의도 13)."""
+    tpl 은 고정 문구(route.load_ticket) — 있으면 사람이 건드리지 않은 [누락 정보 및 권장 조치]를 다시 정한다(설계 의도 13).
+    review_sec 은 검토 시간(설계 의도 16)."""
     found = problems(fields)
     if found:
         raise ValueError(found)
@@ -156,9 +166,9 @@ def register(store: Store, tracker, rid: int, fields: dict[str, str], rules: dic
             raise
         except Exception as e:   # 설계 의도 4
             return store.move(rid, flow.FAILED, final_fields=final, edits=changed, assignment=assignment,
-                              failed_step="등록", error=f"BTS 등록 실패: {e}")
+                              failed_step="등록", error=f"BTS 등록 실패: {e}", review_sec=review_sec)
         rec = store.move(rid, flow.REGISTERED, final_fields=final, edits=changed, assignment=assignment,
-                         ticket_key=ticket.key, ticket_url=ticket.url, error=None, failed_step=None)
+                         ticket_key=ticket.key, ticket_url=ticket.url, error=None, failed_step=None, review_sec=review_sec)
         if not assignment.get("linked_existing"):
             first_status(store, tracker, rid, assign.first_status(final, needs_repro))
         return rec
@@ -176,9 +186,9 @@ def first_status(store: Store, tracker, rid: int, target: str) -> None:
         qa.write(store, tracker, rid, qa.FIRST, before, target, "", note)
 
 
-def discard(store: Store, rid: int) -> dict:
+def discard(store: Store, rid: int, review_sec: int | None = None) -> dict:
     with _decision_lock:   # BTS 등록 도중 폐기되어 티켓만 남는 일을 막는다 (설계 의도 2)
-        return store.move(rid, flow.DISCARDED)
+        return store.move(rid, flow.DISCARDED, review_sec=review_sec)
 
 
 def back_to_review(store: Store, rid: int) -> dict:
@@ -194,7 +204,7 @@ def retry(store: Store, worker, rid: int) -> dict:
     """실패 → 접수. 이전 처리 결과를 비우고 처음부터 다시 트리아지한다(지난 결과가 새 결과처럼 보이지 않게)."""
     with _decision_lock:
         rec = store.move(rid, flow.RECEIVED, error=None, failed_step=None, result=None, pipeline=None, routing=None,
-                         model_fields=None, final_fields=None, edits=None, assignment=None)
+                         model_fields=None, final_fields=None, edits=None, assignment=None, review_sec=None)
     worker.submit(rid)
     return rec
 

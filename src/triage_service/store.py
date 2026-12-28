@@ -11,7 +11,7 @@
 4. 호출마다 연결을 새로 연다. 작업자 스레드와 웹 요청이 연결을 공유하지 않아 스레드 문제가 없고, 건수가 적어 비용도 작다.
 5. BTS 티켓에 남기는 서비스 표식은 "triage-<DB 고유값>-<번호>"다. 번호만 쓰면 DB 를 새로 만들었을 때 예전 DB 의 같은
    번호 티켓을 이 리포트의 티켓으로 잘못 연결한다. DB 고유값은 처음 만들 때 한 번 정해 meta 표에 둔다.
-6. 앞 단계에서 만든 DB 는 시작할 때 빠진 칸(failed_step, assignment, bts)을 붙인다. 리포트 기록을 지우지 않고 이어 쓴다.
+6. 앞 단계에서 만든 DB 는 시작할 때 빠진 칸(ADDED_COLUMNS: 이름과 자료형)을 붙인다. 리포트 기록을 지우지 않고 이어 쓴다.
 7. 같은 원문 링크는 한 번만 접수한다. 같은 제보를 두 사람이 따로 넣어 BTS 에 티켓이 둘 생기는 일을 접수 단계에서 막는다.
 8. 상태가 바뀔 때마다 같은 트랜잭션 안에서 이력(transitions: 시각, 이전 → 다음 상태)을 한 줄 남긴다. 접수 시각과 마지막
    변경 시각만으로는 "검토 대기에 얼마나 머물렀는지" 같은 처리 시간을 셀 수 없기 때문이다(대시보드, metrics.py).
@@ -31,6 +31,9 @@
    마지막에 읽은 마일스톤에만 센다. 한 티켓을 여러 마일스톤에 거는 운영을 하게 되면 키를 (티켓, 마일스톤)으로 올린다.
 12. 업데이트로 값을 채우는 방식이 바뀌면 rewrite() 로 칸만 고친다(worker 설계 의도 8). 상태가 바뀐 것이 아니므로 이력과 마지막 변경
    시각을 남기지 않는다. 마지막 변경 시각은 내 업무의 "머문 기간"이라, 바꾸면 오래 기다린 건이 새 건처럼 보인다.
+13. 검토 시간(review_sec, 초)은 절약 시간을 잴 때만 채운다(보고서/v2.2.0_계획.md §5.5). 등록한 사람의 이름이 함께 저장되어, 늘 채우면
+   사람별 작업 속도 기록이 쌓이기 때문이다. 측정의 배정표와 끊김 표시는 서비스와 상관없는 값이라 이 DB 가 아니라 측정 폴더의
+   파일에 둔다(timing 설계 의도 6).
 """
 
 import json
@@ -62,7 +65,8 @@ CREATE TABLE IF NOT EXISTS reports (
     error TEXT,
     failed_step TEXT,
     assignment TEXT,
-    bts TEXT
+    bts TEXT,
+    review_sec INTEGER
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS transitions (
@@ -114,7 +118,7 @@ CREATE TABLE IF NOT EXISTS qa_actions (
 """
 JSON_COLUMNS = ("result", "pipeline", "routing", "model_fields", "final_fields", "edits",
                 "assignment", "bts")   # assignment: {"suggested": 규칙의 팀, "team": 배정한 팀} (assign.py), bts: BTS 에서 읽은 마지막 상태 (sync.py)
-ADDED_COLUMNS = ("failed_step", "assignment", "bts")   # 앞 단계 DB 에 붙이는 칸 (설계 의도 6)
+ADDED_COLUMNS = {"failed_step": "TEXT", "assignment": "TEXT", "bts": "TEXT", "review_sec": "INTEGER"}   # 앞 단계 DB 에 붙이는 칸 (설계 의도 6)
 
 
 @contextmanager
@@ -152,9 +156,9 @@ class Store:
         with connect(self.path) as c:
             c.executescript(SCHEMA)
             columns = {r["name"] for r in c.execute("PRAGMA table_info(reports)")}
-            for name in ADDED_COLUMNS:   # 설계 의도 6
+            for name, kind in ADDED_COLUMNS.items():   # 설계 의도 6
                 if name not in columns:
-                    c.execute(f"ALTER TABLE reports ADD COLUMN {name} TEXT")
+                    c.execute(f"ALTER TABLE reports ADD COLUMN {name} {kind}")
             if "actor" not in {r["name"] for r in c.execute("PRAGMA table_info(qa_actions)")}:   # 사람별 로그인 전에 만든 DB
                 c.execute("ALTER TABLE qa_actions ADD COLUMN actor TEXT NOT NULL DEFAULT ''")
             ticket_columns = {r["name"] for r in c.execute("PRAGMA table_info(bts_tickets)")}
@@ -307,7 +311,7 @@ class Store:
 
     def move(self, rid: int, dst: str, **columns) -> dict:
         """상태를 dst 로 바꾸고 columns 를 함께 쓴다. 허용되지 않은 전이면 flow.FlowError (설계 의도 1)."""
-        unknown = set(columns) - set(JSON_COLUMNS) - {"ticket_key", "ticket_url", "error", "failed_step"}
+        unknown = set(columns) - set(JSON_COLUMNS) - {"ticket_key", "ticket_url", "error", "failed_step", "review_sec"}
         if unknown:
             raise ValueError(f"모르는 칸: {sorted(unknown)}")
         values = {k: json.dumps(v, ensure_ascii=False) if k in JSON_COLUMNS else v for k, v in columns.items()}

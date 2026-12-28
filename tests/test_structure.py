@@ -60,7 +60,7 @@ def test_model_and_triage_have_one_entrance(target):
 
 
 def test_web_is_the_top_layer():
-    assert {m for m in callers("triage_service.web") if not m.startswith("triage_service.web")} == {"triage_service.cli"}
+    assert {m for m in callers("triage_service.web") if not m.startswith("triage_service.web")} == {"triage_service.cli", "triage_service.timing"}   # timing: 측정용 서버(timing 설계 의도 4)
 
 
 @pytest.mark.parametrize("adapter", ["jira", "redmine", "fake", "common"])   # clients(접속 클라이언트)는 링크 가져오기(intake/bts.py)가 같은 토큰·주소로 이슈를 읽으려고 함께 쓴다

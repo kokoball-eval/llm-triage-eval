@@ -41,13 +41,18 @@
 16. 검토 시간(review_sec)은 화면이 센 누적 초를 그대로 덮어쓴다. 여기서 앞의 값에 더하면 등록에 실패해 되돌아온 건의 시간이 두 번
    더해진다. 1~3,600 의 정수만 받고(화면 입력은 신뢰 경계), 아니면 비워 둔 채 등록·폐기를 그대로 한다. [다시 시도]는 새로 시작하는
    일이라 비운다. 시계는 측정할 때만 켜므로(app 설계 의도 39) 평소에는 늘 비어 있다.
+17. [모듈]은 첫 모듈이 받을 팀을 정한다(assign 설계 의도 3, 판정 기준서 M-1). 그런데 체크박스는 늘 허용 값 순서로 전송되어, 그대로 쓰면
+   화면이 보여 준 팀과 다른 팀에 등록된다(ISSUE-022). modules() 가 화면을 열 때의 순서를 되살리고 새로 고른 모듈은 뒤에 붙인다. 등록할 때와
+   입력 오류로 다시 그린 화면이 같은 값을 쓰도록 폼을 읽는 곳(app.py)에서 부른다. 체크박스로는 순서를 정할 수 없으므로 고친 칸을 정할
+   때는 고른 모듈이 같은지만 본다. 그래서 등록에 실패한 뒤 뺐다가 다시 고른 모듈은 뒤로 가지만 고친 것으로 세지 않는다. 허용 값 밖의
+   모듈이 빠진 것은 고친 것으로 센다. 그대로는 등록할 수 없던 값이다.
 """
 
 import re
 import threading
 from datetime import date
 
-from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors, parse_response
+from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors, parse_response, split_modules
 from triage_eval.ticket import MISSING, SUMMARY, missing, title
 from triage_service import assign, config, flow, qa, routing, sprint
 from triage_service.contracts import CHECK, Issue, Report
@@ -113,8 +118,16 @@ def edits(rec: dict, values: dict[str, str]) -> list[dict]:
     first = rec["model_fields"] or {}
     shown = (rec["final_fields"] or first).get(MISSING) or ""
     touched = any(e["field"] == MISSING for e in rec["edits"] or []) or (values.get(MISSING) or "").strip() != shown.strip()
+    same = {MISSING: not touched,   # 나머지 칸은 글자가 같은지 본다
+            "모듈": set(split_modules(first.get("모듈") or "")) == set(split_modules(values.get("모듈") or ""))}   # 설계 의도 17
     return [{"field": f, "before": first.get(f), "after": values.get(f)}
-            for f in FIELDS if (touched if f == MISSING else first.get(f) != values.get(f))]
+            for f in FIELDS if not same.get(f, first.get(f) == values.get(f))]
+
+
+def modules(rec: dict, picked: list[str]) -> str:
+    """설계 의도 17 — 체크박스로 고른 [모듈]을 화면을 열 때의 순서로. 새로 고른 모듈은 그 뒤에 체크박스 순서로 붙는다."""
+    shown = split_modules((rec["final_fields"] or rec["model_fields"] or {}).get("모듈") or "")
+    return " / ".join(sorted(picked, key=lambda m: shown.index(m) if m in shown else len(shown)))
 
 
 def seconds(text: str) -> int | None:

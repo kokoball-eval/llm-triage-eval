@@ -278,7 +278,7 @@ def test_mine_marks_only_the_judged_fields_as_model_values(store, web, tracker):
 
 def test_quality_page_says_text_rates_changed_meaning(web):
     page = web.get("/triage").text
-    assert "이 두 칸과 위의" in page and "이전 기간과 비교하지 않습니다" in page
+    assert "[모듈]은 손대지 않아도" in page and "이 세 칸과 위의" in page and "이전 기간과 비교하지 않습니다" in page
 
 
 def test_long_body_line_registers_within_the_title_limit(store, web, tracker):

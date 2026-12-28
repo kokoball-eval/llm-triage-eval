@@ -43,7 +43,7 @@
     <table class="bars">{% for f, r in m.edited_by_field.items() %}
       <tr><th>{{ f }}</th><td>{% if r.pct is not none %}<span class="bar" style="width: {{ r.pct }}%"></span>{% endif %}</td><td class="num">{{ r.n }}</td></tr>
     {% endfor %}</table>
-    <p class="muted">칸별 막대: 그 칸을 고친 등록 건 비율. 요약·누락 정보는 자동으로 채운 글을 사람이 고친 비율입니다. 2.2.0 전에는 모델이 쓴 글을 고친 비율이었으므로, 이 두 칸과 위의 "한 칸이라도 고침" 비율은 이전 기간과 비교하지 않습니다.</p>
+    <p class="muted">칸별 막대: 그 칸을 고친 등록 건 비율. 요약·누락 정보는 자동으로 채운 글을 사람이 고친 비율입니다. 2.2.0 전에는 모델이 쓴 글을 고친 비율이었고, [모듈]은 손대지 않아도 순서나 띄어쓰기가 다르면 고친 것으로 셌습니다. 그래서 이 세 칸과 위의 "한 칸이라도 고침" 비율은 이전 기간과 비교하지 않습니다.</p>
   </div>
   <div class="card"><h2>Critical 수정 (등록한 건 기준)</h2>
     <p>사람이 Critical 로 <strong>올림</strong>: {{ pct(m.critical_up) }}</p>

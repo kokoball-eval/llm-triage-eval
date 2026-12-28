@@ -326,7 +326,8 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                  milestone: str | None = None, member: str = assign.AUTO, sprint_: str | None = None, **ctx) -> dict:
         """상세 화면과 내 업무 처리 패널이 함께 쓰는 처리 칸의 값(검토 폼·QA 동작 폼, 설계 의도 26)."""
         repro_now = assign.cs_repro(values, repro)
-        suggested = assign.suggest(assign_rules, values, repro_now)
+        real = " / ".join(m for m in split_modules(values.get("모듈") or "") if m in MODULES)   # 허용 값 밖의 모듈은 체크박스가 없어 등록되지 않는다
+        suggested = assign.suggest(assign_rules, {**values, "모듈": real}, repro_now)
         milestones = store.milestones()   # 설계 의도 13
         elapsed = int((datetime.now() - datetime.fromisoformat(rec["created_at"])).total_seconds()) if rec["state"] in flow.PENDING else None
         return dict(rec=rec, values=values, problems=problems, elapsed=elapsed,
@@ -612,10 +613,10 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
 
     @app.post("/reports/{rid}/register")
     async def register(request: Request, rid: int):
-        get_or_404(rid)
+        rec = get_or_404(rid)
         form = await request.form()
         values = {f: _str(form, f) for f in FIELDS if f != "모듈"}
-        values["모듈"] = " / ".join(m for m in form.getlist("모듈") if isinstance(m, str))
+        values["모듈"] = review.modules(rec, [m for m in form.getlist("모듈") if isinstance(m, str)])   # review 설계 의도 17
         team = _str(form, "team", assign.AUTO)
         repro = _str(form, "repro", assign.AUTO)
         milestone = _str(form, "milestone")

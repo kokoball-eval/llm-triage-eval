@@ -34,6 +34,14 @@ def test_load_conflict_rejects_bad_files(tmp_path, old, new, msg):
         route.load_conflict(bad)
 
 
+def test_load_conflict_reports_a_missing_codes_section(tmp_path):
+    text = V18_0A_CRITERIA.read_text(encoding="utf-8")
+    bad = tmp_path / "c.toml"
+    bad.write_text(text.split("[codes]")[0] + "[baseline]" + text.split("[baseline]")[1], encoding="utf-8")
+    with pytest.raises(ValueError, match="코드가 없습니다"):
+        route.load_conflict(bad)
+
+
 def test_table_matches_plan_counts():
     """계획 §2.2 — 허용 16칸, 차단 20칸, 코드별 칸 수."""
     got = Counter(route.conflict(c, a, TABLE) for c in ENUMS["분류"] for a in ENUMS["처리"])

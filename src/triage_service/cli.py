@@ -3,7 +3,7 @@
 [설계 의도]
 1. 설정(BTS·출처)이 잘못되면 서버를 시작하지 않고 문제를 출력한다(bts/settings.py, intake/settings.py). 토큰은 .env 를
    먼저 읽은 뒤 검사한다.
-2. --check 는 서버를 띄우지 않고 BTS 연결(설정·토큰·검색 권한)과 켜진·꺼진 출처만 확인한다. 실제 BTS 에 연결하기 전에
+2. --check 는 서버를 띄우지 않고 규칙·문구 파일(11), BTS 연결(설정·토큰·검색 권한), 켜진·꺼진 출처만 확인한다. 실제 BTS 에 연결하기 전에
    설정이 맞는지 먼저 보기 위해서다.
 3. 자동 배정을 쓰면 --check 가 팀마다 설정한 계정이 BTS 에서 담당자가 될 수 있는지도 확인한다. 계정이 틀리면 등록할
    때마다 BTS 가 거절하기 때문이다.
@@ -29,6 +29,9 @@
 10. 포트를 이미 쓰고 있으면 작업자를 시작하기 전에 끝낸다(in_use). uvicorn 은 포트를 잡기 전에 작업자부터 시작해서, 실수로 두 번 켜면
    곧 꺼질 두 번째 실행이 첫 서버가 처리하던 건을 '중단됨'으로 바꾸고 기다리던 건을 가져갔다(독립 검토에서 발견). shortcut: 포트를
    바꿔 같은 DB 로 켜는 것은 막지 못한다. 그렇게 쓸 일이 생기면 DB 에 켜진 서버를 적는다.
+11. 작업자는 --check 와 --lan 준비보다 먼저 만든다. 만들 때 규칙·문구 파일을 읽으므로(worker 설계 의도 9·10) 깨진 파일을 --check 로도
+   찾고, QR 코드를 보인 뒤에 멈추지 않는다. 만드는 것은 파일 읽기뿐이고 DB 의 건을 건드리거나 모델을 부르지 않는다. 그 일은 서버가 뜰
+   때 start() 가 하므로 설계 의도 10 은 그대로다.
 """
 
 import os
@@ -51,7 +54,7 @@ from triage_service.worker import Worker
 
 
 def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
-    """uv run triage-serve [--check | --lan]. --check 는 서버를 띄우지 않고 BTS 연결(설정·토큰·검색 권한)만 확인한다."""
+    """uv run triage-serve [--check | --lan]. --check 는 서버를 띄우지 않고 규칙·문구 파일과 BTS 연결(설정·토큰·검색 권한)만 확인한다."""
     argv = sys.argv[1:] if argv is None else argv
     sys.stdout.reconfigure(encoding="utf-8")
     config.load_env()
@@ -69,6 +72,11 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
     if users and not config.DB_PATH.exists():   # 설계 의도 8
         print(f"경고: 계정은 있는데 처리 기록({config.DB_PATH.name})이 없습니다 — 다른 설치에서 옮겼다면 그 파일도 복사하세요")
     store = Store(config.DB_PATH)
+    try:   # 설계 의도 11
+        worker = worker or Worker(store)
+    except (ValueError, OSError) as e:
+        print(f"규칙·문구 파일(기준 폴더)을 읽지 못해 시작하지 않습니다 — {e}")
+        return 2
     if "--check" in argv:
         try:
             tracker = make_tracker(loaded, store)
@@ -140,7 +148,6 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
         server.should_exit = True
 
     offer = not users and "--lan" not in argv
-    worker = worker or Worker(store)
     app = create_app(store, worker, tracker=make_tracker(loaded, store), sources=intake.make_sources(loaded_sources),
                      sources_off=loaded_sources["off"], assign_rules=loaded["assign"], allowed_hosts=hosts, login=login, lan_urls=urls,
                      setup_again=setup_again if offer else None)

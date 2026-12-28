@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 
 from conftest import FakeClient
 from test_milestone import fake, store   # noqa: F401 — store 는 픽스처
-from triage_service import auth, cli, config
+from triage_service import auth, cli, config, flow
+from triage_service.contracts import Report
+from triage_service.store import Store
 from triage_service.web.app import create_app
 from triage_service.worker import Worker
 
@@ -130,15 +132,19 @@ def test_cli_lan_starts_on_all_interfaces_with_lan_host(tmp_path, monkeypatch, c
 
 
 def test_cli_second_start_stops_before_touching_the_first_ones_jobs(tmp_path, monkeypatch, capsys):
-    """포트를 이미 쓰고 있으면 작업자를 만들지 않고 끝낸다 (cli 설계 의도 10)."""
+    """포트를 이미 쓰고 있으면 작업자를 시작하지 않고 끝낸다 (cli 설계 의도 10). 만드는 것은 파일 읽기뿐이라 괜찮다(11)."""
     monkeypatch.setenv("TRIAGE_BTS_MAPPING", str(config.MAPPING_PATH))
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "service.db")
     monkeypatch.setattr(config, "load_env", lambda: None)
     monkeypatch.setattr(cli, "run_setup", lambda: True)
-    monkeypatch.setattr(cli, "Worker", lambda store: pytest.fail("작업자를 만들면 안 된다"))
+    monkeypatch.setattr(Worker, "start", lambda self: pytest.fail("작업자를 시작하면 안 된다"))
+    first_db = Store(config.DB_PATH)
+    waiting, working = (first_db.add(Report(track="A", title=t, body="본문", board="", posted_at="2026-12-28")) for t in ("하나", "둘"))
+    first_db.move(working, flow.TRIAGING)
     with socket.create_server((config.HOST, 0)) as first:
         monkeypatch.setattr(config, "PORT", first.getsockname()[1])
         assert cli.main([]) == 2 and "이미 쓰고 있습니다" in capsys.readouterr().out
+    assert [first_db.get(i)["state"] for i in (waiting, working)] == [flow.RECEIVED, flow.TRIAGING]   # 첫 서버가 하던 건은 그대로
     assert not cli.in_use()
 
 

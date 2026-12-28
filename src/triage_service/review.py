@@ -27,12 +27,14 @@
 12. 모델이 자유롭게 쓴 두 칸은 쓰지 않는다. 없는 사실을 지어낼 수 있고 코드로는 다 잡지 못하기 때문이다(보고서/v2.2.0_계획.md §3).
    초안(draft)의 [요약]은 원문 제목, [누락 정보 및 권장 조치]는 정해 둔 문구로 채운다. 형식 검사도 이 초안으로 한다. 모델 글만 틀렸는데
    "고쳐야 등록할 수 있습니다"라고 알리지 않게 하려는 것이다. 모델 답 자체의 형식은 result 의 response_text 로 다시 검사할 수 있다.
+   걸린 규칙 코드(codes)는 worker 가 정해 넘기고 여기서는 routing 으로 전하기만 한다(worker 설계 의도 10).
 13. [누락 정보 및 권장 조치] 문구는 처리·재현 정보에 따라 달라지므로 사람이 건드리지 않았으면 등록할 때 확정한 값으로 다시 정한다.
    건드렸다는 것은 (가) 앞선 등록 시도의 고친 기록(edits)에 있거나 (나) 낸 값이 직전 화면 값과 다르다는 뜻이다. (나)만 보면 BTS 등록에
    실패해 되돌아온 건에서 사람이 앞서 쓴 글을 자동 문구로 덮는다. 다시 정한 문구는 고친 칸으로 세지 않고, 사람이 쓴 글은 우연히 자동
    문구와 같아져도 고친 기록을 지우지 않는다. 검토 화면의 표시도 같은 함수(edits)가 정한다. 나머지 일곱 칸은 등록할 때 다시 정하지
    않으므로 초안과 다른지만 본다.
-14. 업데이트 전에 처리한 건은 refresh() 가 두 칸을 새 방식으로 바꾼다. 사람이 고친 칸은 그대로 두고 고치기 전 값만 새 초안으로 바꾼다.
+14. 업데이트 전에 처리한 건은 refresh() 가 두 칸을 새 방식으로 바꾸고 경고를 채운다. 사람이 고친 칸은 그대로 두고 고치기 전 값만 새
+   초안으로 바꾼다. 경고도 사람이 고친 값이 아니라 초안을 본다.
 15. 화면의 처리 기록에는 판단 여섯 칸만 보인다(judged). 답을 읽지 못했을 때 원문을 대신 보여 주면 모델이 쓴 글이 거기로 새어 나온다.
    허용 값 밖의 값도 모델이 쓴 글일 수 있어 보이지 않는다. 검토 폼은 무엇을 고칠지 알아야 하므로 그 값을 "허용 값 아님"과 함께
    보인다. 원문은 DB(result)에 남는다.
@@ -67,21 +69,21 @@ def problems(fields: dict[str, str]) -> list[str]:
     out += [f"[{f}] 허용 값이 아닙니다: {v!r}" for f, v in enum_errors(fields)]
     out += [f"[{f}] 출력 언어 밖 문자: {chars}" for f, chars in language_errors(fields)]
     if not out and not check_format(to_text(fields))["strict_pass"]:   # 위 검사를 빠져나간 형식 위반에 대한 마지막 확인
-        out.append("8칸 형식 규칙(R1~R7)을 통과하지 못했습니다")
+        out.append("8칸 형식 검사를 통과하지 못했습니다")
     return out
 
 
-def draft(report: Report, model: dict[str, str], result: dict, tpl: dict) -> dict:
+def draft(report: Report, model: dict[str, str], result: dict, tpl: dict, codes: list[str]) -> dict:
     """설계 의도 12 — 모델 답에서 읽은 칸(model)으로 저장할 초안(model_fields)과 그에 딸린 routing·result 를 만든다."""
     summary, source, dropped = title(report.to_item()["input"], tpl)
     fields = {**model, SUMMARY: summary, MISSING: missing(report.track, model, tpl)}
-    return {"model_fields": fields, "routing": routing.decide(result, source, dropped),
+    return {"model_fields": fields, "routing": routing.decide(codes, source, dropped),
             "result": {**result, "format": check_format(to_text(fields))}}
 
 
-def refresh(rec: dict, tpl: dict) -> dict:
+def refresh(rec: dict, tpl: dict, codes: list[str]) -> dict:
     """설계 의도 14 — 업데이트 전에 처리한 건에서 바꿀 칸만 돌려준다. 이미 새 방식이면 빈 dict 라 여러 번 불러도 같다."""
-    new = draft(rec["report"], rec["model_fields"], rec["result"] or {}, tpl)
+    new = draft(rec["report"], rec["model_fields"], rec["result"] or {}, tpl, codes)
     if final := rec["final_fields"]:
         first, touched = new["model_fields"], {e["field"] for e in rec["edits"] or []}
         if SUMMARY not in touched:

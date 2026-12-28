@@ -1,9 +1,12 @@
 {# 8칸 검토·등록 폼 — 상세 화면과 내 업무 처리 패널이 함께 쓴다. 칸 이름과 서버 검사는 하나다 (app.py 설계 의도 26) #}
 <h2 id="review">검토 — 확인하고 고친 뒤 등록</h2>
 {% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% for note in rec.routing.notes %}<p class="muted">{{ note }}</p>{% endfor %}{% endif %}
-{% if rec.result and rec.result.format and not rec.result.format.strict_pass %}
-<div class="box error">모델 응답이 형식 규칙을 지키지 못했습니다({{ rec.result.format.failed_rules | join(", ") }}). 빈 칸이나 허용 값 밖의 값을 고쳐야 등록할 수 있습니다.</div>
-{% endif %}
+{# 먼저 확인할 곳(routing 설계 의도 4·5) — 강조할 경고(strong)와 나머지를 다른 상자에 담는다. 경고가 없어도 맞다는 뜻이 아니라서 초록색은 쓰지 않는다 #}
+{% if not rec.routing or rec.routing.warnings is not defined %}<div class="box">이 건은 경고를 계산하지 않았습니다. 모든 칸을 직접 확인하세요.</div>
+{% elif not rec.routing.warnings %}<div class="box">걸린 규칙이 없습니다. 맞다는 뜻은 아니니 모든 칸을 확인하세요.</div>
+{% else %}<p><strong>먼저 확인할 곳</strong> <span class="muted">처음 채운 값 기준이라 칸을 고쳐도 바뀌지 않습니다.</span></p>
+{% for strong, items in rec.routing.warnings | groupby("strong") | reverse %}<div class="box{{ " error" if strong }}"><ul>{% for w in items %}<li><strong>{{ w.group }}</strong> — {{ w.text }}</li>{% endfor %}</ul></div>
+{% endfor %}{% endif %}
 <form method="post" action="/reports/{{ rec.id }}/register"{% if problems %} data-keep{% endif %}>
   <button type="submit" disabled hidden></button>{# 요약 칸에서 Enter 를 눌러도 등록되지 않게 — 폼의 첫 제출 버튼이 꺼져 있으면 브라우저가 Enter 로 보내지 않는다 #}
   {% include "_back.html" %}

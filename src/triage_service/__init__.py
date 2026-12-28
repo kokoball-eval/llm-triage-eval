@@ -8,7 +8,7 @@
     contracts.py  영역 사이에 주고받는 타입(Report·Issue·Ticket)과 출처·BTS 계약(Source·Tracker)
     config.py     서비스 설정 (DB 위치, 사용할 BTS, 접속 주소)
     intake/       출처 — 지금은 본문 붙여넣기만
-    routing.py    자동 등록 / 검토 결정 (지금은 항상 검토)
+    routing.py    자동 등록 / 검토 결정 (지금은 항상 검토), 걸린 규칙을 화면 문장으로
     flow.py       상태와 허용 전이
     store.py      SQLite 저장소
     worker.py     트리아지 작업자 (한 번에 한 건)

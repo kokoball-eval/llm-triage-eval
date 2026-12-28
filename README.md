@@ -212,7 +212,7 @@ uv run triage-eval --log <실행 기록>.json --labels 데이터/평가셋/개�
 
 ```powershell
 uv run triage-serve           # http://127.0.0.1:8000 — 계정이 없으면 첫 실행 설정(모델 확인 → BTS 연결 → 프로젝트 → 관리자 계정)부터
-uv run triage-serve --check   # 서버 없이 설정·토큰·권한, 그룹·구성원·팀장, BTS 다섯 상태만 확인
+uv run triage-serve --check   # 서버 없이 규칙 파일, 설정·토큰·권한, 그룹·구성원·팀장, BTS 다섯 상태만 확인
 ```
 
 | 메뉴 | 하는 일 |

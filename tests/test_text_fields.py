@@ -84,7 +84,7 @@ def overlay(set_path, logs) -> tuple[Counter, set]:
     for path in logs:
         for r in json.loads((ROOT / path).read_text(encoding="utf-8"))["results"]:
             item, model = items[r["item_id"]], parse_response(r["response_text"])
-            new = review.draft(report_from_item(item), model, r, TPL)
+            new = review.draft(report_from_item(item), model, r, TPL, [])
             f, before, after = new["model_fields"], check_format(r["response_text"])["strict_pass"], new["result"]["format"]["strict_pass"]
             lines = [item["input"]["title"], *item["input"]["body"].splitlines()]   # 여러 줄에 흩어진 글자를 이어 맞추지 못하게 한 줄 안에서만 찾는다
             asks = f.get("처리") not in ("CS 응대", "폐기") and (f.get("처리") == "정보 요청 후 보류" or f.get("재현 정보") == "부족")
@@ -228,7 +228,7 @@ def test_log_never_falls_back_to_the_raw_answer(store, web, answer, success):
     store.move(rid, flow.TRIAGING)
     result = {"success": success, "response_text": answer, "raw_response_text": answer, "elapsed_sec": 1.0}
     if success:
-        store.move(rid, flow.REVIEW, **review.draft(store.get(rid)["report"], parse_response(answer), result, TPL))
+        store.move(rid, flow.REVIEW, **review.draft(store.get(rid)["report"], parse_response(answer), result, TPL, []))
     else:
         store.move(rid, flow.FAILED, result=result, failed_step="트리아지", error="모델 호출 실패: 시간 초과")
     page = web.get(f"/reports/{rid}").text
@@ -249,8 +249,8 @@ def test_format_box_checks_the_draft_not_the_model_text(store, web):
     """모델 글 칸만 틀린 답은 고칠 것이 없으므로 "고쳐야 등록할 수 있습니다"를 보이지 않는다. 판단 칸이 틀리면 보인다."""
     ok, bad = triaged(store, client=Marked(요약="漢字 要約")), triaged(store, client=Marked(우선순위="아주 급함"))
     assert not check_format(store.get(ok)["result"]["response_text"])["strict_pass"] and store.get(ok)["result"]["format"]["strict_pass"]
-    assert "형식 규칙을 지키지 못했습니다" not in web.get(f"/reports/{ok}").text
-    assert "형식 규칙을 지키지 못했습니다" in web.get(f"/reports/{bad}").text
+    assert "형식을 지키지 못했습니다" not in web.get(f"/reports/{ok}").text
+    assert "형식을 지키지 못했습니다" in web.get(f"/reports/{bad}").text
 
 
 def test_review_form_tells_what_was_filled_in(store, web):
@@ -287,7 +287,7 @@ def test_long_body_line_registers_within_the_title_limit(store, web, tracker):
     rid = store.add(Report(track="A", title="ㅋ", body="가나" * 200 + "\n둘째 줄", board="미기재", posted_at="2026-12-27"))
     model = parse_response("\n".join(f"[{f}]: {v}" for f, v in {**PLAIN, "재현 정보": "충분", "발생 빈도": "항상"}.items()))
     store.move(rid, flow.TRIAGING)
-    store.move(rid, flow.REVIEW, **review.draft(store.get(rid)["report"], model, {"success": True}, TPL))
+    store.move(rid, flow.REVIEW, **review.draft(store.get(rid)["report"], model, {"success": True}, TPL, []))
     submit(web, store, rid)
     sent = tracker.get(store.get(rid)["ticket_key"])["fields"][SUMMARY]
     assert sent == ("가나" * 200)[:255] and TPL["summary"]["max_chars"] == 255
@@ -383,7 +383,7 @@ def test_restart_converts_waiting_reports_once_and_leaves_history(store):
     for rid in (waiting, untouched, human, returned):
         rec = store.get(rid)
         assert (rec["model_fields"][SUMMARY], rec["model_fields"][MISSING], rec["updated_at"]) == (title, ASK_A, "2026-12-01T00:00:00")
-        assert rec["result"]["format"]["strict_pass"] and rec["routing"]["notes"] == []             # 형식 검사도 새 초안으로 다시 한다
+        assert rec["result"]["format"]["strict_pass"] and rec["routing"]["notes"] == [] == rec["routing"]["warnings"]   # 형식 검사와 경고도 새 초안으로 다시 한다
         assert not any(m in json.dumps([rec["model_fields"], rec["final_fields"], rec["edits"]], ensure_ascii=False) for m in MARKS)
     pick = lambda rid: [store.get(rid)["final_fields"][f] for f in (SUMMARY, MISSING)]   # noqa: E731
     assert (pick(untouched), pick(human), pick(returned)) == ([title, NONE], ["사람이 쓴 요약", "사람이 쓴 글"], [title, "사람이 쓴 글"])

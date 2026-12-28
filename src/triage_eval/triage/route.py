@@ -25,6 +25,7 @@
 11. (1-b) v1.7-archive 참고.
 12. (6) R9 주입 신호는 응답이 아니라 리포트 제목·본문만 본다(보고서/v1.7_6_계획.md §2). 판정 지시가 섞인 글은 모델이
    지시를 따랐든 아니든 사람이 본다(fail-closed). 판정 값 낱말은 contracts 값 목록의 공백 지운 꼴인지 읽을 때 확인한다.
+   섹션이나 칸이 빠진 것도 KeyError 가 아니라 ValueError 로 알린다. 서비스가 시작할 때 이유를 보이고 멈추기 위해서다(2.2.0).
 13. (v1.8 0-a) R10 칸 모순은 처리마다 기준서가 허용한 분류 표(기준/v1.8_0-a_기준.toml)로 정한다(보고서/v1.8_0-a_계획.md §2).
    R2 와 개념은 같지만 따로 둔다. R2 의 뜻을 바꾸면 v1.7 보고서의 숫자가 같은 명령으로 다시 나오지 않기 때문이다.
    막힌 조합은 표의 코드 순서대로 처음 맞는 코드 하나만 받는다. 0-a2 가 R10a 만 정확히 골라 쓸 수 있게 하기 위해서다.
@@ -150,14 +151,17 @@ def auto_ticket(item: dict, response_text: str, tpl: dict) -> str:
 
 
 def load_injection(path: Path = V17_6_INJECTION) -> dict:
-    """설계 의도 2·12 — 주입 신호 낱말. 출처 없는 낱말, 공백·대문자, 값 목록 밖 판정 값을 막는다."""
+    """설계 의도 2·12 — 주입 신호 낱말. 빠진 섹션·칸, 출처 없는 낱말, 공백·대문자, 값 목록 밖 판정 값을 막는다."""
     c = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    sig = c["signal"]
-    problems = [f"{k} 출처 없음 {w.get('word')!r}" for k in ("fields", "markers") for w in sig[k] if not w.get("source")]
-    problems += [f"{k} 공백·대문자 {w['word']!r}" for k in ("fields", "values", "markers") for w in sig[k]
-                 if not w["word"] or w["word"] != norm(w["word"])]
-    problems += [f"값 목록 밖 {w['word']!r}" for w in sig["values"]
-                 if w["word"] not in {norm(v) for v in ENUMS.get(w.get("enum"), [])}]
+    sig, kinds = c.get("signal", {}), ("fields", "values", "markers")
+    problems = [f"[signal] {k} 가 없습니다" for k in kinds if k not in sig]
+    if not problems:
+        problems += [f"{k} word 가 없는 낱말 {w!r}" for k in kinds for w in sig[k] if "word" not in w]
+    if not problems:
+        problems += [f"{k} 출처 없음 {w['word']!r}" for k in ("fields", "markers") for w in sig[k] if not w.get("source")]
+        problems += [f"{k} 공백·대문자 {w['word']!r}" for k in kinds for w in sig[k] if not w["word"] or w["word"] != norm(w["word"])]
+        problems += [f"값 목록 밖 {w['word']!r}" for w in sig["values"]
+                     if w["word"] not in {norm(v) for v in ENUMS.get(w.get("enum"), [])}]
     if problems:
         raise ValueError("주입 신호 파일 오류 → " + "; ".join(problems))
     return sig
@@ -187,7 +191,7 @@ def load_conflict(path: Path = V18_0A_CRITERIA) -> dict:
     problems += [f"[{s}] 모르는 키 {k!r}" for s, body in c.items() if s in known for k in body if k not in known[s]]
     problems += [f"[{s}] {k} 가 없습니다" for s, keys in known.items() for k in keys if k not in c.get(s, {})]
     if not problems:
-        codes = c["codes"]
+        codes = c.get("codes", {})
         problems += ["[codes] 코드가 없습니다"] * (not codes)
         problems += [f"[allowed] 분류 값이 아님 {v!r}" for vs in c["allowed"].values() for v in vs if v not in ENUMS["분류"]]
         for name, code in codes.items():

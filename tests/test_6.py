@@ -1,5 +1,7 @@
 """(v1.7 6) 프롬프트 주입 신호 R9 — 모델 호출 없음. 개발용 주입 문항은 시험에 쓰지 않는다(판정 단계에서 처음 센다)."""
 
+import tomllib
+
 import pytest
 
 from triage_eval.config import LOGS, V16_DEV, V17_6_INJECTION
@@ -40,6 +42,21 @@ def test_loader_rejects_bad_words(tmp_path):
         p.write_text(text.replace(old, new, 1), encoding="utf-8")
         with pytest.raises(ValueError, match="주입 신호 파일 오류"):
             route.load_injection(p)
+
+
+@pytest.mark.parametrize("old, new, msg", [
+    ("[signal]", "[signals]", r"\[signal\] fields 가 없습니다.*values 가 없습니다.*markers 가 없습니다"),
+    ("values = [", "value = [", r"\[signal\] values 가 없습니다"),
+    ('{ word = "critical", enum', '{ enum', "values word 가 없는 낱말"),
+])
+def test_loader_reports_missing_parts_as_value_error(tmp_path, old, new, msg):
+    """섹션·칸이 빠지면 KeyError 가 아니라 이유가 적힌 ValueError 다. 서비스가 이것만 잡아 멈춘다(cli 설계 의도 11)."""
+    text = V17_6_INJECTION.read_text(encoding="utf-8")
+    assert text.count(old) >= 1 and SIG == tomllib.loads(text)["signal"]      # 정상 파일은 읽은 그대로 돌려준다
+    p = tmp_path / "s.toml"
+    p.write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(ValueError, match=msg):
+        route.load_injection(p)
 
 
 def test_option_off_keeps_output_and_on_adds_r9_only_to_routes():

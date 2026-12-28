@@ -21,6 +21,11 @@
    갖고 있어, 서버를 켤 때 화면 요청을 받기 전에 새 방식으로 바꾼다. 등록 완료·폐기는 이력이라 바꾸지 않는다. 달라지는 칸만 저장해
    여러 번 켜도 결과가 같다.
 9. 고정 문구 파일은 작업자를 만들 때 읽는다. 작업자 스레드를 켜지 않는 시험에서도 등록 화면이 같은 문구를 쓰게 하려는 것이다.
+10. 검토하는 사람에게 먼저 확인할 곳을 알리려고 걸린 경로 규칙의 코드를 모은다(_hits). 규칙은 평가가 쓴 route.py 의 함수와 파일을
+   그대로 부르고, 조건도 평가(evaluation/performance.log_routes)와 같다. R1 만 다르다. 평가는 모델 답 전체의 형식을 보고, 여기서는 새로
+   채운 초안의 형식을 본다(보고서/v2.2.0_계획.md §4.2). 여기서는 판정만 하고 문장은 routing.py 가 정한다. 규칙 파일도 작업자를 만들 때
+   읽어, 파일이 깨졌으면 서버를 시작하기 전에 멈춘다(cli 설계 의도 11). 업데이트 전에 처리한 건에도 채운다. 경고는 모델의 첫 제안을
+   보는 것이라 사람이 칸을 고쳐도 다시 계산하지 않고 등록을 막지도 않는다.
 """
 
 import queue
@@ -28,10 +33,11 @@ import threading
 
 from triage_eval import llm
 from triage_eval.config import MODEL
-from triage_eval.contracts import parse_response
+from triage_eval.contracts import enum_errors, parse_response
+from triage_eval.triage import route
 from triage_eval.triage.pipeline import run_config, triage
-from triage_eval.triage.route import load_ticket
 from triage_service import flow, review
+from triage_service.contracts import Report
 from triage_service.store import Store
 
 INTERRUPTED = "서버가 처리 도중 다시 시작되어 중단됨 — [다시 시도]로 다시 처리하세요"
@@ -84,7 +90,8 @@ class Worker:
     def __init__(self, store: Store, client_factory=llm.client):
         self.store = store
         self.client_factory = client_factory
-        self.ticket = load_ticket()   # 설계 의도 9
+        self.ticket = route.load_ticket()   # 설계 의도 9
+        self.rules, self.injection, self.conflict = route.load_rules(), route.load_injection(), route.load_conflict()   # 설계 의도 10
         self.client = None
         self.jobs: queue.Queue[int] = queue.Queue()
         self.thread: threading.Thread | None = None
@@ -109,14 +116,35 @@ class Worker:
                 print(f"[작업자] 리포트 {rid} 처리 중 기록 실패: {e!r}")
 
     def recover(self) -> None:
-        """설계 의도 4·8 — 처리 중에 멈춘 건은 실패로 바꾸고, 업데이트 전에 처리한 건의 글 칸을 바꾸고, 기다리던 건은 다시 줄 세운다."""
+        """설계 의도 4·8·10 — 처리 중에 멈춘 건은 실패로 바꾸고, 업데이트 전에 처리한 건의 글 칸과 경고를 채우고, 기다리던 건은 다시 줄 세운다."""
         for rec in self.store.list(flow.TRIAGING):
             self.store.move(rec["id"], flow.FAILED, failed_step="트리아지", error=INTERRUPTED)
         for rec in self.store.list(flow.REVIEW) + self.store.list(flow.FAILED):
-            if rec["model_fields"] and (new := review.refresh(rec, self.ticket)):   # 트리아지에 실패한 건은 채운 칸이 없다
+            if rec["model_fields"] is None:   # 트리아지에 실패한 건. 빈 {} 는 답을 한 칸도 못 읽은 건이라 형식 오류로 알려야 한다
+                continue
+            codes = self._hits(rec["report"], rec["model_fields"], rec["result"] or {})
+            if new := review.refresh(rec, self.ticket, codes):
                 self.store.rewrite(rec["id"], rec["state"], **new)
         for rec in reversed(self.store.list(flow.RECEIVED)):   # list 는 번호 큰 순
             self.submit(rec["id"])
+
+    def _hits(self, report: Report, fields: dict[str, str], result: dict) -> list[str]:
+        """설계 의도 10 — 모델이 채운 칸(fields)과 triage() 결과(result)에 걸린 규칙 코드. 코드마다 문장이 routing.TEXT 에 있다."""
+        inp, strict = report.to_item()["input"], not enum_errors(fields)   # 글 두 칸은 초안이 늘 형식에 맞게 채우므로 판단 칸만 본다
+        # 여기 온 건은 모두 답을 받은 건이다. 결과가 비어 있는 옛 건이 형식 오류(R1)로 보이지 않게 success 는 결과에서 읽지 않는다
+        codes = route.route(inp, review.to_text(fields), success=True, strict_pass=strict, rules=self.rules)
+        if "R0" in codes:   # 이유가 다른 두 값이라 문장도 둘이다. 셋째 값이 생기면 아무 문장이나 붙이지 않고 멈춘다
+            if fields["우선순위"] not in ("Critical", "판단보류"):
+                raise ValueError(f"R0 문장이 정해지지 않은 우선순위: {fields['우선순위']!r}")
+            codes[codes.index("R0")] = f"R0 {fields['우선순위']}"
+        if result.get("boundary_flagged"):
+            codes.append("R6 예" if "예" in ((result.get("boundary") or {}).get("answers") or {}).values() else "R6 못 읽음")
+        if route.injection(inp, self.injection):   # 원문만 보는 규칙이라 형식 오류(R1)와도 함께 걸린다
+            codes.append("R9")
+        if strict and (code := route.conflict(fields["분류"], fields["처리"], self.conflict)):   # R10a~R10e 가운데 하나
+            codes.append(code)
+        changed = (("M2", "critical_upgraded"), ("폐기로 바꿈", "discard_fixed"), ("폐기 막음", "discard_held"))
+        return codes + [code for code, key in changed if result.get(key)]
 
     def process(self, rid: int) -> None:
         """한 건을 트리아지하고 검토 대기로 보낸다. 실패하면 실패 상태로 남긴다 (설계 의도 2·3)."""
@@ -129,8 +157,9 @@ class Worker:
                 self.store.move(rid, flow.FAILED, result=result, failed_step="트리아지",
                                 error=f"모델 호출 실패: {result.get('error_message')}")
                 return
+            model = parse_response(result["response_text"])
             self.store.move(rid, flow.REVIEW, pipeline=run_config(),
-                            **review.draft(rec["report"], parse_response(result["response_text"]), result, self.ticket))
+                            **review.draft(rec["report"], model, result, self.ticket, self._hits(rec["report"], model, result)))
         except Exception as e:   # 설계 의도 3
             current = self.store.get(rid)
             if current and current["state"] in flow.PENDING:

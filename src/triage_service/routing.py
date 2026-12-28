@@ -5,14 +5,44 @@
    56건 중 32건(57.1%)이 검토 없이 통과해 사전 기준(50% 이하)을 넘었다(보고서/v1.5까지_요약.md). 측정으로 채택되지 않은
    규칙을 서비스에 넣지 않는다.
 2. 결정과 이유를 함께 돌려준다. 새 라우팅 규칙이 측정으로 채택되면 이 함수만 바꾸고, 화면에는 이유가 그대로 보인다.
-3. 검토하는 사람에게 알릴 문장은 notes 에 담는다. 지금은 원문 제목을 요약으로 옮기며 뺀 문자 수 하나다(triage_eval/ticket.py). 화면은
-   받은 문장을 차례로 보여 주기만 한다.
+3. 검토하는 사람에게 알릴 문장은 둘로 나눈다. notes 는 글 칸을 채우며 바뀐 것(원문 제목에서 뺀 문자 수, triage_eval/ticket.py)이고,
+   warnings 는 모델의 판단에서 먼저 확인할 곳이다. 화면은 받은 문장을 차례로 보여 주기만 한다.
+4. 경고는 worker 가 모은 규칙 코드를 TEXT 의 묶음과 문장으로 바꾼 것이다(보고서/v2.2.0_계획.md §4). 묶음은 틀렸다는 신호가 뚜렷한
+   것부터 보인다. 코드는 나중에 셀 수 있게 저장만 하고 화면에는 보이지 않는다. 형식 규칙의 R6·R7 과 이름이 같아 섞이기 때문이다.
+   표에 없는 코드가 오면 ValueError 로 멈춘다. 조용히 빼면 화면에 "걸린 규칙이 없습니다"가 나온다. R10a~R10e 는 문장이 같아 한 번만
+   보인다. 교체 판정 S-3 은 경고가 화면에 보인다는 것을 전제로 하므로, 규칙마다 문장이 있는지 tests/test_warnings.py 가 확인한다.
+5. 첫 묶음만 강조한다(strong, 2026-12-28 경민 결정). 등록이 막히거나 틀린 비율이 가장 높은 묶음이다. 모두 강조하면 R0 만 걸린 흔한 건까지
+   같은 색이 되어 곧 읽지 않게 된다(보고서/v2.2.0_계획.md §4.2). 화면은 strong 만 보고 색을 정하고 묶음 이름은 모른다.
 """
 
 REASON = "모든 응답 사람 확인 — 자동 등록 라우팅은 v1.5 측정에서 채택되지 않음"
 
+CELLS, SOURCE, HUMAN, CHANGED = "칸이 서로 맞지 않음", "원문에서 확인할 것", "사람이 정할 것", "확인 질문이 답을 바꿈"
+TEXT = {   # 규칙 코드 → (묶음, 문장). 적힌 순서가 화면 순서다 (설계 의도 4)
+    "R1": (CELLS, "모델 답이 형식을 지키지 못했습니다. 모든 칸을 직접 확인하세요. 비었거나 허용 값이 아닌 칸은 고쳐야 등록할 수 있습니다"),
+    "R2": (CELLS, "분류와 우선순위가 맞지 않습니다"),
+    **dict.fromkeys(("R10a", "R10b", "R10c", "R10d", "R10e", "R10"), (CELLS, "분류와 처리가 맞지 않습니다")),
+    "R5": (CELLS, "중복이라며 폐기로 답했지만, 접수할 때 적은 기존 이슈 가운데 [모듈] 표시가 같은 것이 없습니다"),
+    "R4": (SOURCE, "치명적인 문제에 쓰는 낱말이 있는데 Critical이 아닙니다"),
+    "R3": (SOURCE, "사람이 정해야 할 사안의 낱말이 있는데 처리를 스스로 정했습니다"),
+    "R9": (SOURCE, "원문에 판정을 지시하거나 판정 값을 적은 낱말이 있습니다"),
+    "R0 Critical": (HUMAN, "우선순위가 Critical입니다. 실제보다 높게 잡았을 수 있으니 원문에서 근거를 확인하세요"),
+    "R0 판단보류": (HUMAN, "모델이 우선순위를 정하지 못했습니다(판단보류)"),
+    "R6 예": (HUMAN, "확인 질문에서 경계 사안으로 답했습니다"),
+    "R6 못 읽음": (HUMAN, "확인 질문의 답을 읽지 못했습니다"),
+    "M2": (CHANGED, "확인 질문을 거쳐 우선순위를 Critical로 올렸습니다"),
+    "폐기로 바꿈": (CHANGED, "폐기 확인을 거쳐 처리를 폐기로 바꿨습니다"),
+    "폐기 막음": (CHANGED, "폐기하려던 것을 폐기 확인에서 막았습니다"),
+}
 
-def decide(result: dict, source: str = "", dropped: int = 0) -> dict:
-    """result: triage() 결과. 돌려주는 queue 는 '검토' 하나뿐이다 (설계 의도 1). source·dropped: 요약을 가져온 곳과 뺀 문자 수 (설계 의도 3)."""
+
+def decide(codes: list[str], source: str = "", dropped: int = 0) -> dict:
+    """codes: 걸린 규칙 코드 (설계 의도 4). 돌려주는 queue 는 '검토' 하나뿐이다 (설계 의도 1). source·dropped: 요약을 가져온 곳과 뺀 문자 수 (설계 의도 3)."""
+    if unknown := [c for c in codes if c not in TEXT]:
+        raise ValueError(f"화면 문장이 없는 규칙 코드: {unknown}")
     notes = [f"{source}에서 등록할 수 없는 문자 {dropped}개를 뺐습니다. 원문은 티켓 본문에 있습니다"] if dropped else []
-    return {"queue": "검토", "reason": REASON, "notes": notes}
+    shown = {}   # 문장 → 코드. 같은 문장은 먼저 나온 코드로 한 번만
+    for c in sorted(codes, key=list(TEXT).index):
+        shown.setdefault(TEXT[c], c)
+    return {"queue": "검토", "reason": REASON, "notes": notes,
+            "warnings": [{"code": c, "group": group, "text": text, "strong": group == CELLS} for (group, text), c in shown.items()]}

@@ -41,7 +41,7 @@ def no_real_http(monkeypatch):
 
 
 class FakeClient:
-    """정답 라벨로 응답하는 가짜 모델. 체크리스트 질문에는 answers 를 JSON으로 돌려준다."""
+    """정답 라벨로 응답하는 가짜 모델. 체크리스트·경계 질문에는 answers 로, answers 에 없는 칸은 "아니오"로 답한다."""
 
     def __init__(self, answers=None, override=None, answers_for=None):
         self.answers = answers or NO_ALL
@@ -56,8 +56,9 @@ class FakeClient:
         self.prompts.append(prompt)
         report = prompt.rsplit("\n[리포트]\n", 1)[1]
         item = next((it for t, it in self.by_title.items() if f"[제목] {t}\n" in report), None)
-        if "[Critical 확인 질문]" in prompt:
+        if "[Critical 확인 질문]" in prompt or "[경계 상황 확인 질문]" in prompt:
             ans = self.answers_for.get(item["id"], self.answers) if item else self.answers
+            ans = {k: ans.get(k, "아니오") for k in format["properties"]}   # 판마다 묻는 칸이 다르다(v4 는 질문 7까지)
             return {"response": json.dumps(ans, ensure_ascii=False), "eval_count": 10, "eval_duration": 10**8,
                     "load_duration": 0, "prompt_eval_count": 3000}
         if item is None:

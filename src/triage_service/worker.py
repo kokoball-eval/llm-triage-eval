@@ -4,7 +4,8 @@
 1. 작업자는 하나이고 차례대로 처리한다. 8GB GPU 에 모델 하나를 올려 쓰므로 동시에 여러 건을 부르면 느려지고,
    실행 조건(동시 요청)도 측정 때와 달라진다. 화면은 접수만 하고 바로 돌아오며, 상세 화면이 상태를 다시 읽는다.
 2. 트리아지는 triage_eval.triage.pipeline.triage() 를 그대로 호출한다. 프롬프트·체크리스트·안전장치를 서비스에서
-   고치지 않는다. 처리 구성 지문(run_config)을 결과와 함께 저장해, 어떤 구성이 낸 판정인지 남긴다.
+   고치지 않는다. 처리 구성 지문(run_config)을 결과와 함께 저장해, 어떤 구성이 낸 판정인지 남긴다. 구성(setup, config.SERVICE)과 지문은
+   작업자를 만들 때 한 번만 정하고, 처리와 기록이 같은 setup 을 쓴다. 따로 적으면 처리한 구성과 기록이 달라질 수 있다.
 3. 실패는 숨기지 않는다. 모델 호출 실패(success=False)나 예외는 "실패" 상태와 오류 내용으로 남기고 다음 건으로 넘어간다.
 4. 서버가 꺼지면 "트리아지 중"이던 한 건과 "접수"로 기다리던 건이 남는다. 다시 켤 때 처리하던 건은 "실패"(중단됨)로 바꿔
    사람이 [다시 시도]로 처리하게 한다. 그 건이 중단 원인일 수 있어 조용히 다시 돌리지 않는다. 기다리던 건은 시작하지도 않았으니
@@ -26,13 +27,16 @@
    채운 초안의 형식을 본다(보고서/v2.2.0_계획.md §4.2). 여기서는 판정만 하고 문장은 routing.py 가 정한다. 규칙 파일도 작업자를 만들 때
    읽어, 파일이 깨졌으면 서버를 시작하기 전에 멈춘다(cli 설계 의도 11). 업데이트 전에 처리한 건에도 채운다. 경고는 모델의 첫 제안을
    보는 것이라 사람이 칸을 고쳐도 다시 계산하지 않고 등록을 막지도 않는다.
+11. 규칙 파일의 표 자리에 숫자나 글이 있으면 읽는 함수가 TypeError·AttributeError 를 낸다. 그대로 두면 cli 가 잡지 못해 이유 없이 멈춘다.
+   어느 파일이 왜 틀렸는지 담은 ValueError 로 바꾼다(_read). 읽는 함수는 평가와 함께 쓰는 측정 코드라 고치지 않는다.
 """
 
 import queue
 import threading
+from pathlib import Path
 
 from triage_eval import llm
-from triage_eval.config import MODEL
+from triage_eval.config import SERVICE, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
 from triage_eval.contracts import enum_errors, parse_response
 from triage_eval.triage import route
 from triage_eval.triage.pipeline import run_config, triage
@@ -46,7 +50,7 @@ INTERRUPTED = "서버가 처리 도중 다시 시작되어 중단됨 — [다시
 def model_state(client_factory=lambda: llm.ollama.Client(timeout=3)) -> str:
     """설계 의도 6 — "ready"(설치됨) | "missing"(모델 없음) | "off"(Ollama 에 연결하지 못함)."""
     try:
-        return "ready" if any(m["model"] == MODEL for m in client_factory().list()["models"]) else "missing"
+        return "ready" if any(m["model"] == SERVICE["model"] for m in client_factory().list()["models"]) else "missing"
     except Exception:
         return "off"
 
@@ -73,7 +77,7 @@ class Download:
     def _run(self) -> None:
         parts = {}   # 조각(digest)마다 (받은 양, 전체) — 조각이 차례로 나타나 합쳐서 센다
         try:
-            for p in self.client_factory().pull(MODEL, stream=True):
+            for p in self.client_factory().pull(SERVICE["model"], stream=True):
                 if p.get("digest") and p.get("total"):
                     parts[p["digest"]] = (p.get("completed") or 0, p["total"])
                     self.done, self.total = (sum(x) for x in zip(*parts.values()))
@@ -86,12 +90,23 @@ class Download:
 DOWNLOAD = Download()
 
 
+def _read(load, path: Path):
+    """설계 의도 11 — path 는 load 가 기본으로 읽는 파일이다. 오류에 이름을 적는 데만 쓴다."""
+    try:
+        return load()
+    except (TypeError, AttributeError) as e:
+        raise ValueError(f"{rel(path)} 의 모양이 다릅니다 ({type(e).__name__}: {e})") from e
+
+
 class Worker:
     def __init__(self, store: Store, client_factory=llm.client):
         self.store = store
         self.client_factory = client_factory
-        self.ticket = route.load_ticket()   # 설계 의도 9
-        self.rules, self.injection, self.conflict = route.load_rules(), route.load_injection(), route.load_conflict()   # 설계 의도 10
+        self.ticket = _read(route.load_ticket, V17_7A_TICKET)   # 설계 의도 9
+        self.rules = _read(route.load_rules, V17_1A_RULES)   # 설계 의도 10
+        self.injection, self.conflict = _read(route.load_injection, V17_6_INJECTION), _read(route.load_conflict, V18_0A_CRITERIA)
+        self.setup = dict(SERVICE)   # 설계 의도 2
+        self.pipeline = run_config(**self.setup)
         self.client = None
         self.jobs: queue.Queue[int] = queue.Queue()
         self.thread: threading.Thread | None = None
@@ -152,13 +167,13 @@ class Worker:
             rec = self.store.move(rid, flow.TRIAGING)
             if self.client is None:
                 self.client = self.client_factory()
-            result = triage(self.client, rec["report"].to_item())
+            result = triage(self.client, rec["report"].to_item(), **self.setup)
             if not result.get("success"):
                 self.store.move(rid, flow.FAILED, result=result, failed_step="트리아지",
                                 error=f"모델 호출 실패: {result.get('error_message')}")
                 return
             model = parse_response(result["response_text"])
-            self.store.move(rid, flow.REVIEW, pipeline=run_config(),
+            self.store.move(rid, flow.REVIEW, pipeline=self.pipeline,
                             **review.draft(rec["report"], model, result, self.ticket, self._hits(rec["report"], model, result)))
         except Exception as e:   # 설계 의도 3
             current = self.store.get(rid)

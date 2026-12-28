@@ -44,8 +44,8 @@ from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEA
 from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
 from triage_eval.evaluation.gate import dataset_sha256
-from triage_eval.triage.pipeline import DISCARD_FIX_POLICY, run_config, triage
-from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
+from triage_eval.triage.pipeline import run_config, triage
+from triage_eval.triage import boundary as boundary_q, cases as case_q, route
 from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
@@ -78,7 +78,7 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     first_cap = THINK_NUM_PREDICT if think else OPTIONS["num_predict"]   # 설계 의도 9
     config = {
         "contract": "v2", "options": OPTIONS, "repeat_count": repeat, "split": split,
-        "set": "all", **run_config(prompt), "think": MODEL_PROFILES[model]["think"],
+        "set": "all", **run_config(prompt, m2=m2, boundary=boundary, fix=fix), "think": MODEL_PROFILES[model]["think"],
         "model_profile": {"name": model, **MODEL_PROFILES[model]}, "model_details": llm.model_details(client, model),
         "dataset_sha256": dataset_sha256(dataset), "item_ids": [i["id"] for i in items],
         "model_digests": llm.model_digests(client, [model]),
@@ -86,10 +86,6 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         "environment": environment, **({"half": half} if half is not None else {}),
         **({"first_think": {"think": True, "num_predict": THINK_NUM_PREDICT}} if think else {}),
         **({"cases": {"k": cases_k, "assets_sha256": case_q.assets_sha256()}} if cases_k else {}),
-        **({"boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": boundary_q.assets_sha256()}} if boundary else {}),
-        **({"m2": m2, "method_assets_sha256": checklist.assets_sha256(m2), "critical_check_policy": checklist.spec(m2)["policy"]}
-           if m2 != "v1" else {}),
-        **({"discard_fix_policy": DISCARD_FIX_POLICY} if fix else {}),   # 설계 의도 12
     }
     cases = {"index": case_q.build_index(case_q.load_cases()), "k": cases_k} if cases_k else None   # 설계 의도 10
     bq = {"rules": route.load_rules(), "qs": boundary_q.load_questions()} if boundary else None

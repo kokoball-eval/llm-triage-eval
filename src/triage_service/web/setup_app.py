@@ -24,7 +24,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from triage_eval.config import MODEL
+from triage_eval.config import SERVICE
 from triage_service import config, setup
 from triage_service.store import Store
 from triage_service.web.app import templates
@@ -62,7 +62,7 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None, 
         return templates.TemplateResponse(request, "setup.html", {"guest": True, "bts": None, "lan": False, "user": None, "todo_count": 0,
                                                                    "me_name": "", "step": step, "conn": conn, "kinds": setup.KINDS,
                                                                    "chosen": chosen, "warnings": state.get("warnings"), "reached": reached(),
-                                                                   "model": checked["model"], "model_name": MODEL, "download": download,
+                                                                   "model": checked["model"], "model_name": SERVICE["model"], "download": download,
                                                                    "move_files": setup.MOVE_FILES, "existing": setup.existing_mapping(),
                                                                    "practice": setup.practice(),
                                                                    **ctx}, status_code=status_code)

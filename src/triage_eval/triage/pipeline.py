@@ -64,6 +64,9 @@
 15. (v1.8 1-0b2) inquiry["policy"] 로 INQUIRY_FIX2_POLICY 를 주면 1-0b 의 두 질문 사이에 문의 보호 질문(request_check)이 들어가
    세 관문이 된다(보고서/v1.8_1-0b2_계획.md §4). 세 답이 모두 명시적일 때만 고치므로 교정은 1-0b 보다 줄기만 한다. policy 를 주지
    않으면 1-0b 그대로다(옛 기록의 재현·판정 불변). 대상·교정 방법·경계 질문 재실행은 설계 의도 13 과 같다.
+16. (2.2.0-C) run_config 는 triage 와 같은 이름의 인자(model·m2·boundary·fix)를 받아 그 구성의 지문을 낸다. 평가 실행기와 서비스가 지문을
+   따로 만들면 한쪽에 v1 지문과 v4 가 함께 남을 수 있어 한곳에서 만든다. 인자를 주지 않으면 예전과 같은 기준 구성이다. model 은 줄 때만
+   남긴다. 평가 실행기는 모델 이름을 model_profile 에 이미 적는다.
 """
 
 import hashlib
@@ -417,17 +420,22 @@ def triage(client, item: dict, options: dict | None = None, model: str = MODEL, 
     return after_first(client, model, item, res, options, prompt, boundary, m2, fix, inquiry, requery)
 
 
-def run_config(prompt: str = PROMPT_VERSION) -> dict:
-    """처리 구성의 지문 — 실행 기록에 남기고 회귀 게이트가 기준선과 비교한다."""
+def run_config(prompt: str = PROMPT_VERSION, model: str | None = None, m2: str = "v1", boundary: dict | bool | None = None,
+               fix: dict | None = None) -> dict:
+    """처리 구성의 지문 — 실행 기록과 서비스의 처리 기록에 남기고 회귀 게이트가 기준선과 비교한다 (설계 의도 16)."""
     return {
         "prompt_version": prompt,
         "system_prompt_sha256": llm.sha256_text(PROMPTS[prompt]),
         "method": "m2",
-        "method_assets_sha256": checklist.assets_sha256(),
+        "method_assets_sha256": checklist.assets_sha256(m2),
         "guardrail_version": GUARDRAIL_VERSION,
         "retry_policy": RETRY_POLICY,
         "discard_check_policy": DISCARD_CHECK_POLICY,
-        "critical_check_policy": checklist.POLICY,
+        "critical_check_policy": checklist.spec(m2)["policy"],
         **({"first_schema_sha256": llm.sha256_text(json.dumps(JSON_PROMPTS[prompt], ensure_ascii=False, sort_keys=True))}
            if prompt in JSON_PROMPTS else {}),
+        **({"model": model} if model else {}),
+        **({"m2": m2} if m2 != "v1" else {}),
+        **({"boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": boundary_q.assets_sha256()}} if boundary else {}),
+        **({"discard_fix_policy": DISCARD_FIX_POLICY} if fix else {}),
     }

@@ -59,6 +59,7 @@ SYNC_CHUNK = 50           # 한 번의 BTS 요청에 담는 티켓 수 (50 이�
 JIRA_ID_MEMORY = 500      # Jira 어댑터가 기억하는 티켓 키 → 숫자 ID 수 상한(오래된 것부터 잊는다, jira.py 설계 의도 10)
 # 절약 시간 실측(timing.py)의 파일. 폴더는 기준 파일 [data] v18_out(git 제외)이 정한다
 TIMING_DB, TIMING_PLAN = "절약시간.db", "절약시간_배정.json"
+OPERATION_DB, OPERATION_RESULT = "운용점검.db", "운용점검.json"   # 운용 점검(operation.py)도 같은 폴더를 쓴다
 TIMING_OLD_LABELS = SETS / "v18_개발_100건_라벨.교정전_1340dcce0f77b3ed.local.json"   # 라벨을 다시 고르기 전 파일(git 제외)
 
 

@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from conftest import FakeClient
 from test_service import report_from_item, store   # noqa: F401 — store 는 픽스처
 from test_text_fields import CRITERIA, PLAIN, form, old_style, submit, tracker, web   # noqa: F401 — tracker·web 은 픽스처
-from triage_eval.config import ROOT, V16_DEV, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA
+from triage_eval.config import ROOT, V16_DEV, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
 from triage_eval.contracts import FIELDS, parse_response
 from triage_eval.evaluation.fix_a2 import fix_tables
 from triage_eval.evaluation.pb2_scope import scored
@@ -329,6 +329,11 @@ BROKEN = {   # 이름 → (읽는 함수, 파일, 바꾸는 방법, 화면에 �
     "규칙 섹션 없음": ("load_rules", V17_1A_RULES, lambda t: t.replace("[r4]", "[r5]"), "[r4] words 가 없습니다"),
     "티켓 문구 문법": ("load_ticket", V17_7A_TICKET, lambda t: t + "\n[x", "규칙·문구 파일"),
     "파일 없음": ("load_rules", V17_1A_RULES, None, "No such file"),
+    # 표 자리가 틀리면 읽는 함수는 TypeError·AttributeError 를 낸다 (worker 설계 의도 11)
+    "티켓 표가 목록": ("load_ticket", V17_7A_TICKET, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V17_7A_TICKET)} 의 모양이 다릅니다 (TypeError: "),
+    "규칙 표가 목록": ("load_rules", V17_1A_RULES, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V17_1A_RULES)} 의 모양이 다릅니다 (TypeError: "),
+    "칸 모순 표가 목록": ("load_conflict", V18_0A_CRITERIA, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V18_0A_CRITERIA)} 의 모양이 다릅니다 (TypeError: "),
+    "주입 낱말이 숫자": ("load_injection", V17_6_INJECTION, lambda t: t.replace('word = "등급"', "word = 1"), f"{rel(V17_6_INJECTION)} 의 모양이 다릅니다 (AttributeError: "),
 }
 
 

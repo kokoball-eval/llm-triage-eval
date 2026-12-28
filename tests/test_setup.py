@@ -10,6 +10,7 @@ from starlette.testclient import TestClient
 
 from conftest import FakeClient
 from test_milestone import fake, store   # noqa: F401 — store 는 픽스처
+from triage_eval.config import SERVICE
 from triage_service import auth, cli, config, setup, worker
 from triage_service.bts import make_tracker, settings
 from triage_service.web.app import create_app
@@ -191,6 +192,18 @@ def test_model_is_downloaded_by_a_button_while_setup_goes_on(paths, monkeypatch)
     finish_pulling(site)
     now[0] = "ready"
     assert "qwen2.5:7b 준비됨" in c.get("/setup").text
+
+
+def test_check_download_and_screen_follow_the_service_model(paths, monkeypatch):
+    """설치 확인·[모델 받기]·첫 실행 화면이 모두 SERVICE 의 모델을 본다. 평가 기본값(MODEL)을 보면 교체한 뒤 옛 모델을 받는다."""
+    monkeypatch.setitem(SERVICE, "model", "새모델:1b")
+    assert model_state(lambda: Listing("새모델:1b")) == "ready" and model_state(lambda: Listing("qwen2.5:7b")) == "missing"
+    site = Pulling()
+    Download(lambda: site).start()
+    finish_pulling(site)
+    assert site.asked == [("새모델:1b", True)]
+    monkeypatch.setattr(setup_app, "model_state", lambda: "ready")
+    assert "새모델:1b 준비됨" in client(create_setup_app()).get("/setup").text
 
 
 def test_failed_download_says_why_and_can_be_retried(paths, monkeypatch):

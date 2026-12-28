@@ -7,9 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from conftest import DEV, FakeClient
-from triage_eval.config import BASELINE_DIR, FINAL_SET, MODEL, OPTIONS, THINK
+from triage_eval.config import BASELINE_DIR, FINAL_SET, OPTIONS, SERVICE, THINK
 from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, parse_response
 from triage_eval.evaluation.gate import CHANGE_NOTES
+from triage_eval.triage import checklist
 from triage_eval.triage.pipeline import run_config
 from triage_eval.triage.prompt import SYSTEM_PROMPT, build_input, build_prompt
 from triage_service import flow, review, routing
@@ -60,7 +61,7 @@ def test_service_input_matches_measured_prompt_input(path):
 def test_service_pipeline_config_is_the_measured_one():
     """서비스가 부르는 처리 구성의 지문이 회귀 게이트 기준선과 같다 — 측정한 구성 그대로 돈다."""
     base = json.loads((BASELINE_DIR / "v14_dev_m2_seed1_baseline.json").read_text(encoding="utf-8"))
-    base_cfg, cfg = base["metadata"]["run_config"], run_config()
+    base_cfg, cfg = base["metadata"]["run_config"], Worker(None).pipeline
     for key, _label in CHANGE_NOTES:
         if key in cfg:
             assert cfg[key] == base_cfg[key], key
@@ -137,7 +138,7 @@ def test_worker_triages_into_review(store):
     assert {f: v for f, v in rec["model_fields"].items() if f not in FREE_TEXT_FIELDS} == {f: v for f, v in model.items() if f not in FREE_TEXT_FIELDS}
     assert rec["model_fields"]["요약"] == item["input"]["title"]
     assert rec["model_fields"]["분류"] == item["labels"]["분류"][0]
-    assert rec["pipeline"] == json.loads(json.dumps(run_config(), ensure_ascii=False))
+    assert rec["pipeline"] == json.loads(json.dumps(run_config(**SERVICE), ensure_ascii=False)) and rec["pipeline"]["model"] == SERVICE["model"]
     assert rec["routing"]["reason"] == routing.REASON
     assert client.prompts[0] == build_prompt(item)   # 측정한 프롬프트 그대로
 
@@ -156,7 +157,20 @@ def test_worker_uses_measured_model_and_options(store):
     """서비스는 모델·생성 옵션을 따로 정하지 않는다 — 첫 호출이 평가 설정과 같다 (config 설계 의도 1)."""
     client = RecordingClient()
     triaged(store, client=client)
-    assert client.calls[0] == (MODEL, OPTIONS, THINK)
+    assert client.calls[0] == (SERVICE["model"], OPTIONS, THINK)
+
+
+def test_record_says_exactly_what_was_run(store, monkeypatch):
+    """구성을 바꾸면 모델 호출과 처리 기록이 함께 바뀐다. v4 로 묻고 v1 지문을 남기는 일이 없다 (worker 설계 의도 2)."""
+    monkeypatch.setitem(SERVICE, "model", "gemma4:12b")
+    monkeypatch.setitem(SERVICE, "m2", "v4")
+    client = RecordingClient()
+    rec = store.get(triaged(store, next(i for i in DEV_ITEMS if i["labels"]["분류"] == ["결함"] and "Critical" not in i["labels"]["우선순위"]), client))
+    assert {c[0] for c in client.calls} == {"gemma4:12b"} == {rec["pipeline"]["model"]} and rec["pipeline"]["m2"] == "v4"
+    asked = next(a for a in rec["result"]["attempts"] if a["kind"] == "critical_check")
+    assert asked["m2"] == "v4" and asked["answers"] == dict.fromkeys(checklist.spec("v4")["keys"], "아니오")   # 질문 7까지 답을 받았다
+    assert rec["pipeline"]["method_assets_sha256"] == checklist.assets_sha256("v4") != checklist.assets_sha256("v1")
+    assert rec["pipeline"]["critical_check_policy"] == checklist.spec("v4")["policy"]
 
 
 def test_report_body_is_passed_as_data(store):

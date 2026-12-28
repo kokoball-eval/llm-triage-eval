@@ -46,6 +46,7 @@ USERS_PATH = ROOT / "설정" / "사용자.local.toml"   # 사람별 계정(git �
 TITLE_MAX = 100
 BODY_MAX = 1000
 REVIEW_SEC_MAX = 3600     # 검토 시간(초)으로 받는 가장 큰 값 (review 설계 의도 16)
+MODEL_CHECK_SEC = 10      # AI 모델이 없을 때 설치 목록을 다시 보는 간격 (worker 설계 의도 12)
 STATUS_REFRESH_SEC = 1    # 트리아지가 끝날 때까지 상세 화면을 다시 읽는 간격
 AUTO_SYNC_MINUTES = 10    # 화면을 열 때 마지막 동기화가 이보다 오래됐으면 뒤에서 다시 읽는다(분, None·0 이하면 끈다. sync 설계 의도 10)
 BOTTLENECK_DAYS = {QA_REVIEW: 2, IN_DEV: 7, RESOLVE: 2, CHECK: 14}   # 상태별로 이만큼(일) 넘게 머물면 병목으로 본다 (sync 설계 의도 13)

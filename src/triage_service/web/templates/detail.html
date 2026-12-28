@@ -2,7 +2,7 @@
 {% from "_steps.html" import steps %}
 {% from "_original.html" import original %}
 {% set r = rec.report %}
-{% block head %}{% if rec.state in PENDING %}<meta http-equiv="refresh" content="{{ REFRESH }}">{% endif %}{% endblock %}
+{% block head %}{% if rec.state in PENDING %}<meta http-equiv="refresh" content="{{ MODEL_CHECK if waiting else REFRESH }}">{% endif %}{% endblock %}
 {% block title %}#{{ rec.id }} {{ r.title }}{% endblock %}
 {% block body %}{% from "_status.html" import st with context %}
 <nav class="crumb" aria-label="위치"><a href="/reports">리포트</a><span aria-hidden="true">›</span><span>#{{ rec.id }} {{ r.title }}</span></nav>
@@ -19,7 +19,7 @@
 {% if rec.state in PENDING %}
 {# 진행률은 알 수 없어 퍼센트를 보이지 않는다 — 흐르는 막대와 실제로 지난 시간만 (app.py 설계 의도 27) #}
 <div class="loadbar on" aria-hidden="true"><span></span></div>
-<div class="box" role="status" aria-live="polite" aria-busy="true"><strong>{{ rec.state }}</strong> · 접수 뒤 {{ elapsed }}초째 <span class="muted">(응답 목표 30초 이내 · 이 화면은 {{ REFRESH }}초마다 다시 읽습니다)</span></div>
+<div class="box" role="status" aria-live="polite" aria-busy="true"><strong>{{ rec.state }}</strong> · 접수 뒤 {{ elapsed }}초째 <span class="muted">({{ "AI 모델을 기다리는 중" if waiting else "응답 목표 30초 이내" }} · 이 화면은 {{ MODEL_CHECK if waiting else REFRESH }}초마다 다시 읽습니다)</span></div>
 {% endif %}
 
 {% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}

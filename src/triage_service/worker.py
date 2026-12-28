@@ -5,7 +5,8 @@
    실행 조건(동시 요청)도 측정 때와 달라진다. 화면은 접수만 하고 바로 돌아오며, 상세 화면이 상태를 다시 읽는다.
 2. 트리아지는 triage_eval.triage.pipeline.triage() 를 그대로 호출한다. 프롬프트·체크리스트·안전장치를 서비스에서
    고치지 않는다. 처리 구성 지문(run_config)을 결과와 함께 저장해, 어떤 구성이 낸 판정인지 남긴다. 구성(setup, config.SERVICE)과 지문은
-   작업자를 만들 때 한 번만 정하고, 처리와 기록이 같은 setup 을 쓴다. 따로 적으면 처리한 구성과 기록이 달라질 수 있다.
+   작업자를 만들 때 한 번만 정하고, 처리와 기록이 같은 setup 을 쓴다. 따로 적으면 처리한 구성과 기록이 달라질 수 있다. 경계 질문
+   (boundary)과 폐기 확인 교정(fix)에는 경고(10)가 읽은 것과 같은 규칙을 넘긴다.
 3. 실패는 숨기지 않는다. 모델 호출 실패(success=False)나 예외는 "실패" 상태와 오류 내용으로 남기고 다음 건으로 넘어간다.
 4. 서버가 꺼지면 "트리아지 중"이던 한 건과 "접수"로 기다리던 건이 남는다. 다시 켤 때 처리하던 건은 "실패"(중단됨)로 바꿔
    사람이 [다시 시도]로 처리하게 한다. 그 건이 중단 원인일 수 있어 조용히 다시 돌리지 않는다. 기다리던 건은 시작하지도 않았으니
@@ -29,18 +30,24 @@
    보는 것이라 사람이 칸을 고쳐도 다시 계산하지 않고 등록을 막지도 않는다.
 11. 규칙 파일의 표 자리에 숫자나 글이 있으면 읽는 함수가 TypeError·AttributeError 를 낸다. 그대로 두면 cli 가 잡지 못해 이유 없이 멈춘다.
    어느 파일이 왜 틀렸는지 담은 ValueError 로 바꾼다(_read). 읽는 함수는 평가와 함께 쓰는 측정 코드라 고치지 않는다.
+12. AI 모델이 없거나 Ollama 가 꺼져 있으면 처리를 시작하지 않고 "접수"로 기다린다(보고서/v2.2.0_계획.md §2.5). 업데이트로 모델이 바뀌면 이미 쓰던
+   PC 에는 새 모델이 없어, 그대로 두면 모든 접수가 "실패"가 된다. config.MODEL_CHECK_SEC 마다 설치 목록만 보다가(model_state) 모델이 보이면
+   들어온 순서대로 처리한다. 건을 줄에서 꺼내기 전에 기다리므로 다시 넣을 것이 없고, 화면이 아니라 직접 받아도 같다. 한 번 확인한 뒤에는
+   다시 보지 않는다. 그 뒤에 Ollama 가 꺼지면 "실패"로 남기고 사람이 [다시 시도]를 누른다(3). 마지막으로 본 상태는 model 에 두고 화면은 이
+   값만 읽는다. 요청마다 확인하면 Ollama 가 답하지 않을 때 모든 화면이 3초씩 멈춘다.
 """
 
 import queue
 import threading
+import time
 from pathlib import Path
 
 from triage_eval import llm
-from triage_eval.config import SERVICE, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
+from triage_eval.config import SERVICE, V17_1A2_QUESTIONS, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
 from triage_eval.contracts import enum_errors, parse_response
-from triage_eval.triage import route
+from triage_eval.triage import boundary, route
 from triage_eval.triage.pipeline import run_config, triage
-from triage_service import flow, review
+from triage_service import config, flow, review
 from triage_service.contracts import Report
 from triage_service.store import Store
 
@@ -105,8 +112,10 @@ class Worker:
         self.ticket = _read(route.load_ticket, V17_7A_TICKET)   # 설계 의도 9
         self.rules = _read(route.load_rules, V17_1A_RULES)   # 설계 의도 10
         self.injection, self.conflict = _read(route.load_injection, V17_6_INJECTION), _read(route.load_conflict, V18_0A_CRITERIA)
-        self.setup = dict(SERVICE)   # 설계 의도 2
+        self.setup = {**SERVICE, "boundary": {"rules": self.rules, "qs": _read(boundary.load_questions, V17_1A2_QUESTIONS)},   # 설계 의도 2
+                      "fix": {"rules": self.rules, "injection": self.injection, "conflict": self.conflict}}
         self.pipeline = run_config(**self.setup)
+        self.model: str | None = None   # 설계 의도 12 — 마지막으로 본 model_state(). None 은 아직 보지 않음
         self.client = None
         self.jobs: queue.Queue[int] = queue.Queue()
         self.thread: threading.Thread | None = None
@@ -122,7 +131,11 @@ class Worker:
         self.jobs.put(rid)
 
     def _loop(self) -> None:
-        """설계 의도 5 — 한 건에서 어떤 오류가 나도 작업자는 다음 건으로 넘어간다."""
+        """설계 의도 5·12 — 모델이 준비될 때까지 기다린 뒤 차례로 처리한다. 한 건에서 어떤 오류가 나도 다음 건으로 넘어간다."""
+        while (state := model_state()) != "ready":
+            self.model = state
+            time.sleep(config.MODEL_CHECK_SEC)
+        self.model = state
         while True:
             rid = self.jobs.get()
             try:

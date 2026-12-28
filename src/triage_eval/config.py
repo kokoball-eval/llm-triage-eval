@@ -19,7 +19,9 @@
    presence_penalty 1.5 는 이미 쓴 낱말을 피하게 해 정해진 칸 이름을 쓰는 출력에 맞지 않아 0 으로 명시한다(0-0 계획 §5.3).
    model_file 은 서버가 다른 모델을 올린 채 측정하는 것을 막는 데 쓴다.
 8. (2.2.0-C) 서비스가 쓰는 구성(SERVICE)은 MODEL 과 따로 둔다. 회귀 게이트는 MODEL 의 기록만 판정하므로, 서비스 모델을 바꾸려고 MODEL 을
-   고치면 게이트가 멈춘다. 키는 triage() 와 run_config() 의 인자 이름 그대로다.
+   고치면 게이트가 멈춘다. 키는 triage() 와 run_config() 의 인자 이름 그대로다. 규칙 파일을 읽어야 하는 경계 질문(boundary)과
+   폐기 확인 교정(fix)은 서비스 작업자가 더한다(triage_service/worker.py 설계 의도 2). 그래서 이전 모델로 되돌릴 때는 교체한 커밋을 통째로
+   되돌린다. 이 값만 되돌리면 옛 모델에 두 단계가 붙은, 재지 않은 구성이 된다.
 """
 
 from pathlib import Path
@@ -28,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # ── 모델 ──────────────────────────────────────────────
 MODEL = "qwen2.5:7b"        # 평가 실행기(triage-run)의 기본값이자 회귀 게이트 기준선의 모델
-SERVICE = {"model": MODEL, "m2": "v1"}   # 설계 의도 8 — 서비스가 쓰는 처리 구성
+SERVICE = {"model": "gemma4:12b", "m2": "v4"}   # 설계 의도 8 — 서비스가 쓰는 처리 구성
 MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 있는 이름만 받는다
     "qwen2.5:7b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
                    "card_options": "temperature 0.7, top_p 0.8, top_k 20, repetition_penalty 1.05 (기록만)"},

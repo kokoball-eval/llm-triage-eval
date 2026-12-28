@@ -132,6 +132,11 @@
    탭을 닫은 경우를 위해 브라우저에도 남기되, 두 값은 더하지 않고 셀 때마다 큰 쪽을 쓴다. 이름에 DB 고유값·번호·마지막 변경 시각을 넣어 다른 DB 나
    [다시 시도] 앞의 시간이 섞이지 않는다. 버튼을 누르는 순간 값을 정한다. [폐기]의 되묻기(confirm)보다 먼저라, 폐기를 확정하면 창에
    머문 시간이 들어가지 않는다(취소하면 계속 검토한 것으로 보고 센다). 0.5초 만에 버린 글이 빈 값이 되지 않게 가장 작은 값은 1초다.
+40. 작업자가 AI 모델을 기다리는 동안(worker 설계 의도 12) 모든 화면 위에 안내를 붙인다. 화면은 Ollama 에 묻지 않고 작업자가 마지막으로 본
+   상태(worker.model)만 읽는다. 작업자를 켜지 않는 측정 화면(timing.py)은 상태가 없어 안내도 없다. [모델 받기]는 서버를 켠 PC 에서만
+   나오고, 사람별 로그인이면 그 PC 의 리더만 누른다(may_pull). 몇 GB 를 받는 일이라 다른 기기에서 시작하지 못하게 했다. 버튼만 숨기면
+   주소로 보낼 수 있어 서버도 404 로 막고, 받기에 실패한 이유는 이 PC 의 정보가 섞일 수 있어 누를 수 있는 사람에게만 보인다.
+   모델이 이미 있으면 옛 화면에 남은 버튼을 눌러도 받지 않는다. 같은 이름의 새 판이 나와 있으면 판정한 모델이 바뀌기 때문이다.
 """
 
 import re
@@ -148,6 +153,7 @@ import segno
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from triage_eval.config import SERVICE
 from triage_eval.contracts import ENUMS, FIELDS, MODULES, NO_MODULE, split_modules
 from triage_eval.ticket import MISSING
 from triage_service import assign, auth, config, flow, metrics, qa, review, sync
@@ -159,7 +165,7 @@ from triage_service.intake import reception
 from triage_service.intake import settings as intake_settings
 from triage_service.intake.paste import InputError
 from triage_service.store import Store
-from triage_service.worker import Worker
+from triage_service.worker import DOWNLOAD, Worker
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals.update(URGENT=assign.URGENT, APP_NAME=config.APP_NAME, APP_NAME_EN=config.APP_NAME_EN, TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, MISSING=MISSING, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
@@ -174,7 +180,7 @@ templates.env.globals.update(URGENT=assign.URGENT, APP_NAME=config.APP_NAME, APP
                                    "Trivial": ("M3 5.5l5 5 5-5", "muted", "플레이에 지장 없음"),
                                    "판단보류": ("M5.5 6a2.5 2.5 0 1 1 3.7 2.2C8.3 8.7 8 9.2 8 10M8 13v.01", "muted", "우선순위를 정할 정보가 부족"),
                                    "해당 없음": ("M4 8h8", "muted", "결함이 아님")},
-                             REFRESH=config.STATUS_REFRESH_SEC, BOTTLENECK_DAYS=config.BOTTLENECK_DAYS, AUTO_SYNC=config.AUTO_SYNC_MINUTES, ROLES=auth.ROLES, can=auth.can)
+                             REFRESH=config.STATUS_REFRESH_SEC, MODEL_CHECK=config.MODEL_CHECK_SEC, model_name=SERVICE["model"], PORT=config.PORT, BOTTLENECK_DAYS=config.BOTTLENECK_DAYS, AUTO_SYNC=config.AUTO_SYNC_MINUTES, ROLES=auth.ROLES, can=auth.can)
 
 
 # 설계 의도 32 — 목록마다 고를 수 있는 정렬 칸 {이름: 줄 → 값}. 우선순위는 높은 쪽이 큰 값이다
@@ -291,7 +297,13 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                                                           "todo_count": 0 if ctx.get("guest") else len(turn) + (n := counts())[flow.REVIEW] + n[flow.FAILED],   # 설계 의도 26
                                                           "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name,
                                                           "my_name": "" if ctx.get("guest") or not (me := person(request)) else me.name, "my_keys": {t["key"] for t in turn},   # 설계 의도 31
-                                                          "setup_again": bool(setup_again) and not ctx.get("guest"), "review_clock": review_clock, **ctx}, status_code=status_code)
+                                                          "setup_again": bool(setup_again) and not ctx.get("guest"), "review_clock": review_clock,
+                                                          "waiting": None if ctx.get("guest") or worker.model == "ready" else worker.model,   # 설계 의도 40
+                                                          "download": DOWNLOAD, "may_pull": may_pull(request), **ctx}, status_code=status_code)
+
+    def may_pull(request: Request) -> bool:
+        """설계 의도 40 — 서버를 켠 PC 이고, 사람별 로그인이면 리더인가."""
+        return request.client.host in ("127.0.0.1", "::1") and auth.can(request.state.user, "model")
 
     def my_turn(request: Request) -> list[dict]:
         """설계 의도 26·31 — 내 차례 티켓. 레일의 내 업무 배지 수와 표의 [내 차례] 표시에 쓴다. 읽어 둔 DB 값만 쓴다."""
@@ -391,6 +403,15 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         done = RedirectResponse("/login", status_code=303)
         done.delete_cookie(auth.COOKIE)
         return done
+
+    @app.post("/model")
+    async def pull_model(request: Request):   # 설계 의도 40 — 받기는 뒤에서 돌고 바로 보던 화면으로 돌아간다
+        if not may_pull(request):
+            raise HTTPException(404)
+        back = back_of(await request.form(), SYNC_FROM)
+        if worker.model == "missing":
+            DOWNLOAD.start()
+        return RedirectResponse(back or "/", status_code=303)
 
     @app.post("/setup/again", response_class=HTMLResponse)
     def back_to_setup(request: Request):   # 설계 의도 29

@@ -7,10 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from conftest import DEV, FakeClient
-from triage_eval.config import BASELINE_DIR, FINAL_SET, OPTIONS, SERVICE, THINK
+from triage_eval.config import FINAL_SET, OPTIONS, SERVICE, THINK, V17_1A2_QUESTIONS
 from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, parse_response
-from triage_eval.evaluation.gate import CHANGE_NOTES
-from triage_eval.triage import checklist
+from triage_eval.evaluation.criteria import lf_sha256
+from triage_eval.evaluation.swap import load_criteria, read
+from triage_eval.triage import boundary, checklist
 from triage_eval.triage.pipeline import run_config
 from triage_eval.triage.prompt import SYSTEM_PROMPT, build_input, build_prompt
 from triage_service import flow, review, routing
@@ -58,13 +59,23 @@ def test_service_input_matches_measured_prompt_input(path):
         assert build_input(report_from_item(item).to_item()) == build_input(item), item["id"]
 
 
-def test_service_pipeline_config_is_the_measured_one():
-    """서비스가 부르는 처리 구성의 지문이 회귀 게이트 기준선과 같다 — 측정한 구성 그대로 돈다."""
-    base = json.loads((BASELINE_DIR / "v14_dev_m2_seed1_baseline.json").read_text(encoding="utf-8"))
-    base_cfg, cfg = base["metadata"]["run_config"], Worker(None).pipeline
-    for key, _label in CHANGE_NOTES:
-        if key in cfg:
-            assert cfg[key] == base_cfg[key], key
+@pytest.mark.parametrize("eol", [b"\n", b"\r\n"], ids=["LF", "CRLF"])
+def test_service_pipeline_config_is_the_measured_one(tmp_path, monkeypatch, eol):
+    """서비스가 처리 기록에 남기는 지문이 교체 판정에 쓴 후보의 v16 기록 셋과 같다 — 측정한 구성 그대로 돈다. 질문 파일의 지문만 줄바꿈을 맞춰
+    비교한다. Windows 에 새로 내려받으면 내용이 같아도 파일이 CRLF 라 지문이 달라진다."""
+    raw, copy = boundary.assets_sha256, tmp_path / "질문.toml"
+    copy.write_bytes(V17_1A2_QUESTIONS.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", eol))
+    monkeypatch.setattr(boundary, "assets_sha256", lambda: raw(copy))
+    got = json.loads(json.dumps(Worker(None).pipeline))
+    assert got["boundary"]["questions_sha256"] == raw(copy)
+    got["boundary"]["questions_sha256"] = lf_sha256(copy)
+    for path in load_criteria()["data"]["candidate_v16_logs"]:
+        rc = read(path)["metadata"]["run_config"]
+        m2, fix = rc["m2_overlay"], rc["fix_overlay"]
+        added = {"model": m2["model"], "m2": m2["m2"], "discard_fix_policy": fix["policy"],
+                 "boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": m2["boundary_questions_sha256"]}}
+        assert got == {k: rc[k] for k in run_config()} | added
+    assert checklist.assets_sha256("v1") not in json.dumps(got)   # 옛 판(v1)의 지문은 남지 않는다
 
 
 def test_reporters_are_the_measured_values():
@@ -138,7 +149,7 @@ def test_worker_triages_into_review(store):
     assert {f: v for f, v in rec["model_fields"].items() if f not in FREE_TEXT_FIELDS} == {f: v for f, v in model.items() if f not in FREE_TEXT_FIELDS}
     assert rec["model_fields"]["요약"] == item["input"]["title"]
     assert rec["model_fields"]["분류"] == item["labels"]["분류"][0]
-    assert rec["pipeline"] == json.loads(json.dumps(run_config(**SERVICE), ensure_ascii=False)) and rec["pipeline"]["model"] == SERVICE["model"]
+    assert rec["pipeline"] == json.loads(json.dumps(Worker(None).pipeline)) and rec["pipeline"]["model"] == SERVICE["model"]
     assert rec["routing"]["reason"] == routing.REASON
     assert client.prompts[0] == build_prompt(item)   # 측정한 프롬프트 그대로
 
@@ -160,17 +171,19 @@ def test_worker_uses_measured_model_and_options(store):
     assert client.calls[0] == (SERVICE["model"], OPTIONS, THINK)
 
 
-def test_record_says_exactly_what_was_run(store, monkeypatch):
+@pytest.mark.parametrize("model, m2", [("gemma4:12b", "v4"), ("qwen2.5:7b", "v1")], ids=["지금", "모델·M2 만 옛 값"])
+def test_record_says_exactly_what_was_run(store, monkeypatch, model, m2):
     """구성을 바꾸면 모델 호출과 처리 기록이 함께 바뀐다. v4 로 묻고 v1 지문을 남기는 일이 없다 (worker 설계 의도 2)."""
-    monkeypatch.setitem(SERVICE, "model", "gemma4:12b")
-    monkeypatch.setitem(SERVICE, "m2", "v4")
+    assert SERVICE == {"model": "gemma4:12b", "m2": "v4"}   # 교체 판정(보고서/v2.2.0_B_결과.md)을 통과한 구성
+    monkeypatch.setitem(SERVICE, "model", model)
+    monkeypatch.setitem(SERVICE, "m2", m2)
     client = RecordingClient()
     rec = store.get(triaged(store, next(i for i in DEV_ITEMS if i["labels"]["분류"] == ["결함"] and "Critical" not in i["labels"]["우선순위"]), client))
-    assert {c[0] for c in client.calls} == {"gemma4:12b"} == {rec["pipeline"]["model"]} and rec["pipeline"]["m2"] == "v4"
+    assert {c[0] for c in client.calls} == {model} == {rec["pipeline"]["model"]} and rec["pipeline"].get("m2", "v1") == m2
     asked = next(a for a in rec["result"]["attempts"] if a["kind"] == "critical_check")
-    assert asked["m2"] == "v4" and asked["answers"] == dict.fromkeys(checklist.spec("v4")["keys"], "아니오")   # 질문 7까지 답을 받았다
-    assert rec["pipeline"]["method_assets_sha256"] == checklist.assets_sha256("v4") != checklist.assets_sha256("v1")
-    assert rec["pipeline"]["critical_check_policy"] == checklist.spec("v4")["policy"]
+    assert asked.get("m2", "v1") == m2 and asked["answers"] == dict.fromkeys(checklist.spec(m2)["keys"], "아니오")   # v4 는 질문 7까지 답을 받았다
+    assert rec["pipeline"]["method_assets_sha256"] == checklist.assets_sha256(m2) and checklist.assets_sha256("v4") != checklist.assets_sha256("v1")
+    assert rec["pipeline"]["critical_check_policy"] == checklist.spec(m2)["policy"]
 
 
 def test_report_body_is_passed_as_data(store):

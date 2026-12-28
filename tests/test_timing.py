@@ -9,6 +9,7 @@ import random
 import re
 import sqlite3
 import subprocess
+import threading
 from collections import Counter
 
 import pytest
@@ -432,9 +433,14 @@ def test_serve_uses_the_criteria(folder, monkeypatch):
     monkeypatch.setattr(T, "load_criteria", lambda: {**CRITERIA, "data": {**CRITERIA["data"], "v18_out": str(folder)}})
     monkeypatch.setattr(T, "in_use", lambda: False)
     monkeypatch.setattr(T.uvicorn, "run", lambda app, **kw: got.update(kw, app=app))
+    asked, before = [], set(threading.enumerate())
+    monkeypatch.setattr("triage_service.worker.model_state", lambda: asked.append(1) or "missing")
     assert T.main(["serve"]) == 0 and got["host"] == "127.0.0.1"
     with TestClient(got["app"], **LOCAL) as c:
-        assert "idle = 30 * 1000" in c.get("/reports/1").text
+        page = c.get("/reports/1").text
+        assert not [t for t in set(threading.enumerate()) - before if t.name == "triage-worker"]
+    assert "idle = 30 * 1000" in page
+    assert asked == [] and "처리하지 못합니다" not in page and 'action="/model"' not in page   # 모델이 없는 PC 에서도 안내가 끼어들거나 느려지지 않는다
 
 
 def test_draft_has_no_default(capsys):

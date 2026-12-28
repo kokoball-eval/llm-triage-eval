@@ -32,6 +32,9 @@
 11. 작업자는 --check 와 --lan 준비보다 먼저 만든다. 만들 때 규칙·문구 파일을 읽으므로(worker 설계 의도 9·10) 깨진 파일을 --check 로도
    찾고, QR 코드를 보인 뒤에 멈추지 않는다. 만드는 것은 파일 읽기뿐이고 DB 의 건을 건드리거나 모델을 부르지 않는다. 그 일은 서버가 뜰
    때 start() 가 하므로 설계 의도 10 은 그대로다.
+12. 서버를 띄우기 직전에 AI 모델이 준비됐는지 한 번 보고, 아니면 작업 화면과 같은 안내를 이 창에도 적는다(app 설계 의도 40). 멈추지는 않는다.
+   작업자가 기다렸다가 이어서 처리하기 때문이다(worker 설계 의도 12). 둘러보다 돌아와 넘겨받은 작업자(9)가 이미 모델을 확인했으면 적지 않는다.
+   그 작업자는 더 기다리지 않아, 그사이 Ollama 가 꺼졌어도 "켜면 저절로 처리합니다"가 틀린 말이 된다.
 """
 
 import os
@@ -43,6 +46,7 @@ import psutil
 import segno
 import uvicorn
 
+from triage_eval.config import SERVICE
 from triage_service import assign, auth, config, intake, setup
 from triage_service.contracts import STATUSES
 from triage_service.bts import make_tracker, settings
@@ -50,7 +54,7 @@ from triage_service.intake import settings as intake_settings
 from triage_service.store import Store
 from triage_service.web.app import create_app
 from triage_service.web.setup_app import create_setup_app
-from triage_service.worker import Worker
+from triage_service.worker import DOWNLOAD, Worker, model_state
 
 
 def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
@@ -140,6 +144,11 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
     if in_use():
         print(f"포트 {config.PORT} 을 이미 쓰고 있습니다 — 이 서비스가 켜져 있으면 그 화면을 쓰고, 다른 프로그램이면 끈 뒤 다시 실행하세요")
         return 2
+    if worker.model != "ready" and (state := model_state()) != "ready":   # 설계 의도 12
+        print(("Ollama 가 꺼져 있어 리포트를 처리하지 못합니다 — 켜면" if state == "off" else
+               "AI 모델을 받는 중입니다 — 다 받으면" if DOWNLOAD.running else
+               f"AI 모델({SERVICE['model']})이 없어 리포트를 처리하지 못합니다 — 작업 페이지 위쪽의 [모델 받기]로 받으면")
+              + " 기다리던 리포트부터 저절로 처리합니다")
     print(f"작업 페이지: http://{config.HOST}:{config.PORT}  · BTS: {loaded['use']} ({config.mapping_path().name})  (종료: Ctrl+C)")
     again = {}
 

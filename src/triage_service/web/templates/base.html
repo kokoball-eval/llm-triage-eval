@@ -553,6 +553,12 @@
       t.addEventListener("click", e => { e.preventDefault(); scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
     })();
   </script>
-  <main{% if drawer %} class="wide"{% endif %}>{% block body %}{% endblock %}</main>
+  <main{% if drawer %} class="wide"{% endif %}>{% if waiting %}{# AI 모델을 기다리는 중 (app.py 설계 의도 40) #}<div class="box error" role="status">
+    {% if waiting == "off" %}<strong>Ollama 가 꺼져 있어 리포트를 처리하지 못합니다.</strong> 켜면 기다리던 리포트부터 저절로 처리합니다.
+    {% elif download.running or (download.percent == 100 and not download.error) %}{# 다 받고 작업자가 다시 볼 때까지(10초) 도 #}<strong>AI 모델을 받는 중입니다({{ download.percent }}%).</strong> 다 받으면 기다리던 리포트부터 저절로 처리합니다. 진행률은 화면을 새로 고치면 바뀝니다.
+    {% else %}<strong>AI 모델({{ model_name }})이 없어 리포트를 처리하지 못합니다.</strong> 받으면 기다리던 리포트부터 저절로 처리합니다.
+    {% if may_pull %}{% if download.error %}<p>받지 못했습니다. 인터넷 연결과 남은 저장 공간을 확인한 뒤 다시 눌러 주세요.</p><details><summary>자세한 내용</summary>{{ download.error }}</details>{% endif %}
+    <form method="post" action="/model" class="row"><input type="hidden" name="back" value="{{ sync_back or back or ("/reports/" ~ rec.id if rec else "") }}"><button type="submit">모델 받기</button></form>
+    {% else %}서버를 켠 PC 의 http://127.0.0.1:{{ PORT }} 에서 {{ "리더가 " if user and user.id }}받을 수 있습니다.{% endif %}{% endif %}</div>{% endif %}{% block body %}{% endblock %}</main>
 </body>
 </html>

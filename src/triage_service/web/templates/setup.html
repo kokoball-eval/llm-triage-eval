@@ -117,7 +117,7 @@
 {% if step == "done" %}
 <div class="box" role="status">설정을 저장했습니다. 잠시 뒤 버튼이 나오면 로그인하세요.</div>
 {% if download.running %}<p>AI 모델을 받는 중입니다({{ download.percent }}%). 다 받아야 리포트를 판단할 수 있습니다.</p>
-{% elif model != "ready" %}<p>AI 모델이 아직 없어 리포트를 판단하지 못합니다.<br>설치해 준 사람에게 이 PC 에서 <code>ollama pull {{ model_name }}</code> 를 실행해 달라고 하세요.</p>{% endif %}
+{% elif model != "ready" %}<p>AI 모델이 아직 없어 리포트를 판단하지 못합니다.<br>이 PC 에서 로그인하면 화면 위쪽에 할 일이 나옵니다.</p>{% endif %}
 <p class="row wait-server"><a class="button primary" href="/" data-go>로그인 화면으로</a></p>
 <p class="muted">함께 열린 검은 창을 닫으면 이 서비스도 꺼집니다. 다시 켜는 방법은 설치해 준 사람에게 물어보세요.</p>
 <details class="more"><summary>나중에 할 일 — 팀원 추가, 자동 배정</summary>

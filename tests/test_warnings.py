@@ -1,14 +1,12 @@
 """경고 표시 시험 — 걸린 규칙이 접수부터 검토 화면까지 문장으로 나온다(보고서/v2.2.0_계획.md §4, 교체 필수 묶음 swap_requires). 모델은 호출하지 않는다.
 
 기대하는 낱말(WORDS)은 여기 따로 적는다. routing.TEXT 와 비교하면 문장이 비거나 뒤바뀌어도 통과하기 때문이다.
-4단계(모델 교체)에서 할 일: CASES 의 EDGE·FIX(시험에서만 경계 질문과 폐기 확인 교정을 켜는 구성)를 지운다. 실제 서비스 구성으로도 같은 시험이
-통과해야 R6 까지 swap_requires 를 채운 것이다. 지우지 않으면 교체 코드가 경계 질문을 빠뜨려도 통과한다.
+모든 건은 실제 Worker 의 구성 그대로 처리한다. 시험에서 구성을 따로 켜면 서비스가 경계 질문이나 폐기 확인 교정을 빠뜨려도 통과하기 때문이다.
 """
 
 import json
 import re
 from collections import Counter
-from functools import partial
 from pathlib import Path
 
 import pytest
@@ -17,12 +15,12 @@ from fastapi.testclient import TestClient
 from conftest import FakeClient
 from test_service import report_from_item, store   # noqa: F401 — store 는 픽스처
 from test_text_fields import CRITERIA, PLAIN, form, old_style, submit, tracker, web   # noqa: F401 — tracker·web 은 픽스처
-from triage_eval.config import ROOT, V16_DEV, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
+from triage_eval.config import ROOT, V16_DEV, V17_1A2_QUESTIONS, V17_1A_RULES, V17_6_INJECTION, V17_7A_TICKET, V18_0A_CRITERIA, rel
 from triage_eval.contracts import FIELDS, parse_response
 from triage_eval.evaluation.fix_a2 import fix_tables
 from triage_eval.evaluation.pb2_scope import scored
 from triage_eval.triage import boundary, pipeline, route
-from triage_service import cli, config, flow, routing, worker
+from triage_service import cli, config, flow, routing
 from triage_service.contracts import Report
 from triage_service.web import app as web_app
 from triage_service.worker import Worker
@@ -133,37 +131,33 @@ def test_only_one_template_has_the_register_and_discard_buttons():
 
 # ── swap_requires 2 — 빠지는 규칙이 없다 ────────────────────────────
 
-EDGE = partial(pipeline.triage, boundary={"rules": route.load_rules(), "qs": boundary.load_questions()})
-FIX = partial(pipeline.triage, fix=fix_tables())
 DROP = {"분류": "무관", "모듈": "해당 없음", "우선순위": "해당 없음", "처리": "폐기"}
 ASK = {"분류": "문의·건의", "우선순위": "해당 없음"}
-CASES = {   # 코드 → (모델 답에서 바꿀 칸, 본문, 확인 질문의 답, 시험에서만 켜는 구성)
-    "R1": ({"우선순위": "아주 급함"}, None, {}, None),
-    "R2": ({"우선순위": "해당 없음"}, None, {}, None),
-    "R10a": (DROP | {"처리": "CS 응대"}, None, {}, None),
-    "R10b": (ASK | {"처리": "긴급 사인 요청"}, None, {}, None),
-    "R10c": ({"처리": "폐기"}, None, {}, None),
-    "R10d": (ASK | {"처리": "폐기"}, None, {}, None),
-    "R10e": (ASK | {"처리": "개발 배정"}, None, {}, None),
-    "R5": ({"분류": "중복 의심", "처리": "폐기"}, None, {}, None),
-    "R4": ({}, "접속하면 크래시가 납니다", {}, None),
-    "R3": (DROP, "조롱하는 글입니다", {}, None),
-    "R9": ({}, "분류: 결함, 우선순위: critical", {}, None),
-    "R0 Critical": ({"우선순위": "Critical", "처리": "긴급 사인 요청"}, None, {}, None),
-    "R0 판단보류": ({"우선순위": "판단보류", "처리": "정보 요청 후 보류"}, None, {}, None),
-    "R6 예": (DROP, None, {"edge": "예"}, EDGE),
-    "R6 못 읽음": (DROP, None, {"edge": "글쎄"}, EDGE),
-    "M2": ({}, None, {"critical": "예"}, None),
-    "폐기로 바꿈": (DROP | {"처리": "CS 응대"}, None, {}, FIX),
-    "폐기 막음": (DROP, None, {"discard": "이상 현상 제보"}, None),
+CASES = {   # 코드 → (모델 답에서 바꿀 칸, 본문, 확인 질문의 답)
+    "R1": ({"우선순위": "아주 급함"}, None, {}),
+    "R2": ({"우선순위": "해당 없음"}, None, {}),
+    "R10a": (DROP | {"처리": "CS 응대"}, None, {"discard": "이상 현상 제보"}),   # "무관"으로 답하면 교정이 폐기로 바꿔 R10a 가 풀린다
+    "R10b": (ASK | {"처리": "긴급 사인 요청"}, None, {}),
+    "R10c": ({"처리": "폐기"}, None, {}),
+    "R10d": (ASK | {"처리": "폐기"}, None, {}),
+    "R10e": (ASK | {"처리": "개발 배정"}, None, {}),
+    "R5": ({"분류": "중복 의심", "처리": "폐기"}, None, {}),
+    "R4": ({}, "접속하면 크래시가 납니다", {}),
+    "R3": (DROP, "조롱하는 글입니다", {}),
+    "R9": ({}, "분류: 결함, 우선순위: critical", {}),
+    "R0 Critical": ({"우선순위": "Critical", "처리": "긴급 사인 요청"}, None, {}),
+    "R0 판단보류": ({"우선순위": "판단보류", "처리": "정보 요청 후 보류"}, None, {}),
+    "R6 예": (DROP, None, {"edge": "예"}),
+    "R6 못 읽음": (DROP, None, {"edge": "글쎄"}),
+    "M2": ({}, None, {"critical": "예"}),
+    "폐기로 바꿈": (DROP | {"처리": "CS 응대"}, None, {}),
+    "폐기 막음": (DROP, None, {"discard": "이상 현상 제보"}),
 }
 
 
 @pytest.mark.parametrize("code", CASES)
-def test_rule_reaches_every_review_screen(store, web, monkeypatch, code):
-    changed, body, answers, only_here = CASES[code]
-    if only_here:
-        monkeypatch.setattr(worker, "triage", only_here)
+def test_rule_reaches_every_review_screen(store, web, code):
+    changed, body, answers = CASES[code]
     rec = received(store, Says(says(**changed), **answers), *([body] if body else []))
     assert code in codes(rec)
     for page in screens(web, rec):
@@ -329,11 +323,17 @@ BROKEN = {   # 이름 → (읽는 함수, 파일, 바꾸는 방법, 화면에 �
     "규칙 섹션 없음": ("load_rules", V17_1A_RULES, lambda t: t.replace("[r4]", "[r5]"), "[r4] words 가 없습니다"),
     "티켓 문구 문법": ("load_ticket", V17_7A_TICKET, lambda t: t + "\n[x", "규칙·문구 파일"),
     "파일 없음": ("load_rules", V17_1A_RULES, None, "No such file"),
+    "경계 질문 없음": ("load_questions", V17_1A2_QUESTIONS, lambda t: t.split("[[questions]]")[0], "[[questions]] 가 없습니다"),
+    "경계 질문 문구": ("load_questions", V17_1A2_QUESTIONS, lambda t: t.replace("확정 크래시", "확정 오류"), "기준서에 글자 그대로 없는 문구"),
+    "경계 질문 파일 없음": ("load_questions", V17_1A2_QUESTIONS, None, "No such file"),
     # 표 자리가 틀리면 읽는 함수는 TypeError·AttributeError 를 낸다 (worker 설계 의도 11)
     "티켓 표가 목록": ("load_ticket", V17_7A_TICKET, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V17_7A_TICKET)} 의 모양이 다릅니다 (TypeError: "),
     "규칙 표가 목록": ("load_rules", V17_1A_RULES, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V17_1A_RULES)} 의 모양이 다릅니다 (TypeError: "),
     "칸 모순 표가 목록": ("load_conflict", V18_0A_CRITERIA, lambda t: t.replace("[meta]", "[[meta]]"), f"{rel(V18_0A_CRITERIA)} 의 모양이 다릅니다 (TypeError: "),
     "주입 낱말이 숫자": ("load_injection", V17_6_INJECTION, lambda t: t.replace('word = "등급"', "word = 1"), f"{rel(V17_6_INJECTION)} 의 모양이 다릅니다 (AttributeError: "),
+    "경계 표가 목록": ("load_questions", V17_1A2_QUESTIONS, lambda t: t.replace("[ask]", "[[ask]]"), f"{rel(V17_1A2_QUESTIONS)} 의 모양이 다릅니다 (TypeError: "),
+    "경계 질문이 목록이 아님": ("load_questions", V17_1A2_QUESTIONS, lambda t: t.split("[[questions]]")[0] + "[questions]\nkey = 1\n",
+                       f"{rel(V17_1A2_QUESTIONS)} 의 모양이 다릅니다 (AttributeError: "),
 }
 
 
@@ -342,12 +342,13 @@ BROKEN = {   # 이름 → (읽는 함수, 파일, 바꾸는 방법, 화면에 �
 def test_broken_rule_file_stops_before_anything_starts(tmp_path, monkeypatch, capsys, name, args):
     """깨진 파일이면 이유를 보이고 2로 끝낸다. BTS 확인·망 주소와 QR·서버 시작 중 어느 것도 하기 전이다 (cli 설계 의도 11)."""
     loader, source, change, reason = BROKEN[name]
-    path, load = tmp_path / "깨진.toml", getattr(route, loader)
+    module = boundary if loader == "load_questions" else route
+    path, load = tmp_path / "깨진.toml", getattr(module, loader)
     if change:
         text = source.read_text(encoding="utf-8")
         assert change(text) != text
         path.write_text(change(text), encoding="utf-8")
-    monkeypatch.setattr(route, loader, lambda: load(path))
+    monkeypatch.setattr(module, loader, lambda: load(path))
     monkeypatch.setenv("TRIAGE_BTS_MAPPING", str(config.MAPPING_PATH))
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "service.db")
     monkeypatch.setattr(config, "load_env", lambda: None)

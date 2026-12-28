@@ -1,7 +1,7 @@
 """운용 점검 시험 — 시작 조건, 120건 집계, 판정, 쉰 뒤 1건 (보고서/v2.2.0_계획.md §2.4). 모델은 호출하지 않는다.
 
-공개된 개발용 글과 가짜 모델로 돌린다. 실제 v18 파일과 결과 폴더는 건드리지 않는다. 서비스를 아직 바꾸지 않았으므로 candidate 준비물이 작업자에
-후보 구성을 넣는다. 교체 커밋에서는 그 준비물의 구성을 지우고 실제 서비스 구성으로 같은 시험을 통과해야 한다.
+공개된 개발용 글과 가짜 모델로 돌린다. 실제 v18 파일과 결과 폴더는 건드리지 않는다. 구성은 실제 Worker 의 것 그대로다. 옛 구성이 거부되는지 볼 때만
+잠시 옛 값을 넣는다.
 """
 
 import copy
@@ -18,11 +18,10 @@ from fastapi.testclient import TestClient
 
 from conftest import DEV, FakeClient
 from triage_eval import llm
-from triage_eval.config import V17_1A2_QUESTIONS
+from triage_eval.config import SERVICE, V17_1A2_QUESTIONS
 from triage_eval.evaluation.criteria import lf_sha256
-from triage_eval.evaluation.fix_a2 import fix_tables
-from triage_eval.evaluation.swap import load_criteria, read, stale
-from triage_eval.triage import boundary, checklist, route
+from triage_eval.evaluation.swap import load_criteria, stale
+from triage_eval.triage import boundary
 from triage_eval.triage.pipeline import run_config
 from triage_service import config, flow
 from triage_service import operation as O
@@ -33,7 +32,7 @@ from triage_service.worker import Worker
 
 CRITERIA = load_criteria()
 CAND, OP = CRITERIA["candidate"], CRITERIA["operation"]
-SETUP = {"model": CAND["model"], "m2": CAND["m2"], "boundary": {"rules": route.load_rules(), "qs": boundary.load_questions()}, "fix": fix_tables()}
+SETUP = Worker(None).setup
 SEC = 10**9
 STAGES = ("답", "칸 재요청", "Critical 확인", "폐기 확인", "0-a2 교정", "경계 질문")
 
@@ -123,13 +122,9 @@ def ready(monkeypatch, tmp_path):
 
 @pytest.fixture
 def candidate(monkeypatch):
-    """교체한 뒤의 작업자. 돌려주는 함수에 가짜 모델을 넣는다."""
+    """실제 서비스 구성의 작업자. 돌려주는 함수에 가짜 모델을 넣는다."""
     real, model = Worker.__init__, []
-
-    def init(self, store, client_factory=None):
-        real(self, store, client_factory or (lambda: model[-1]))
-        self.setup, self.pipeline = SETUP, run_config(**SETUP)
-    monkeypatch.setattr(Worker, "__init__", init)
+    monkeypatch.setattr(Worker, "__init__", lambda self, store, client_factory=None: real(self, store, client_factory or (lambda: model[-1])))
     return lambda m: model.append(m) or m
 
 
@@ -146,15 +141,17 @@ def few(c: dict, model: Model) -> dict:
 
 # ── 시작 조건 ────────────────────────────────────────────────
 
-def test_service_before_the_swap_is_refused_without_asking_ollama_or_writing(monkeypatch, capsys):
-    """지금 서비스 구성(qwen2.5:7b, M2 v1)에서는 실제 명령이 아무것도 하지 않고 끝난다. 교체 커밋에서는 구성을 되돌려 놓고 확인하도록 고친다."""
+def test_other_service_setup_is_refused_without_asking_ollama_or_writing(monkeypatch, capsys):
+    """서비스를 옛 구성(qwen2.5:7b, M2 v1)으로 되돌리면 실제 명령이 아무것도 하지 않고 끝난다."""
+    monkeypatch.setitem(SERVICE, "model", "qwen2.5:7b")
+    monkeypatch.setitem(SERVICE, "m2", "v1")
     folder = O.ROOT / CRITERIA["data"]["v18_out"]
     before = sorted(folder.iterdir()) if folder.exists() else None
     for name in ("items", "not_ready", "run"):
         monkeypatch.setattr(O, name, lambda *a, name=name: pytest.fail(f"{name} 까지 가면 안 된다"))
     assert O.main([]) == 2
     out = capsys.readouterr().out
-    assert all(line in out for line in ("model: 서비스 qwen2.5:7b, 후보 gemma4:12b", "m2: 서비스 v1, 후보 v4", "boundary: 서비스 False", "fix_a2: 서비스 False"))
+    assert "model: 서비스 qwen2.5:7b, 후보 gemma4:12b" in out and "m2: 서비스 v1, 후보 v4" in out and out.count("서비스 구성이 후보가 아닙니다") == 2
     assert "만든 파일은 없습니다" in out and (sorted(folder.iterdir()) if folder.exists() else None) == before
 
 
@@ -240,19 +237,7 @@ def test_unknown_option_does_not_start(monkeypatch):
             O.main(args)
 
 
-# ── 후보 구성의 지문 ───────────────────────────────────────────
-
-def test_candidate_fingerprint_matches_the_measured_logs():
-    """후보 구성의 지문은 판정에 쓴 v16 기록 셋의 구성과 같고, 지금 판(v1)의 지문은 남지 않는다 (pipeline 설계 의도 16)."""
-    got = json.loads(json.dumps(run_config(**SETUP)))
-    for path in CRITERIA["data"]["candidate_v16_logs"]:
-        rc = read(path)["metadata"]["run_config"]
-        m2, fix = rc["m2_overlay"], rc["fix_overlay"]
-        added = {"model": m2["model"], "m2": m2["m2"], "discard_fix_policy": fix["policy"],
-                 "boundary": {"policy": "보고서/v1.7_1a2_계획.md", "questions_sha256": m2["boundary_questions_sha256"]}}
-        assert got == {k: rc[k] for k in run_config()} | added
-    assert checklist.assets_sha256("v1") not in json.dumps(got) and got["critical_check_policy"] == checklist.spec("v4")["policy"]
-
+# ── 기본 구성의 지문 (서비스 구성의 지문은 tests/test_service.py) ───────────────────────────────────────────
 
 def test_default_fingerprint_keeps_its_shape():
     """인자를 주지 않으면 회귀 게이트와 비교하던 여덟 칸 그대로다."""

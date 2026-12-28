@@ -8,6 +8,9 @@
   httpx·httpx2 의 실제 전송을 막는다. 소켓이 아니라 전송 단계에서 막는 것은 Windows 의 비동기 처리가 내부적으로
   127.0.0.1 에 접속하기 때문이다(127.0.0.1 을 열어 두면 로컬 Redmine 도 열린다). 녹화 응답(MockTransport)·화면 시험
   (TestClient)은 다른 전송이라 그대로 돈다.
+- 작업자가 처리하기 전에 보는 모델 준비 확인(worker 설계 의도 12)은 "준비됨"으로 답한다(model_is_ready). 실제로 물으면 위의 차단 때문에
+  "off" 가 되어 작업자가 끝없이 기다린다. 작업자가 부르는 이름만 바꾸므로, 함수를 가져다 부르는 시험(test_setup.py)·첫 실행 화면·cli 는 실제
+  함수를 본다. 기다리는 시험(test_model_wait.py)은 이 값을 다시 바꾼다.
 """
 
 import json
@@ -27,6 +30,12 @@ def no_auto_sync(monkeypatch):
     from triage_service import config
     monkeypatch.setattr(config, "AUTO_SYNC_MINUTES", None)
     monkeypatch.setattr(config, "USERS_PATH", config.ROOT / "설정" / "시험에서는_없는_사용자.toml")   # 이 PC 의 실제 사용자 파일이 시험에 끼지 않게
+
+
+@pytest.fixture(autouse=True)
+def model_is_ready(monkeypatch):
+    from triage_service import worker
+    monkeypatch.setattr(worker, "model_state", lambda: "ready")
 
 
 def _refuse(self, request, *args, **kwargs):

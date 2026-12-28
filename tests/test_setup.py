@@ -99,14 +99,14 @@ class Listing:
 
 
 def test_model_state_reads_only_the_installed_list():
-    assert model_state(lambda: Listing("gemma4:12b", "qwen2.5:7b")) == "ready"
-    assert model_state(lambda: Listing("qwen2.5:14b")) == "missing"
+    assert model_state(lambda: Listing("qwen2.5:7b", SERVICE["model"])) == "ready"
+    assert model_state(lambda: Listing("qwen2.5:7b", SERVICE["model"] + "-q8")) == "missing"   # 옛 모델이나 이름이 비슷한 모델만 있는 PC
     assert model_state() == "off"   # 연결 실패(시험에서는 실제 HTTP 가 막혀 있다)
 
 
 def test_model_state_does_not_wait_forever_for_a_stuck_server(monkeypatch):
     asked = []
-    monkeypatch.setattr(worker.llm.ollama, "Client", lambda **k: asked.append(k) or Listing("qwen2.5:7b"))
+    monkeypatch.setattr(worker.llm.ollama, "Client", lambda **k: asked.append(k) or Listing(SERVICE["model"]))
     assert model_state() == "ready" and asked == [{"timeout": 3}]
 
 
@@ -130,7 +130,7 @@ def test_missing_model_opens_its_step_first_and_can_be_done_later(paths, monkeyp
     assert opened(page) == "AI 모델 준비" and said in page and "연습용 (실제 등록 안 함)" in page and opened(c.get("/setup").text) == "AI 모델 준비"
     now[0] = "ready"
     page = c.get("/setup").text   # [다시 확인] — 하던 단계로 이어진다
-    assert opened(page) == "프로젝트 고르기" and "qwen2.5:7b 준비됨" in page and "2 / 4" in page
+    assert opened(page) == "프로젝트 고르기" and f"{SERVICE['model']} 준비됨" in page and "2 / 4" in page
 
 
 def test_continuing_after_the_model_arrived_does_not_say_it_is_missing(paths, monkeypatch):
@@ -185,13 +185,13 @@ def test_model_is_downloaded_by_a_button_while_setup_goes_on(paths, monkeypatch)
     c.post("/setup/start", data={"choice": "pull"})
     assert site.halfway.wait(5)
     page = c.post("/setup/start", data={"choice": "pull"}).text   # 두 번 눌러도 하나만 받는다
-    assert site.asked == [("qwen2.5:7b", True)] and opened(page) == "AI 모델 준비"
+    assert site.asked == [(SERVICE["model"], True)] and opened(page) == "AI 모델 준비"
     assert 'value="25"' in page and "1.0 / 4.0GB" in page and 'content="5;url=/setup"' in page and 'value="pull"' not in page
     page = c.post("/setup/start", data={"choice": "later"}).text   # [받는 동안 나머지 먼저 하기]
     assert opened(page) == "Jira 나 Redmine 연결" and "받는 중 25%" in page and "진행 보기" in page and 'http-equiv="refresh"' not in page   # 쓰던 글이 지워지지 않게
     finish_pulling(site)
     now[0] = "ready"
-    assert "qwen2.5:7b 준비됨" in c.get("/setup").text
+    assert f"{SERVICE['model']} 준비됨" in c.get("/setup").text
 
 
 def test_check_download_and_screen_follow_the_service_model(paths, monkeypatch):

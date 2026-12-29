@@ -30,7 +30,12 @@
 11. (v1.8 0-0) 엔진 정보를 알려 주는 클라이언트(llm.PolyStrata)면 모델을 내리기 전에 engine 으로 남긴다. 실행 도중 재적재와
    시작 옵션을 나중에 확인할 수 있어야 하고, Ollama 실행의 기록 모양은 바뀌지 않아야 하기 때문이다.
 12. (v1.8 1-c) run() 은 M2 판(m2)과 0-a2 교정(fix)을 그대로 파이프라인에 넘긴다. 학습한 모델은 첫 생성부터 새로 부르므로, 기록에 단계를
-   덧붙이지 않고 평가 기준 구성을 한 번에 돌리기 위해서다(triage-1-c 가 쓴다). 기본값이면 부르는 단계와 기록 모양이 예전과 같다.
+   덧붙이지 않고 평가 기준 구성을 한 번에 돌리기 위해서다(triage-1-c 가 쓴다). 기본값이면 부르는 단계와 run_config 가 예전과 같다.
+13. (v2.3.0) --m2·--fix 는 설계 의도 12의 두 인자를 명령줄에 잇기만 한다. 서비스와 같은 구성(--m2 v4 --boundary --fix)을 다른 모델·다른
+   PC(Colab)에서 재려고 실행 코드를 따로 만들면, 무엇이 결과를 바꿨는지 알 수 없기 때문이다.
+14. (v2.3.0) 본 루프의 모든 모델 호출을 세어 metadata 의 subcall_audit 에 남긴다. 문항별 기록에는 재요청의 로드 시간과 첫 생성 말고
+   다른 호출의 생각 글자 수가 없어, 재적재(OBS-005)와 생각 누수가 0건이었는지 나중에 확인할 수 없다. pipeline 의 기록 모양은 서비스도
+   쓰므로 바꾸지 않고, 호출을 그대로 넘기는 클라이언트(CallAudit)로 센다. 워밍업은 모델을 올리는 호출이라 세지 않는다.
 """
 
 import argparse
@@ -43,9 +48,10 @@ from triage_eval import llm
 from triage_eval.config import DEV_INPUTS, MODEL, MODEL_PROFILES, OPTIONS, REPEAT, RUNS_DIR, THINK_NUM_PREDICT, rel
 from triage_eval.evaluation import release
 from triage_eval.evaluation.environment import snapshot
-from triage_eval.evaluation.gate import dataset_sha256
+from triage_eval.evaluation.fix_a2 import fix_tables
+from triage_eval.evaluation.gate import RELOAD_SEC, dataset_sha256
 from triage_eval.triage.pipeline import run_config, triage
-from triage_eval.triage import boundary as boundary_q, cases as case_q, route
+from triage_eval.triage import boundary as boundary_q, cases as case_q, checklist, route
 from triage_eval.triage.prompt import PROMPT_VERSION, PROMPTS
 
 
@@ -70,6 +76,30 @@ def options_for(seed: int | None, run_idx: int) -> dict:
     return dict(OPTIONS) if seed is None else {**OPTIONS, "seed": seed + run_idx - 1}
 
 
+class CallAudit:
+    """설계 의도 14 — 모델 호출을 그대로 넘기면서 호출 수·실패·재적재·비어 있는 로드 시간·생각 출력을 센다."""
+
+    def __init__(self, client):
+        self.client = client
+        self.counts = {"calls": 0, "failed": 0, "reloaded": 0, "load_none": 0, "thinking": 0}
+
+    def __getattr__(self, name):   # ps 등은 그대로
+        return getattr(self.client, name)
+
+    def generate(self, *args, **kw):
+        self.counts["calls"] += 1
+        try:
+            answer = self.client.generate(*args, **kw)
+        except Exception:
+            self.counts["failed"] += 1
+            raise   # 실패 기록은 llm.generate 가 남긴다
+        load = answer.get("load_duration", 0)   # llm.generate 와 같은 규칙 — None 은 재적재를 확인할 수 없는 호출(ISSUE-018)
+        self.counts["load_none"] += load is None
+        self.counts["reloaded"] += load is not None and round(load / 1e9, 3) > RELOAD_SEC
+        self.counts["thinking"] += bool(answer.get("thinking"))
+        return answer
+
+
 def run(client, dataset: dict, split: str, seed: int | None, repeat: int, environment: dict, model: str = MODEL,
         prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False, cases_k: int = 0,
         boundary: bool = False, m2: str = "v1", fix: dict | None = None) -> dict:
@@ -92,11 +122,11 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     llm.unload(client, model)   # 설계 의도 2
     warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
     print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
-    results = []
+    results, audit = [], CallAudit(client)   # 설계 의도 14
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
         for n, item in enumerate(items, start=1):
-            res = triage(client, item, opts, model, prompt, think, cases, bq, m2, fix)
+            res = triage(audit, item, opts, model, prompt, think, cases, bq, m2, fix)
             results.append({
                 "eval_id": f"{model.replace(':', '_')}_{item['id']}_run{run_idx}",
                 "model": model, "run_index": run_idx, "item_id": item["id"],
@@ -113,7 +143,8 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     return {
         "metadata": {"project": dataset["name"], "dataset_version": dataset["version"],
                      "executed_at": datetime.now().isoformat(), "models": [model],
-                     "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config, **engine},
+                     "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config,
+                     "subcall_audit": audit.counts, **engine},
         "warmup_runs": [{"model": model, "is_warmup": True, **warmup}],
         "results": results,
     }
@@ -134,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--think", action="store_true", help="(v1.7 2-1) 첫 생성에만 생각을 켬")
     p.add_argument("--cases", type=int, default=0, help="(v1.7 3) 첫 생성에 비슷한 사례 K건을 넣음")
     p.add_argument("--boundary", action="store_true", help="(v1.7 3) 경계 상황 질문(R6)을 실시간으로 묻기")
+    p.add_argument("--m2", choices=sorted(checklist.VERSIONS), default="v1", help="(v2.3.0) Critical 확인 질문(M2)의 판 (기본: v1, 서비스는 v4)")
+    p.add_argument("--fix", action="store_true", help="(v2.3.0) 폐기 확인 연동 교정(0-a2)을 실시간으로 묻기")
     p.add_argument("--strict-env", action="store_true", help="측정 환경 경고가 있으면 실행하지 않음")
     p.add_argument("--out-dir", type=Path, default=RUNS_DIR)
     args = p.parse_args(argv)
@@ -166,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\n=== {args.model} × {len(items)}문항({args.split}) × {args.repeat}회 ===")
     log = run(client, dataset, args.split, args.seed, args.repeat, environment, args.model, args.prompt, args.half, args.think,
-              args.cases, args.boundary)
+              args.cases, args.boundary, args.m2, fix_tables() if args.fix else None)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out = args.out_dir / f"run_{args.split}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     out.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")

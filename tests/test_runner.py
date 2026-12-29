@@ -56,6 +56,7 @@ def test_run_writes_log_comparable_with_gate_baseline(run_fake):
     for key, _label in g.SAME_DATA + g.CHANGE_NOTES:
         assert cfg[key] == base_cfg[key], key
     assert cfg["seeds"] == base_cfg["seeds"] == {"1": 1, "2": 2}
+    assert not {"m2", "boundary", "discard_fix_policy"} & set(cfg)   # 설계 의도 13 — 옵션을 주지 않으면 더한 단계가 없다
     assert len(log["results"]) == 126 and all(r["split"] == "dev" for r in log["results"])
 
 
@@ -65,6 +66,60 @@ def test_run_unloads_model_before_and_after(run_fake):
     run_fake(client)
     assert client.calls[0] == "unload" and client.calls[-1] == "unload"
     assert client.calls.count("unload") == 2
+
+
+class FaultyClient(FakeClient):
+    """한 단계의 호출에만 이상을 심는다. 나머지는 로드 시간이 딱 1.0초(재적재 아님)이고, 워밍업은 모델을 올리느라 9초가 걸린다."""
+
+    def __init__(self, stage=None, fault=None, **kw):
+        super().__init__(**kw)
+        self.stage, self.fault, self.hit = stage, fault, 0
+
+    def generate(self, model, prompt, options=None, think=None, keep_alive=None, format=None):
+        answer = super().generate(model, prompt, options, think, keep_alive, format)
+        if keep_alive == 0:
+            return answer
+        if prompt.endswith("워밍업 입력"):
+            return {**answer, "load_duration": 9 * 10**9}
+        stage = ("first" if format is None else "critical_check" if "[Critical 확인 질문]" in prompt else
+                 "boundary" if "[경계 상황 확인 질문]" in prompt else "discard" if set(format["properties"]) == {"판정"} else "retry")
+        answer["load_duration"] = 10**9
+        if stage != self.stage:
+            return answer
+        self.hit += 1
+        if self.fault == "failed":
+            raise RuntimeError("호출 실패")
+        return {**answer, **{"reloaded": {"load_duration": 1_001_000_000}, "load_none": {"load_duration": None},
+                             "thinking": {"thinking": "생각"}}[self.fault]}
+
+
+# A16 은 무관인데 폐기가 아니라 0-a2 질문을, A17 은 폐기 확인을, S01 은 우선순위가 허용 값이 아니어서 재요청을 부른다
+AUDIT_ITEMS = {"A16": {"처리": "CS 응대"}, "A17": {}, "S01": {"우선순위": "높음"}, "B06": {}}
+
+
+def audited(stage=None, fault=None):
+    data = json.loads(DEV_INPUTS.read_text(encoding="utf-8"))
+    data["items"] = [i for i in data["items"] if i["id"] in AUDIT_ITEMS]
+    client = FaultyClient(stage, fault, override=AUDIT_ITEMS)
+    log = runner.run(client, data, "dev", 1, 2, {}, boundary=True, m2="v4", fix=runner.fix_tables())
+    return client, log["metadata"]["subcall_audit"], log["results"]
+
+
+def test_audit_counts_every_call_in_the_main_loop():
+    """설계 의도 14 — 센 호출 수가 문항별 기록에 남은 호출 수와 같다. 로드 시간이 딱 1.0초인 호출과 워밍업(9초)은 재적재가 아니다."""
+    _, audit, results = audited()
+    kinds = [a["kind"] for r in results for a in r["attempts"]] + ["boundary" for r in results if "boundary" in r]
+    assert set(kinds) == {"first", "retry", "critical_check", "discard_check", "discard_fix", "boundary"}
+    assert audit == {"calls": len(kinds), "failed": 0, "reloaded": 0, "load_none": 0, "thinking": 0}
+
+
+@pytest.mark.parametrize("fault", ["failed", "reloaded", "load_none", "thinking"])
+@pytest.mark.parametrize("stage", ["first", "retry", "critical_check", "discard", "boundary"])
+def test_audit_catches_a_fault_in_each_stage(stage, fault):
+    """설계 의도 14 — 어느 단계에서 생긴 이상이든 그 칸에만, 생긴 수만큼 잡힌다. 실패해도 실행은 끝까지 간다."""
+    client, audit, results = audited(stage, fault)
+    assert client.hit > 0 and len(results) == 2 * len(AUDIT_ITEMS)
+    assert {k: v for k, v in audit.items() if v and k != "calls"} == {fault: client.hit}
 
 
 def test_run_then_score_end_to_end(run_fake):

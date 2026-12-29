@@ -1,0 +1,81 @@
+# v2.3.0 Colab L4(24GB) 참고선 본 측정 기준 — 확정 (2026-12-29 검토자 승인·독립 감사 통과)
+# 별도 브랜치(colab-v230)에 계획서와 함께 먼저 커밋한 뒤 실행하며, 결과를 본 뒤 고치지 않는다.
+# 계획: 보고서/v2.3.0/v2.3.0_colab_계획.md
+
+[meta]
+version = "2.3.0-colab"
+plan = "보고서/v2.3.0/v2.3.0_colab_계획.md"
+role = "reference_only"          # A-0 게이트 및 G-1~G-3 판정에 섞지 않는 독립 참고선 전용
+affects_release_gate = false
+sealed_sets = "쓰지 않음"
+deviations_from_parent = [
+    "A100_to_L4_24GB_after_probe",
+    "defer_probes_and_D2C_rubric_to_v2.3.0_비교_기준.toml",
+]
+
+[pipeline]
+prompt = "v2.3"
+m2 = "v4"
+boundary = true
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+boundary_questions_sha256 = "ec8e6b3286db1379a5e7a356d05d6c5252fcf996088c54a21bcdf06e228fc41c"
+fix_a2 = true
+fix_criteria = "기준/v1.8_0-a2_기준.toml"
+think = false
+temperature = 0.2
+num_predict = 512
+num_ctx = 8192
+
+[data]
+dataset = "데이터/평가셋/개발용_200건_v16.json"
+dataset_sha256 = "66c5d943efa2094236ca1b1f2f9fde5778259131f107f42ab94af1f1c6655833"
+split = "dev"
+seed = 1
+repeat = 2
+halves = [0, 1]
+responses = 400
+ollama_version = "0.40.21"
+gpu = "NVIDIA L4 (24GB)"
+out_dir = "데이터/실행기록/v23_colab"
+
+[baseline]
+local_12b_log = "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json"
+local_12b_sha256 = "73f997db5988f88761ff66a73ad7cbb38acb6a2d466e78e4cbcf239c1e7fc24b"
+local_12b_digest = "6114515d63c1"
+local_12b_pipeline = "v2.3+m2v4+boundary+0-a2"
+prev_7b_log = "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json"
+prev_7b_sha256 = "32ae168bc3e99cc036511c8cb0483f774c9792f33b19b7623a3fb32c447815c7"
+prev_7b_digest = "845dbda0ea48"
+prev_7b_pipeline = "v2.3+m2v1 (reference_only_different_pipeline)"
+
+[[candidates]]
+rank = 1
+model = "gemma4:31b-it-q4_K_M"
+digest = "17ba34c06c80"
+required_ollama_probe = "passed"
+
+[[candidates]]
+rank = 2
+model = "qwen3.6:27b-q4_K_M"
+digest = "3a40c32f1450"
+required_ollama_probe = "verify_on_warmup"
+
+[validity]
+max_call_failures = 0
+max_reloads = 0
+reload_sec = 1.0                 # 저장소 공통 OBS-005 (gate.py:37 RELOAD_SEC = 1.0)
+forbid_none_load_duration = true # ISSUE-018: load_duration_sec is None 금지
+check_all_subcalls = true        # 첫 생성 + 재요청 + M2 v4 + 폐기 확인 + 0-a2 + 경계 질문 전체
+max_thinking_chars = 0
+record_nvidia_smi_vram_at_num_ctx = 8192   # OBS-003 교차 확인
+require_same_half_metadata = true
+require_disjoint_complete_halves = true    # half 0 ∩ half 1 = ∅, 합집합 = V16_DEV (400응답)
+allow_missing_out_dir_before_run = true
+verify_linux_strict_env = true
+obs_004_split_order_caveat = true
+strict_env = true
+
+[branching]
+candidates = ["C-1", "C-2", "C-3", "C-4"]
+cross_check_halves = [0, 1]
+reference_only = true

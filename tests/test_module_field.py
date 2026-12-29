@@ -3,6 +3,7 @@
 체크박스 값은 브라우저처럼 화면에 놓인 순서로 보낸다. 다른 시험은 모델이 쓴 순서대로 보내고 있어 이 결함을 잡지 못했다.
 """
 
+import json
 import re
 
 import pytest
@@ -45,7 +46,7 @@ def checked(html: str) -> list[str]:
 
 
 def team(html: str) -> str:
-    return re.search(r"규칙대로 — 지금 값으로는 ([^<]+)</option>", html)[1].strip()
+    return re.search(r'name="team".*?규칙대로 — ([^<]+)</option>', html, re.S)[1].strip()
 
 
 def send(c, rid, picked, **changed):
@@ -67,6 +68,9 @@ def test_untouched_modules_go_to_the_team_on_the_page(store, module, final, to):
         page = c.get(f"/reports/{rid}").text
         again = send(c, rid, checked(page), 우선순위="")
         panel = c.get(f"/mine?open={rid}").text   # 내 업무 처리 패널
+        for html in (page, panel, again.text):   # 칸을 고칠 때 스크립트가 찾아보는 값도 같은 순서·같은 팀이다(app 설계 의도 16)
+            d = json.loads(re.search(r"d = (\{.*\});", html)[1])
+            assert (list(dict.fromkeys(d["first"])), d["start"]) == (final.split(" / "), to)
         assert again.status_code == 422 and team(page) == team(panel) == team(again.text) == to and f"처음 값: {module}" not in again.text
         assert send(c, rid, checked(again.text)).status_code == 303
     rec = store.get(rid)

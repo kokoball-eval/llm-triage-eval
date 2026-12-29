@@ -314,7 +314,7 @@ def test_refilled_text_is_not_shown_as_edited_after_a_failed_registration(store,
     rec = failed_once(web, store, tracker, rid, 처리="정보 요청 후 보류")
     assert rec["final_fields"][MISSING] == ASK_A != rec["model_fields"][MISSING] and edited(rec) == ["처리"]
     for page in (web.get(f"/reports/{rid}").text, web.get(f"/mine?open={rid}").text):
-        assert page.count("(처음 값:") == 1 and "(처음 값: 등록(재현 대기))" in page
+        assert page.count("처음 값:") == 1 and "처음 값: 등록(재현 대기)<" in page
         assert "그대로 두면 등록할 때" in page and "직접 고친 글이라" not in page
     submit(web, store, rid, 처리="등록(재현 대기)")
     assert store.get(rid)["final_fields"][MISSING] == NONE and store.get(rid)["edits"] == []
@@ -344,9 +344,9 @@ def test_text_edited_on_a_rejected_form_is_still_human_text(store, web, tracker)
     tracker.down = False
     rid = triaged(store, client=Marked(**PLAIN))
     page = submit(web, store, rid, **{MISSING: f" {NONE} ", "우선순위": "엉터리"}).text
-    assert "그대로 두면 등록할 때" in page and page.count("(처음 값:") == 1                        # 앞뒤 공백만 다르면 고친 것이 아니다
+    assert "그대로 두면 등록할 때" in page and page.count("처음 값:") == 1                         # 앞뒤 공백만 다르면 고친 것이 아니다
     page = submit(web, store, rid, **{MISSING: "서버 로그 확인", "우선순위": "엉터리"}).text
-    assert "직접 고친 글이라" in page and f"(처음 값: {NONE})" in page
+    assert "직접 고친 글이라" in page and f"처음 값: {NONE}<" in page
     submit(web, store, rid, **{MISSING: "서버 로그 확인", "처리": "정보 요청 후 보류"})
     rec = store.get(rid)
     assert rec["final_fields"][MISSING] == "서버 로그 확인" and edited(rec) == ["처리", MISSING]

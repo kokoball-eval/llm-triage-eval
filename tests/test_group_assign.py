@@ -4,14 +4,17 @@
 """
 
 import json
+import re
+from itertools import product
 
 import pytest
 from fastapi.testclient import TestClient
 
 from conftest import FakeClient
-from test_bts import MAPPING, adapter
+from test_bts import MAPPING, FlakyTracker, adapter
 from test_qa import register
 from test_service import DEV_ITEMS, triaged
+from triage_eval.contracts import ENUMS, MODULES, NO_MODULE
 from triage_service import assign, flow, qa, review
 from triage_service.bts.fake import FakeTracker
 from triage_service.contracts import IN_DEV, QA_REVIEW, Member, TrackerError
@@ -178,18 +181,78 @@ def test_web_review_shows_members_and_takes_choice(store):
     data = form(store, rid, 처리="개발 배정", 모듈=["결제·재화"])
     page = client.post(f"/reports/{rid}/register", data={**data, "member": "없는사람"})
     assert page.status_code == 422 and "구성원이 아닙니다" in page.text
+    assert '<details class="more plan" open>' in page.text and re.search(r'id="member"[^>]* aria-invalid="true"', page.text)   # 접힌 칸의 오류는 펴서 보인다
     assert "서버팀원 (미해결 0건)" in page.text and "규칙대로 — 서버팀장" in page.text
     client.post(f"/reports/{rid}/register", data={**data, "member": "서버팀원"})
     rec = store.get(rid)
     assert rec["assignment"]["member"]["id"] == "서버팀원" and "<th>담당자</th><td>서버팀원 <span class=\"tag\">사람이 고름</span>" in client.get(f"/reports/{rid}").text
 
 
+def lookup(page: str) -> dict:
+    """검토 화면의 스크립트가 찾아보는 표(assign 설계 의도 11, app 설계 의도 16)."""
+    return json.loads(re.search(r"d = (\{.*\});", page)[1])
+
+
+def test_table_is_the_rule_for_every_choice():
+    """화면은 규칙을 다시 쓰지 않고 이 표를 찾아보기만 한다 — 고를 수 있는 값마다 suggest() 와 같아야 한다."""
+    for rules in (RULES, None):
+        t = assign.table(rules)
+        for do, m, repro in product(ENUMS["처리"], [*MODULES, NO_MODULE], (False, True)):
+            assert t["team"][do][m][repro] == assign.suggest(rules, {"처리": do, "모듈": m}, repro), (do, m, repro)
+        assert t["repro"] == {c: assign.cs_repro({"분류": c}) for c in ENUMS["분류"]}
+
+
+def test_web_other_team_member_is_the_one_saved(store):
+    """배정 팀을 바꾸고 고른 사람이 그대로 저장된다. 다른 팀 사람이면 말없이 바꾸지 않고 다시 고르게 한다 (app 설계 의도 16)."""
+    client = web(store, FakeTracker(store.path))
+    rid = triaged(store, DEV_ITEMS[0])
+    data = form(store, rid, 처리="개발 배정", 모듈=["UI·텍스트"], team="서버")   # 규칙의 팀은 클라
+    page = client.post(f"/reports/{rid}/register", data={**data, "member": "클라팀장"})
+    assert page.status_code == 422 and "[담당자] 고른 사람이 서버 팀 구성원이 아닙니다" in page.text and store.get(rid)["state"] == flow.REVIEW
+    assert '<option value="서버" selected>' in page.text and lookup(page.text)["member"] == "클라팀장"
+    client.post(f"/reports/{rid}/register", data={**data, "member": "서버팀장"})
+    a = store.get(rid)["assignment"]
+    assert (a["suggested"], a["team"], a["member"]["id"]) == ("클라", "서버", "서버팀장")
+
+
+def test_web_back_to_review_keeps_the_chosen_member(store):
+    """등록에 실패해 검토로 되돌리면 고른 담당자도 남는다. 칸이 접혀 있어, 바뀌면 알아채기 어렵다 (app 설계 의도 26)."""
+    tracker = FlakyTracker(store.path)
+    client = web(store, tracker)
+    # 미해결이 같으면 규칙은 팀장을 고른다. 사람이 고른 것을 구별하려고 팀원으로 본다
+    for team, member in (("규칙대로", "클라팀원"), ("서버", "서버팀원"), ("규칙대로", assign.AUTO)):
+        rid = triaged(store, DEV_ITEMS[0])
+        client.post(f"/reports/{rid}/register", data=form(store, rid, 처리="개발 배정", 모듈=["UI·텍스트"], team=team, member=member))
+        assert store.get(rid)["state"] == flow.FAILED
+        client.post(f"/reports/{rid}/back-to-review")
+        for page in (client.get(f"/reports/{rid}").text, client.get(f"/mine?open={rid}").text):
+            assert lookup(page)["member"] == member and f'<option value="{team}" selected>' in page
+
+
+def test_web_people_come_from_the_last_sync_only(store):
+    """담당자 목록은 동기화가 읽어 둔 표에서 싣고, 화면을 열 때 읽는 그룹은 전처럼 규칙의 팀 하나다."""
+    asked = []
+
+    class Counting(FakeTracker):
+        def members(self, team):
+            asked.append(team)
+            return super().members(team)
+    client = web(store, Counting(store.path))
+    rid = triaged(store, DEV_ITEMS[0])
+    bad = form(store, rid, 처리="개발 배정", 모듈=["UI·텍스트"], milestone="없는것")
+    assert lookup(client.post(f"/reports/{rid}/register", data=bad).text)["people"] == {} and asked == ["클라"]   # 계정 없이 쓰기: 읽어 둔 표가 없다
+    client.app.state.syncer.groups = {"서버": [Member("7", "</script><b>가</b>")], "클라": []}
+    page = client.post(f"/reports/{rid}/register", data=bad).text
+    assert lookup(page)["people"] == {"서버": [["7", "</script><b>가</b>"]], "클라": []} and asked == ["클라"] * 2
+    assert "</script><b>" not in page                                                       # BTS 표시 이름은 외부 값이다
+
+
 def test_web_urgent_shows_lead_and_sign_button(store):
     tracker = FakeTracker(store.path)
     client = web(store, tracker)
     rid = triaged(store, DEV_ITEMS[0])
-    assert "QA팀장 — 긴급 사인 요청은 위에서 고른 팀과 관계없이 리드 QA 가 받아" in client.post(
-        f"/reports/{rid}/register", data={**form(store, rid, 처리=assign.URGENT), "milestone": "없는것"}).text
+    page = client.post(f"/reports/{rid}/register", data={**form(store, rid, 처리=assign.URGENT), "milestone": "없는것"}).text
+    assert "미해결 0건" not in page and lookup(page)["counted"] is False   # QA팀장으로 고정이라 고를 사람을 읽지 않는다
     client.post(f"/reports/{rid}/register", data=form(store, rid, 처리=assign.URGENT))
     client.post("/qa/sync")   # QA 동작 버튼은 읽어 둔 BTS 상태로 고른다
     page = client.get(f"/reports/{rid}").text

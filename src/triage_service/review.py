@@ -3,7 +3,7 @@
 [설계 의도]
 1. 사람이 고친 값도 모델 출력과 같은 형식 규칙(R1~R7, triage_eval.contracts)을 통과해야 등록된다. 허용 값 밖의
    우선순위나 여러 줄짜리 요약이 BTS 에 들어가면 BTS 쪽 필터·통계가 깨진다. 같은 규칙을 쓰므로 평가와 서비스의
-   "올바른 티켓" 정의가 하나다.
+   "올바른 티켓" 정의가 하나다. 문제 글은 "[칸 이름] 할 일"로 쓴다. 화면이 앞의 이름을 보고 그 칸을 표시한다(app 설계 의도 41).
 2. 등록은 한 번만 일어나야 한다. BTS 를 부르기 전에 상태가 "검토 대기"인지 확인하고, 확인부터 상태 변경까지를
    잠금 하나로 묶어 같은 건을 두 번 눌러도 티켓이 두 개 생기지 않게 한다(서버 프로세스는 하나다). 폐기·다시 시도도
    같은 잠금을 써서, BTS 등록 도중에 폐기되어 BTS 에만 티켓이 남는 일을 막는다.
@@ -12,8 +12,8 @@
 5. 등록하기 전에 서비스 표식(store.ref)으로 BTS 에서 같은 리포트의 티켓을 먼저 찾는다. 이전 등록 요청이 응답 없이
    끊겼지만 실제로는 만들어졌다면, 새로 만들지 않고 그 티켓에 연결한다(티켓 중복 방지).
 6. BTS 등록에서 실패한 건은 [검토로 되돌리기]로 확정한 8칸을 그대로 둔 채 다시 등록할 수 있다. 모델을 다시 돌리지 않는다.
-7. 배정 팀(assign.py)은 확정한 8칸과 함께 정하고, 등록이 실패해도 고른 팀을 남긴다(검토로 되돌리면 화면이 그 팀을 다시
-   보인다). 이미 있는 티켓에 연결할 때(설계 의도 5)는 그 티켓의 담당자를 바꾸지 않고, 배정이 적용되지 않았다고
+7. 배정 팀(assign.py)은 확정한 8칸과 함께 정하고, 등록이 실패해도 고른 팀과 담당자를 남긴다(검토로 되돌리면 화면이
+   다시 보인다). 이미 있는 티켓에 연결할 때(설계 의도 5)는 그 티켓의 담당자를 바꾸지 않고, 배정이 적용되지 않았다고
    (linked_existing) 남긴다. 그래야 사람이 바꾼 비율 같은 지표에 실제로 배정하지 않은 건이 섞이지 않는다.
 8. 새로 만든 티켓은 확정한 [처리]에 맞는 첫 상태(assign.first_status)로 바꾼다(qa.py 설계 의도 6). 바꾸지 못해도 티켓은
    이미 있어 등록 완료로 두고, 실패는 QA 기록에 남겨 상세 화면에 보인다. 이미 있던 티켓에 연결할 때는 상태도 바꾸지 않는다.
@@ -72,11 +72,12 @@ def problems(fields: dict[str, str]) -> list[str]:
     for f in FREE_TEXT_FIELDS:
         v = fields.get(f, "")
         if not v.strip():
-            out.append(f"[{f}] 칸이 비어 있습니다")
+            out.append(f"[{f}] 내용을 적어 주세요")
         elif "\n" in v or "\r" in v:
-            out.append(f"[{f}] 칸은 한 줄로 써야 합니다")
-    out += [f"[{f}] 허용 값이 아닙니다: {v!r}" for f, v in enum_errors(fields)]
-    out += [f"[{f}] 출력 언어 밖 문자: {chars}" for f, chars in language_errors(fields)]
+            out.append(f"[{f}] 한 줄로 적어 주세요")
+    for f, v in enum_errors(fields):
+        out.append(f"[{f}] " + (f"고를 수 없는 값입니다: {v}. 목록에서 다시 골라 주세요" if v else "하나 이상 골라 주세요" if f == "모듈" else "골라 주세요"))
+    out += [f"[{f}] 한글·영문이 아닌 글자를 지워 주세요: {chars}" for f, chars in language_errors(fields)]
     if not out and not check_format(to_text(fields))["strict_pass"]:   # 위 검사를 빠져나간 형식 위반에 대한 마지막 확인
         out.append("8칸 형식 검사를 통과하지 못했습니다")
     return out
@@ -124,9 +125,14 @@ def edits(rec: dict, values: dict[str, str]) -> list[dict]:
             for f in FIELDS if not same.get(f, first.get(f) == values.get(f))]
 
 
+def shown_modules(rec: dict) -> list[str]:
+    """설계 의도 17 — 화면을 열 때의 [모듈] 순서."""
+    return split_modules((rec["final_fields"] or rec["model_fields"] or {}).get("모듈") or "")
+
+
 def modules(rec: dict, picked: list[str]) -> str:
     """설계 의도 17 — 체크박스로 고른 [모듈]을 화면을 열 때의 순서로. 새로 고른 모듈은 그 뒤에 체크박스 순서로 붙는다."""
-    shown = split_modules((rec["final_fields"] or rec["model_fields"] or {}).get("모듈") or "")
+    shown = shown_modules(rec)
     return " / ".join(sorted(picked, key=lambda m: shown.index(m) if m in shown else len(shown)))
 
 
@@ -147,11 +153,11 @@ def register(store: Store, tracker, rid: int, fields: dict[str, str], rules: dic
     if found:
         raise ValueError(found)
     if milestone and milestone not in {m["name"] for m in store.milestones() if not m["released"]}:   # 설계 의도 9
-        raise ValueError([f"출시 전 마일스톤이 아닙니다: {milestone!r} (위쪽 연결 표시에서 [지금 동기화]를 누르면 목록이 새로 읽힙니다)"])
+        raise ValueError([f"[마일스톤] 출시 전 마일스톤이 아닙니다: {milestone}. 다시 골라 주세요 (위쪽 연결 표시에서 [지금 동기화]를 누르면 목록이 새로 읽힙니다)"])
     if sprint_ and not sprint.valid(sprint_):   # 설계 의도 11 — 화면 입력은 신뢰 경계
-        raise ValueError([f"스프린트는 업데이트 요일의 날짜여야 합니다: {sprint_!r}"])
+        raise ValueError([f"[목표 스프린트] 업데이트 요일의 날짜가 아닙니다: {sprint_}. 목록에서 골라 주세요"])
     if sprint_ and sprint_ < sprint.current(date.today()).isoformat():
-        raise ValueError([f"이미 지난 업데이트입니다: {sprint.label(sprint_)} (진행 중이거나 그 뒤의 업데이트를 고르세요)"])
+        raise ValueError([f"[목표 스프린트] 이미 지난 업데이트입니다: {sprint.label(sprint_)}. 진행 중이거나 그 뒤의 업데이트를 골라 주세요"])
     final = {f: fields[f].strip() for f in FIELDS}
     needs_repro = assign.cs_repro(final, repro)
     assignment = {**assign.resolve(rules, team, final, needs_repro), "milestone": milestone, "sprint": sprint_,

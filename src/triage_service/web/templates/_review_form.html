@@ -1,5 +1,5 @@
 {# 8칸 검토·등록 폼 — 상세 화면과 내 업무 처리 패널이 함께 쓴다. 칸 이름과 서버 검사는 하나다 (app.py 설계 의도 26) #}
-<h2 id="review">검토 — 확인하고 고친 뒤 등록</h2>
+<h2 id="review">검토 <span class="muted">확인하고 고친 뒤 등록합니다</span></h2>
 {% if rec.routing %}<p class="muted">{{ rec.routing.reason }}</p>{% for note in rec.routing.notes %}<p class="muted">{{ note }}</p>{% endfor %}{% endif %}
 {# 먼저 확인할 곳(routing 설계 의도 4·5) — 강조할 경고(strong)와 나머지를 다른 상자에 담는다. 경고가 없어도 맞다는 뜻이 아니라서 초록색은 쓰지 않는다 #}
 {% if not rec.routing or rec.routing.warnings is not defined %}<div class="box">이 건은 경고를 계산하지 않았습니다. 모든 칸을 직접 확인하세요.</div>
@@ -35,76 +35,134 @@
   </script>{% endif %}
   <button type="submit" disabled hidden></button>{# 요약 칸에서 Enter 를 눌러도 등록되지 않게 — 폼의 첫 제출 버튼이 꺼져 있으면 브라우저가 Enter 로 보내지 않는다 #}
   {% include "_back.html" %}
-  <div class="fields">
-  {% for f in FIELDS %}
-    {% set changed = f in first_values %}
-    <div class="{{ 'wide' if f == '모듈' or f not in ENUMS else '' }} {{ 'changed' if changed else '' }}">
-    <label for="f{{ loop.index }}">{{ f }}
-      {% if changed %}<span class="muted">(처음 값: {{ first_values[f] or "없음" }})</span>{% endif %}</label>
-    {% if f in ENUMS %}
-      <select id="f{{ loop.index }}" name="{{ f }}">
-        {% if values.get(f) not in ENUMS[f] %}<option value="{{ values.get(f) or '' }}" selected>{{ values.get(f) or "(선택)" }} — 허용 값 아님</option>{% endif %}
-        {% for v in ENUMS[f] %}<option {% if values.get(f) == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
-      </select>
-    {% elif f == "모듈" %}
-      {% set chosen = split_modules(values.get(f) or "") %}
-      <div class="checks">
-        {% for m in MODULES + [NO_MODULE] %}<label><input type="checkbox" name="모듈" value="{{ m }}" {% if m in chosen %}checked{% endif %}> {{ m }}</label>{% endfor %}
-      </div>
-    {% else %}
-      <input type="text" id="f{{ loop.index }}" name="{{ f }}" value="{{ values.get(f) or '' }}">
-      {% if f == MISSING %}<p class="muted">{{ "직접 고친 글이라 그대로 등록합니다." if changed else "그대로 두면 등록할 때 처리·재현 정보에 맞춰 다시 정합니다." }}{% if values.get("처리") == URGENT %} 권장 조치는 자동으로 채우지 않습니다. 필요하면 직접 적으세요.{% endif %}</p>{% endif %}
-    {% endif %}
+  {% macro fid(f) %}f{{ FIELDS.index(f) + 1 }}{% endmacro %}
+  {% macro wrong(f) %}{% if f in bad %} aria-invalid="true" aria-describedby="fix-{{ f | replace(" ", "") }}"{% endif %}{% endmacro %}
+  {% macro note(f) %}{% if f in bad %}<small class="fix" id="fix-{{ f | replace(" ", "") }}">{{ bad[f] }}</small>{% endif %}{% if f in first_values %}<small class="was">처음 값: {{ first_values[f] or "없음" }}</small>{% endif %}{% endmacro %}
+  {# AI 가 고른 선택지 → 모듈 → 글. FIELDS 에서 뽑아 빠지는 칸이 없다 (app.py 설계 의도 10) #}
+  <div class="fields judged">
+  {% for f in FIELDS if f in ENUMS %}
+    <div{% if f in first_values %} class="changed"{% endif %}>
+    <label for="{{ fid(f) }}">{{ f }}</label>
+    <select id="{{ fid(f) }}" name="{{ f }}" required{{ wrong(f) }}>
+      {% if values.get(f) not in ENUMS[f] %}<option value="{{ values.get(f) or '' }}" selected>{{ values.get(f) ~ " — 허용 값 아님" if values.get(f) else "골라 주세요" }}</option>{% endif %}
+      {% for v in ENUMS[f] %}<option {% if values.get(f) == v %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>{{ note(f) }}
     </div>
   {% endfor %}
+    {% set chosen = split_modules(values.get("모듈") or "") %}
+    <div class="wide{% if "모듈" in first_values %} changed{% endif %}">
+    <label id="modules">모듈</label>
+    <div class="checks" role="group" aria-labelledby="modules"{{ wrong("모듈") }}>
+      {% for m in MODULES + [NO_MODULE] %}<label><input type="checkbox" name="모듈" value="{{ m }}" {% if m in chosen %}checked{% endif %}> {{ m }}</label>{% endfor %}
+    </div>{{ note("모듈") }}
+    </div>
+  {% for f in FIELDS if f not in ENUMS and f != "모듈" %}
+    <div class="wide{% if f in first_values %} changed{% endif %}">
+    <label for="{{ fid(f) }}">{{ f }}</label>
+    <input type="text" id="{{ fid(f) }}" name="{{ f }}" value="{{ values.get(f) or '' }}" required{{ wrong(f) }}>{{ note(f) }}
+    {% if f == MISSING %}<p class="muted">{{ "직접 고친 글이라 그대로 등록합니다." if f in first_values else "그대로 두면 등록할 때 처리·재현 정보에 맞춰 다시 정합니다." }}{% if values.get("처리") == URGENT %} 권장 조치는 자동으로 채우지 않습니다. 필요하면 직접 적으세요.{% endif %}</p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {# 배정·일정 — 규칙이 채우는 칸이라 접고 지금 값만 한 줄로 보인다. 접힌 칸에는 required 를 붙이지 않고, 오류가 있으면 펴서 보인다 (app.py 설계 의도 41) #}
+  <details class="more plan"{% if ["배정 팀", "담당자", "마일스톤", "목표 스프린트"] | select("in", bad) | list %} open{% endif %}>
+  <summary>배정·일정 <span class="now"></span></summary>
+  <div class="fields">
   {% if teams %}
-    <div class="wide">
-    <label for="team">배정 팀 <span class="muted">(규칙: [처리]가 재현·정보 보완·긴급 사인 요청이면 QA, 개발 배정이면 첫 모듈의 팀)</span></label>
-    <select id="team" name="team">
-      <option value="{{ AUTO }}" {% if team == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ suggested or "배정 안 함" }}</option>
+    <div>
+    <label for="team">배정 팀</label>
+    <select id="team" name="team" data-now="팀"{{ wrong("배정 팀") }}>
+      <option value="{{ AUTO }}" {% if team == AUTO %}selected{% endif %}>{{ AUTO }} — {{ suggested or "배정 안 함" }}</option>
       {% for t in teams %}<option value="{{ t }}" {% if team == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
       <option value="" {% if team == "" %}selected{% endif %}>배정 안 함</option>
-    </select>
+    </select>{{ note("배정 팀") }}
+    <p class="muted">규칙: 처리가 재현·정보 보완·긴급 사인 요청이면 QA, 개발 배정이면 첫 모듈의 팀</p>
     </div>
-    <div class="wide">
-    <label for="member">담당자 <span class="muted">(팀 그룹 구성원 중 미해결이 가장 적은 사람)</span></label>
-    {% if values.get("처리") == URGENT %}<p class="muted">{{ suggested }}팀장 — 긴급 사인 요청은 위에서 고른 팀과 관계없이 리드 QA 가 받아 사인한 뒤 개발팀에 넘깁니다(판정 기준서 §0).</p>
-    {% elif cands %}
-    <select id="member" name="member">
-      <option value="{{ AUTO }}" {% if member == AUTO %}selected{% endif %}>{{ AUTO }} — {{ rule_member.name }}</option>
-      {% for m, n in cands %}<option value="{{ m.id }}" {% if member == m.id %}selected{% endif %}>{{ m.name }} (미해결 {{ n }}건)</option>{% endfor %}
-    </select>
-    <p class="muted">{{ suggested }}팀 구성원입니다. 배정 팀을 바꾸면 그 팀에서 규칙대로 정합니다.</p>
-    {% elif cands_error %}<p class="muted">구성원을 읽지 못했습니다. 등록할 때 다시 읽습니다 — {{ cands_error }}</p>
-    {% endif %}
+    <div>
+    <label for="member">담당자</label>
+    <select id="member" name="member" data-now="담당자"{{ wrong("담당자") }}>
+      <option value="{{ AUTO }}" {% if member == AUTO %}selected{% endif %}>{{ AUTO }}{% if rule_member %} — {{ rule_member.name }}{% endif %}</option>
+      {% for m, n in cands or [] %}<option value="{{ m.id }}" {% if member == m.id %}selected{% endif %}>{{ m.name }} (미해결 {{ n }}건)</option>{% endfor %}
+    </select>{{ note("담당자") }}
+    <p class="muted" id="member-help">{% if cands_error %}구성원을 읽지 못했습니다. 등록할 때 다시 읽습니다 — {{ cands_error }}{% endif %}</p>
     </div>
   {% endif %}
-    <div class="wide">
-    <label for="repro">QA 재현 필요 <span class="muted">([처리]가 CS 응대일 때만 씀 — 필요하면 QA Review·QA팀, 아니면 Check·CS팀. 규칙: [분류]가 결함이면 필요)</span></label>
-    <select id="repro" name="repro">
-      <option value="{{ AUTO }}" {% if repro == AUTO %}selected{% endif %}>{{ AUTO }} — 지금 값으로는 {{ "필요" if repro_default else "필요 없음" }}</option>
+    <div>
+    <label for="repro">QA 재현 필요</label>
+    <select id="repro" name="repro" data-now="QA 재현">
+      <option value="{{ AUTO }}" {% if repro == AUTO %}selected{% endif %}>{{ AUTO }} — {{ "필요" if repro_default else "필요 없음" }}</option>
       {% for k in REPRO_CHOICES %}<option value="{{ k }}" {% if repro == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
     </select>
+    <p class="muted">처리가 CS 응대일 때만 씁니다. 필요하면 QA팀이 재현을 확인하고, 아니면 보류로 CS팀에 갑니다. 규칙: 분류가 결함이면 필요</p>
     </div>
   {% if open_milestones %}
-    <div class="wide">
-    <label for="milestone">마일스톤 <span class="muted">(BTS 버전 · 마지막 동기화로 읽은 출시 전 버전)</span></label>
-    <select id="milestone" name="milestone">
+    <div>
+    <label for="milestone">마일스톤</label>
+    <select id="milestone" name="milestone" data-now="마일스톤"{{ wrong("마일스톤") }}>
       {% if milestone and milestone not in open_milestones | map(attribute="name") | list %}<option value="{{ milestone }}" selected>{{ milestone }} — 출시 전 마일스톤 아님, 다시 고르세요</option>{% endif %}
       {% for m in open_milestones %}<option value="{{ m.name }}" {% if milestone == m.name %}selected{% endif %}>{{ m.name }}{% if m.release %} — 출시 {{ m.release }}{% endif %}</option>{% endfor %}
       <option value="" {% if milestone == "" %}selected{% endif %}>없음</option>
-    </select>
+    </select>{{ note("마일스톤") }}
+    <p class="muted">BTS 버전 · 마지막 동기화로 읽은 출시 전 버전</p>
     </div>
   {% endif %}
-    <div class="wide">
-    <label for="sprint">목표 스프린트 <span class="muted">(어느 목요일 업데이트에서 고칠지 · 기본값은 받은 날과 우선순위로 정함)</span></label>
-    <select id="sprint" name="sprint">
+    <div>
+    <label for="sprint">목표 스프린트</label>
+    <select id="sprint" name="sprint" data-now="목표"{{ wrong("목표 스프린트") }}>
       {% if sprint_ and sprint_ not in sprints %}<option value="{{ sprint_ }}" selected>{{ sprint_ }}</option>{% endif %}
       {% for s in sprints %}<option value="{{ s }}" {% if sprint_ == s %}selected{% endif %}>{{ sprint_label(s) }}</option>{% endfor %}
       <option value="" {% if sprint_ == "" %}selected{% endif %}>없음</option>
-    </select>
+    </select>{{ note("목표 스프린트") }}
+    <p class="muted">어느 목요일 업데이트에서 고칠지 · 기본값은 받은 날과 화면을 열 때의 우선순위로 정합니다. 우선순위를 고치면 직접 맞춰 주세요</p>
     </div>
   </div>
+  </details>
+  <script>
+    // 칸을 고치면 배정·일정의 지금 값과 담당자 목록을 맞춘다(app.py 설계 의도 16). 규칙은 서버가 계산해 둔 표(d)에서 찾기만 한다
+    (() => {
+      const form = document.currentScript.closest("form"), el = form.elements, d = {{ lookup | tojson }};
+      const line = form.querySelector(".plan .now"), help = form.querySelector("#member-help"), first = el.member?.innerHTML, unread = help?.textContent;
+      let shown;
+      const offer = (options, picked, why) => {   // 고를 것이 하나뿐이면 잠근다. 잠근 칸은 전송되지 않아 서버가 규칙대로 정한다
+        el.member.replaceChildren(...options.map(([id, name]) => new Option(name, id, id === picked, id === picked)));
+        el.member.disabled = options.length === 1; help.textContent = why;
+      };
+      const people = (team, urgent, picked) => {
+        const failed = team === d.start && unread;   // 화면을 열 때 이 팀의 구성원을 읽지 못했다
+        if (urgent) offer([[d.auto, `${team}팀장`]], "", `긴급 사인 요청은 고른 팀과 관계없이 ${team}팀장이 받아 사인한 뒤 개발팀에 넘깁니다.`);
+        else if (!team) offer([[d.auto, "배정 안 함"]], "", "팀을 정하지 않아 담당자도 두지 않습니다.");
+        else if (team === d.start && d.counted) { el.member.innerHTML = first; el.member.disabled = false; help.textContent = `${team}팀 구성원입니다. 미해결이 가장 적은 사람이 기본값이고, 등록할 때 다시 셉니다.`; }
+        else if (d.people[team]?.length) offer([[d.auto, `${d.auto} — 미해결이 가장 적은 사람`], ...d.people[team]], picked, failed || `${team}팀 구성원입니다.`);
+        else offer([[d.auto, d.auto]], "", failed || `${team}팀에서 읽어 둔 구성원이 없어, 등록할 때 미해결이 가장 적은 사람으로 정합니다.`);
+      };
+      const update = () => {
+        const repro = d.repro[el["분류"].value] ?? false;
+        let team = "";
+        el.repro.options[0].textContent = `${d.auto} — ${repro ? "필요" : "필요 없음"}`;
+        if (el.team) {
+          const at = m => d.first.includes(m) ? d.first.indexOf(m) : d.first.length;   // review.modules 와 같은 순서
+          const [module = d.none] = [...form.querySelectorAll('[name="모듈"]:checked')].map(c => c.value).filter(m => m !== d.none).sort((a, b) => at(a) - at(b));
+          const rule = d.team[el["처리"].value]?.[module][+(d.choice[el.repro.value] ?? repro)] ?? "";
+          const urgent = el["처리"].value === d.urgent;
+          team = urgent || el.team.value === d.auto ? rule : el.team.value;
+          el.team.options[0].textContent = `${d.auto} — ${rule || "배정 안 함"}`;
+          if (shown !== urgent + team) people(team, urgent, shown === undefined ? d.member : "");
+          shown = urgent + team;
+        }
+        // 접힌 줄은 등록될 값을 적는다: 팀은 실제로 받을 팀, QA 재현은 쓰이는 처리(CS 응대)일 때만. 규칙이 고른 담당자는 등록할 때 다시 세어 바뀔 수 있어 표시를 남긴다
+        line.replaceChildren(...[...form.querySelectorAll(".plan [data-now]")].filter(s => s !== el.repro || el["처리"].value === "CS 응대").map(s => {
+          const item = document.createElement("span"), b = document.createElement("b");
+          b.textContent = s === el.team ? team || "배정 안 함" : s.selectedOptions[0].textContent.replace(`${d.auto} — `, "").replace(/ — .*| \(미해결.*/, "");
+          if (s === el.member && !s.disabled && s.value === d.auto) b.textContent += `(${d.auto})`;
+          item.append(s.dataset.now + " ", b);
+          return item;
+        }));
+      };
+      form.addEventListener("change", update);
+      addEventListener("pageshow", update);   // 뒤로 가기로 돌아오면 브라우저가 고른 값을 되살린다
+      update();
+    })();
+  </script>
   <div class="row">
     <button class="primary" type="submit">BTS 등록</button>
     <button class="quiet" type="submit" formaction="/reports/{{ rec.id }}/discard" formnovalidate onclick="return confirm('폐기하면 되돌릴 수 없습니다. 폐기할까요?')">폐기 (등록하지 않음)</button>

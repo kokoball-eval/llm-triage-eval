@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_steps.html" import steps %}
 {% from "_original.html" import original %}
-{% set r = rec.report %}
+{% set r = rec.report %}{% set wide = rec.state == REVIEW %}
 {% block head %}{% if rec.state in PENDING %}<meta http-equiv="refresh" content="{{ MODEL_CHECK if waiting else REFRESH }}">{% endif %}{% endblock %}
 {% block title %}#{{ rec.id }} {{ r.title }}{% endblock %}
 {% block body %}{% from "_status.html" import st with context %}
@@ -25,8 +25,8 @@
 {% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}
 
 {% if rec.state == REVIEW %}
-<div class="split">
-<div>{{ original(r) }}</div>
+<div class="split read">
+<div class="src">{{ original(r) }}</div>
 <div>
 {% include "_review_form.html" %}
 </div>

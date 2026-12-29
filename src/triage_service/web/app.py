@@ -28,8 +28,11 @@
    카드의 칸 이름과 전송 주소는 예전 붙여넣기 폼과 같아 입력 검사·접수 규칙은 그대로다.
    버튼은 어느 화면에서든 누를 수 있게 메뉴 맨 앞에 두고, 화면은 내 업무의 오른쪽 패널에 그린다(설계 의도 26 과 같은 자리라 처리할
    일 목록이 보인다). 메뉴 버튼을 다시 누르거나 [닫기]를 누르면 접힌다(설계 의도 38).
-10. 검토 화면은 원문(왼쪽)과 8칸 폼(오른쪽)을 두 단으로 놓아 원문을 보며 바로 고친다. 좁은 화면에서는 한 단이 된다. 모델이
-   낸 값과 달라진 칸은 테두리와 "(처음 값: …)"으로 표시하고(어느 칸인지는 review.edits 가 정한다), 모델이 고른 판단 여섯 칸이 든
+10. 검토 화면은 원문(왼쪽)과 8칸 폼(오른쪽)을 두 단으로 놓아 원문을 보며 바로 고친다. 내 업무의 처리 패널도 같다. 폼을 내려도 원문은
+   옆에 붙어 있고, 좁은 화면에서는 한 단이 되어 원문이 위에서 정해진 높이 안에서만 스크롤된다. 이 화면만 폭 제한(1040px)을 푼다.
+   칸은 AI 가 고른 선택지 → 모듈 → 글 순서로 놓고, 규칙이 채우는 배정·일정 칸(팀·담당자·QA 재현·마일스톤·스프린트)은 접어 지금 값만
+   한 줄로 보인다. 칸이 구분 없이 길게 이어져 등록 버튼까지 두 화면 넘게 내려가야 했다(v2.3.0 계획 §2.3). 모델이
+   낸 값과 달라진 칸은 테두리와 칸 아래 "처음 값: …"으로 표시하고(어느 칸인지는 review.edits 가 정한다), 모델이 고른 판단 여섯 칸이 든
    처리 기록(review.judged)은 검토에 필요한 정보가 아니라 접는다. 모델이 쓴 두 칸은 등록 전 화면에 보이지 않는다(review 설계 의도 12·15). 대시보드의
    카드·막대 스타일은 base.html 로 옮겨 첫 화면과 같은 틀을 쓰고, 맨 위 핵심 숫자는 metrics.compute() 결과를 그대로 보인다.
 11. 화면은 BTS 에서 읽어 둔 상태(sync.py)를 보여 주기만 한다(설계 의도 20 의 홈·내 업무). BTS 를 부르는 것은 [지금 동기화]
@@ -48,8 +51,11 @@
    쓰던 내용이 있으면 먼저 묻는다(설계 의도 33). 설계 의도 11 의 "BTS 를 부르는 것은 버튼뿐"은 이것으로 바뀌었다.
    등록과 QA 동작은 동기화와 같은 잠금 안에서 한다(sync 설계 의도 11).
 16. 검토 화면에서 규칙의 팀 그룹 구성원과 각자의 미해결 수를 보이고 담당자를 고르게 한다(assign 설계 의도 8·9). BTS 를
-   부르므로 검토 대기 건을 열 때만 읽고, 읽지 못해도 화면은 열며 등록할 때 다시 읽는다. 고른 구성원은 팀을 "규칙대로"로 둘
-   때만 쓴다 — 팀을 바꾸면 그 팀에서 규칙대로 정한다. 긴급 사인 요청은 QA팀장으로 고정이라 고르지 않는다.
+   부르므로 검토 대기 건을 열 때만 읽고, 읽지 못해도 화면은 열며 등록할 때 다시 읽는다. 고른 팀이나 처리·모듈·분류·재현이 바뀌어 받을
+   팀이 달라지면 담당자 목록도 그 팀으로 바꾼다. 새 팀은 assign.table 에서 찾고, 구성원은 동기화가 읽어 둔 표(sync 설계 의도 16)의 이름만
+   보인다(미해결 수는 다시 읽어야 안다). 읽어 둔 표가 없으면(계정 없이 쓰기, 측정 화면) "규칙대로"로 되돌리고 고르지 못하게 한다. 긴급
+   사인 요청은 QA팀장으로 고정이라 역시 고르지 못한다. 서버는 화면이 보낸 사람을 늘 그대로 넘기고, 받을 팀의 구성원이 아니면 등록하지
+   않는다(긴급 사인 요청과 배정 안 함은 화면이 무엇을 보내든 규칙대로다).
 17. 대시보드(/dashboard)는 QA팀 대응 현황(마일스톤 진행·스프린트 현황·대응 흐름·팀별·구성원별 부하·회귀 테스트), 트리아지
    품질(/triage)은 모델과 검토 지표(기간별)로 나눈다(S5-5c, metrics 설계 의도 9). 보는 사람과 질문이 다르기 때문이다 — QA 리드는
    "지금 어디서 막혔나", 모델 운영자는 "모델이 얼마나 맞히나"를 본다.
@@ -91,7 +97,7 @@
    받는다(화면 입력은 신뢰 경계 — 열린 리다이렉트 방지). 끝나면 back?next=1 로 돌아가 그 탭의 첫 건(방금 처리한 건은 빠졌으니
    다음 건)을 열고, 오류면 패널에 오류와 쓴 값을 다시 그린다. 레일의 내 업무 배지는 지금 처리할 일 수(todo_count)다.
    스크립트 없이 주소와 CSS 만으로 동작한다(HTMX 미사용 결정 유지). 팝업(모달)은 주소가 남지 않고 휴대폰에서 다루기 어려워 쓰지 않았다.
-   패널을 연 동안에는 자동 새로 고침을 끄고(쓰던 코멘트·8칸 보호), 되돌린 건의 사람이 고른 팀은 상세 화면과 같이 보인다(saved_team).
+   패널을 연 동안에는 자동 새로 고침을 끄고(쓰던 코멘트·8칸 보호), 되돌린 건의 사람이 고른 팀·담당자는 상세 화면과 같이 보인다(saved_choice).
 27. 기다림 표시(2026-12-11 검토자 승인): 트리아지 중은 위쪽 흐르는 막대 + 접수 뒤 지난 초(모델 응답 시간은 미리 알 수 없어 퍼센트는
    보이지 않는다 — 없는 진행률을 지어내지 않기), 보내기 버튼은 누르면 스피너와 함께 잠가 두 번 눌러 BTS 티켓이 두 번 생기는 일을
    화면에서 먼저 막고(서버의 상태 검사는 그대로), BTS 동기화 중에는 연결 표시의 점이 깜빡인다. 모두 CSS 와 작은 스크립트 하나
@@ -137,6 +143,10 @@
    나오고, 사람별 로그인이면 그 PC 의 리더만 누른다(may_pull). 몇 GB 를 받는 일이라 다른 기기에서 시작하지 못하게 했다. 버튼만 숨기면
    주소로 보낼 수 있어 서버도 404 로 막고, 받기에 실패한 이유는 이 PC 의 정보가 섞일 수 있어 누를 수 있는 사람에게만 보인다.
    모델이 이미 있으면 옛 화면에 남은 버튼을 눌러도 받지 않는다. 같은 이름의 새 판이 나와 있으면 판정한 모델이 바뀌기 때문이다.
+41. 검토 폼의 입력 오류는 칸에서 바로 보인다. 위쪽 글로만 알리면 어느 칸인지 찾느라 막혔다(2.2.0-D 의 98번째 글). 빈 칸은 브라우저의
+   required 가 보내기 전에 막는다. 스크립트로 막지 않으므로 보내기 잠금(설계 의도 27)과 시계(39)가 시작되지 않는다. 모듈·허용 값·공백처럼
+   서버만 아는 오류는 422 로 다시 그리면서 "[칸 이름] 할 일"의 이름을 보고 그 칸을 붉게 표시하고 할 일을 칸 아래에 적는다. 접힌 배정·일정
+   칸에는 required 를 붙이지 않고(가려진 칸으로는 옮겨 가지 못해 버튼이 먹통처럼 보인다), 오류가 있으면 펴서 보인다.
 """
 
 import re
@@ -342,11 +352,16 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         suggested = assign.suggest(assign_rules, {**values, "모듈": real}, repro_now)
         milestones = store.milestones()   # 설계 의도 13
         elapsed = int((datetime.now() - datetime.fromisoformat(rec["created_at"])).total_seconds()) if rec["state"] in flow.PENDING else None
+        found = candidates(rec, values, suggested)
         return dict(rec=rec, values=values, problems=problems, elapsed=elapsed,
+                    bad={m[1]: m[2] for p in problems if (m := re.match(r"\[(.+?)\] (.+)", p))},   # 설계 의도 41
+                    lookup={**assign.table(assign_rules), "choice": assign.REPRO_CHOICES, "auto": assign.AUTO, "urgent": assign.URGENT, "none": NO_MODULE,
+                            "first": review.shown_modules(rec), "start": suggested, "member": member, "counted": "cands" in found,
+                            "people": {t: [[p.id, p.name] for p in ps] for t, ps in syncer.groups.items()}},   # 설계 의도 16
                     first_values={e["field"]: e["before"] for e in review.edits(rec, values)},   # 설계 의도 10
                     teams=assign.teams(assign_rules), team=team, AUTO=assign.AUTO, repro=repro, REPRO_CHOICES=assign.REPRO_CHOICES,
                     repro_default=assign.cs_repro(values), suggested=suggested, member=member,
-                    urgent=qa.urgent(rec) and bool(assign_rules), **candidates(rec, values, suggested),
+                    urgent=qa.urgent(rec) and bool(assign_rules), **found,
                     allowed=qa.allowed, ACTIONS=qa.ACTIONS, members=reassignable(request, rec),
                     dev_team=assign.dev_team(assign_rules, rec["final_fields"] or {}),
                     qa_log=store.qa_log(rec["id"]).get(rec["id"], []),
@@ -515,7 +530,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         own = person(request)
         other = bool(people and me and own and me.id != own.id)   # 리더가 팀원의 일을 보는 중
         if drawer is None and open_ and (rec := store.get(open_)):
-            drawer = work_ctx(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], team=saved_team(rec))
+            drawer = work_ctx(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], **saved_choice(rec))
         ctx = dict(drawer or {}, m=m, rules=bool(assign_rules), synced=syncer.last is not None, me_error=syncer.me_error,
                    rows=rows, pager=pager, handed=handed, handed_pager=handed_pager, handed_open=bool(handed_), sprint_label=sprint_mod.label, counts=counts_, sort=sort, base=base, people=people, viewing=viewing, tab=tab, tabs=MINE_TABS,
                    recs=recs, drawer=bool(drawer or new), open=open_ if drawer else 0, back=back, other=other, new=bool(new), **(new or {}), **extra)
@@ -621,12 +636,14 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
     @app.get("/reports/{rid}", response_class=HTMLResponse)
     def detail(request: Request, rid: int):
         rec = get_or_404(rid)
-        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], team=saved_team(rec))
+        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], **saved_choice(rec))
 
-    def saved_team(rec: dict) -> str:
-        """등록 실패 후 검토로 되돌린 건은 사람이 고른 팀을 그대로 보인다 (review 설계 의도 7) — 상세 화면과 처리 패널이 같이 쓴다."""
-        a = rec["assignment"]
-        return a["team"] if a and a["team"] != a["suggested"] else assign.AUTO
+    def saved_choice(rec: dict) -> dict:
+        """등록 실패 후 검토로 되돌린 건은 사람이 고른 팀과 담당자를 그대로 보인다 (review 설계 의도 7) — 상세 화면과 처리 패널이 같이 쓴다."""
+        a = rec["assignment"] or {}
+        who = (a.get("member") or {}).get("id")
+        return {"team": a["team"] if a and a["team"] != a["suggested"] else assign.AUTO,
+                "member": who if who and who != a.get("member_rule") else assign.AUTO}
 
     def spent(form) -> int | None:
         """설계 의도 39 — 시계를 켜지 않은 서버는 화면이 보낸 시간을 받지 않는다."""
@@ -641,7 +658,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         team = _str(form, "team", assign.AUTO)
         repro = _str(form, "repro", assign.AUTO)
         milestone = _str(form, "milestone")
-        member = _str(form, "member", assign.AUTO) if team == assign.AUTO else assign.AUTO   # 설계 의도 16
+        member = _str(form, "member", assign.AUTO)
         sprint_ = _str(form, "sprint")
         try:   # DB·BTS 호출은 기다리는 동안 다른 요청을 막지 않게 스레드에서 (설계 의도 6)
             await run_in_threadpool(syncer.hold, review.register, store, tracker, rid, values, assign_rules, team, repro, milestone, member, sprint_,

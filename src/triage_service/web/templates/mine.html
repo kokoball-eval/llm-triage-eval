@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ "새 리포트" if new else "내 업무" }}{% endblock %}
 {% block body %}{% from "_status.html" import st, clock, line, line_head, pages with context %}
-<div class="work{% if drawer %} has-drawer{% endif %}">
+<div class="work{% if drawer %} has-drawer{% if not new %} on-item{% endif %}{% endif %}">
 <div class="work-list">
 <div class="row" style="margin-top:0;align-items:center;justify-content:space-between">
   {# 내가 누구인지는 머리 오른쪽에 보인다. 제목에는 리더가 팀원의 일을 볼 때만 그 사람 이름 (2026-12-11 검토자 요청) #}
@@ -86,10 +86,12 @@
   </div>
   {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
   {% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}
-  {{ original(rec.report) }}
+  {% if rec.state == FAILED %}{{ original(rec.report) }}
+  {% else %}<div class="split read"><div class="src">{{ original(rec.report) }}</div><div>
   {% if rec.state == REVIEW %}{% include "_review_form.html" %}
   {% elif rec.ticket_key %}{% include "_qa_forms.html" %}
-  {% elif rec.state != FAILED %}<p class="muted">이 리포트는 지금 처리할 칸이 없습니다({{ rec.state }}).</p>{% endif %}
+  {% else %}<p class="muted">이 리포트는 지금 처리할 칸이 없습니다({{ rec.state }}).</p>{% endif %}
+  </div></div>{% endif %}
 </aside>
 {% endif %}
 </div>

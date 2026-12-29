@@ -317,6 +317,7 @@
     /* 내 업무 푸시 드로어 — 넓은 화면은 목록 옆에서 목록을 밀어내고, 좁은 화면은 목록 위를 덮는다 (app.py 설계 의도 26) */
     main.wide { max-width:none; }
     .work.has-drawer { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(480px, 1.25fr); gap:20px; align-items:start; }
+    .work.on-item { grid-template-columns:minmax(330px, 1fr) minmax(480px, 2.6fr); }   /* 원문과 칸이 나란히 들어가게 처리 패널을 넓힌다 */
     .drawer { background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--radius); padding:16px 18px; position:sticky; top:calc(var(--head) + 16px); max-height:calc(100vh - var(--head) - 32px); overflow:auto; }
     /* 접고 펴기는 모두 서랍처럼 — 빨리 나와 부드럽게 멈춘다. 패널은 오른쪽에서, 접힌 줄은 위에서 나오고 닫으면 반대로 들어간다.
        오류로 다시 그린 패널은 움직이지 않는다 (app.py 설계 의도 38) */
@@ -430,6 +431,25 @@
     .fields { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
     .fields .wide { grid-column:1 / -1; }
     .fields .changed input, .fields .changed select { border-color:var(--warn); background:var(--changed); }
+    .fields [aria-invalid="true"], .fields .changed [aria-invalid="true"] { border-color:var(--bad); background:color-mix(in srgb, var(--surface), var(--bad) 8%); }   /* 고친 칸이면서 틀린 칸은 틀린 표시가 이긴다 */
+    .fields .checks[aria-invalid="true"] { border:1px solid var(--bad); border-radius:8px; padding:4px 8px; }
+    .was, .fix { display:block; margin-top:3px; font-size:12px; color:var(--muted); } .fix { font-size:13px; font-weight:600; color:var(--bad); }
+    /* 원문과 처리 칸을 함께 (app.py 설계 의도 10) — 넓으면 원문이 옆에 붙어 있고, 좁으면 위에서 정해진 높이 안에서만 스크롤된다 */
+    .split.read { grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); gap:20px; }
+    .split.read h2 { margin:6px 0 8px; font-size:16px; } .split.read h2 .muted { font-weight:400; } .split.read label { margin:8px 0 3px; } .split.read .checks label { margin:1px 10px 1px 0; font-size:13px; }
+    .split.read .fields p.muted { margin:3px 0 0; font-size:12px; line-height:1.5; }
+    .split.read > div > div.box { padding:7px 14px; margin:6px 0; font-size:13px; } .split.read > div > p { margin:6px 0; } .split.read .box > ul, .box.error > ul { margin:0; padding-left:18px; }
+    .src { position:sticky; top:calc(var(--head) + 12px); } .split.read > .src > .box { margin:0; padding:10px 14px; max-height:calc(100vh - var(--head) - 72px); overflow:auto; font-size:inherit; } .src > .box > p:first-child { margin-top:0; }
+    .fields.judged { grid-template-columns:repeat(6, minmax(0, 1fr)); } .judged > div:not(.wide) { grid-column:span 2; } .judged > div:nth-child(4), .judged > div:nth-child(5) { grid-column:span 3; }
+    details.plan { margin-top:8px; padding:7px 14px; } details.plan summary { color:var(--fg); } .plan .fields { padding-bottom:6px; }
+    .plan .now { font-weight:400; font-size:13px; color:var(--muted); } .plan .now span { display:inline-block; margin-left:10px; } .plan .now b { color:var(--fg); }
+    /* 내 업무 처리 패널에서 — 칸이 한 화면에 들어오게 머리를 한 줄로 줄인다 */
+    .work.on-item .drawer { container:work-on / inline-size; padding-top:12px; } .drawer .src { top:0; } .drawer .split.read > .src > .box { max-height:calc(100vh - var(--head) - 96px); }
+    .on-item .drawer-head { padding-bottom:8px; margin-bottom:4px; align-items:center; } .on-item .drawer-head > div:first-child { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; } .on-item .drawer-head h2 { margin:0; }
+    @container worklist (max-width:420px) { .on-item .subtabs { flex-wrap:wrap; position:static; } .on-item .subtabs a { padding:4px 10px; } }
+    @container work-on (max-width:719px) { .split.read { grid-template-columns:1fr; gap:8px; } .drawer .src { position:static; } .drawer .split.read > .src > .box { max-height:30vh; } }
+    @media (max-width:820px) { .split.read { grid-template-columns:1fr; gap:8px; } .src { position:static; } .split.read > .src > .box { max-height:30vh; } }
+    @media (max-width:520px) { .judged > div:not(.wide) { grid-column:span 3; } .judged > div:nth-child(5) { grid-column:1 / -1; } .on-item .drawer-head { align-items:flex-start; gap:8px; } }
     button.quiet { color:var(--muted); }
     .qr svg { background:#fff; padding:8px; border-radius:8px; }   /* QR 은 다크 모드에서도 흰 바탕이어야 휴대폰 카메라가 읽는다 */
     details.log { margin-top:16px; }
@@ -553,7 +573,7 @@
       t.addEventListener("click", e => { e.preventDefault(); scrollTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); });
     })();
   </script>
-  <main{% if drawer %} class="wide"{% endif %}>{% if waiting %}{# AI 모델을 기다리는 중 (app.py 설계 의도 40) #}<div class="box error" role="status">
+  <main{% if drawer or wide %} class="wide"{% endif %}>{% if waiting %}{# AI 모델을 기다리는 중 (app.py 설계 의도 40) #}<div class="box error" role="status">
     {% if waiting == "off" %}<strong>Ollama 가 꺼져 있어 리포트를 처리하지 못합니다.</strong> 켜면 기다리던 리포트부터 저절로 처리합니다.
     {% elif download.running or (download.percent == 100 and not download.error) %}{# 다 받고 작업자가 다시 볼 때까지(10초) 도 #}<strong>AI 모델을 받는 중입니다({{ download.percent }}%).</strong> 다 받으면 기다리던 리포트부터 저절로 처리합니다. 진행률은 화면을 새로 고치면 바뀝니다.
     {% else %}<strong>AI 모델({{ model_name }})이 없어 리포트를 처리하지 못합니다.</strong> 받으면 기다리던 리포트부터 저절로 처리합니다.

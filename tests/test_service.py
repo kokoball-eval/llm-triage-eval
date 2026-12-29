@@ -1,6 +1,7 @@
 """트리아지 서비스(triage_service) 시험 — 가짜 모델·임시 DB 로 접수부터 BTS 등록까지 돌린다. 모델은 호출하지 않는다."""
 
 import json
+import re
 import threading
 
 import pytest
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from conftest import DEV, FakeClient
 from triage_eval.config import FINAL_SET, OPTIONS, SERVICE, THINK, V17_1A2_QUESTIONS
-from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, parse_response
+from triage_eval.contracts import ENUMS, FIELDS, FREE_TEXT_FIELDS, parse_response
 from triage_eval.evaluation.criteria import lf_sha256
 from triage_eval.evaluation.swap import load_criteria, read
 from triage_eval.triage import boundary, checklist
@@ -260,18 +261,20 @@ def test_register_with_edit(store, tracker):
 
 
 @pytest.mark.parametrize("field, value, message", [
-    ("우선순위", "Blocker", "허용 값"),
-    ("모듈", "결제", "허용 값"),
-    ("요약", " ", "비어"),
-    ("요약", "한 줄\n두 줄", "한 줄"),
-    ("누락 정보 및 권장 조치", "ログ 확인", "언어"),
+    ("우선순위", "Blocker", "고를 수 없는 값"),
+    ("우선순위", "", "골라 주세요"),
+    ("모듈", "결제", "고를 수 없는 값"),
+    ("모듈", "", "하나 이상"),
+    ("요약", " ", "적어 주세요"),
+    ("요약", "한 줄\n두 줄", "한 줄로"),
+    ("누락 정보 및 권장 조치", "ログ 확인", "한글·영문이 아닌"),
 ])
 def test_register_rejects_invalid_fields(store, tracker, field, value, message):
     rid = triaged(store)
     fields = {**store.get(rid)["model_fields"], field: value}
     with pytest.raises(ValueError) as e:
         review.register(store, tracker, rid, fields)
-    assert any(message in p for p in e.value.args[0])
+    assert [p for p in e.value.args[0] if p.startswith(f"[{field}] ") and message in p] == e.value.args[0]   # 칸 이름을 앞에 붙인다(화면이 그 칸을 표시한다)
     assert store.get(rid)["state"] == flow.REVIEW
 
 
@@ -425,14 +428,14 @@ def test_web_review_is_two_columns_and_marks_changed_fields(web, store):
     rid = int(web.post("/reports", data=form_of(DEV_ITEMS[0]), follow_redirects=False).headers["location"].rsplit("/", 1)[1])
     web.worker.process(rid)
     page = web.get(f"/reports/{rid}").text
-    assert '<div class="split">' in page and '<details class="log">' in page and "원문" in page
-    assert "(처음 값:" not in page and page.count('class=" changed"') == 0   # 안 고쳤으면 표시 없음
+    assert '<div class="split read">' in page and '<main class="wide">' in page and '<details class="log">' in page and "원문" in page
+    assert "처음 값:" not in page and 'changed">' not in page   # 안 고쳤으면 표시 없음
     values = store.get(rid)["model_fields"]
     data = {f: values[f] for f in FIELDS if f != "모듈"}
     data["모듈"] = [m.strip() for m in values["모듈"].split("/")]
     data["분류"] = "엉터리"   # 허용 값이 아니라 등록되지 않고, 고친 값이 담긴 검토 화면이 오류와 함께 다시 나온다
     page = web.post(f"/reports/{rid}/register", data=data).text
-    assert "(처음 값:" in page and "changed" in page
+    assert "처음 값:" in page and '<div class="changed">' in page
 
 
 def test_web_shows_input_errors(web):
@@ -446,8 +449,34 @@ def test_web_shows_register_problems(web, store):
     data = {f: v for f, v in values.items() if f != "모듈"}
     data["모듈"] = [m.strip() for m in values["모듈"].split("/")]
     r = web.post(f"/reports/{rid}/register", data={**data, "우선순위": "Blocker"})
-    assert r.status_code == 422 and "[우선순위] 허용 값이 아닙니다" in r.text and "[모듈] 허용" not in r.text
+    assert r.status_code == 422 and "[우선순위] 고를 수 없는 값입니다: Blocker" in r.text and "[모듈]" not in r.text
     assert store.get(rid)["state"] == flow.REVIEW
+
+
+@pytest.mark.parametrize("panel", [False, True], ids=["상세 화면", "처리 패널"])
+def test_web_marks_the_wrong_fields_and_keeps_what_was_typed(web, store, panel):
+    """서버만 아는 오류(모듈·허용 값·공백)는 그 칸을 표시하고 할 일을 칸 아래에 적는다. 쓴 값은 그대로다 (app 설계 의도 41)."""
+    rid = triaged(store)
+    values = {**store.get(rid)["model_fields"], "우선순위": "Blocker", "요약": "  ", "분류": "개선 제안", "누락 정보 및 권장 조치": "쓰던 글"}
+    data = {f: v for f, v in values.items() if f != "모듈"} | ({"back": "/mine"} if panel else {})   # 모듈은 하나도 고르지 않았다
+    r = web.post(f"/reports/{rid}/register", data=data)
+    form = re.search(rf'<form method="post" action="/reports/{rid}/register".*?</form>', r.text, re.S)[0]
+    assert r.status_code == 422 and ('id="drawer"' in r.text) == panel
+    assert re.findall(r'name="([^"]+)"[^>]* aria-invalid="true"', form) == ["우선순위", "요약"]
+    assert re.search(r'class="checks"[^>]* aria-invalid="true"', form)
+    assert re.findall(r'aria-describedby="([^"]+)"', form) == re.findall(r'class="fix" id="([^"]+)"', form)
+    assert re.findall(r'class="fix"[^>]*>([^<]+)<', form) == ["고를 수 없는 값입니다: Blocker. 목록에서 다시 골라 주세요", "하나 이상 골라 주세요", "내용을 적어 주세요"]
+    assert "<option selected>개선 제안</option>" in form and 'value="쓰던 글"' in form and '<option value="Blocker" selected>' in form
+    assert '<details class="more plan">' in form   # 접힌 칸에 오류가 없으면 접힌 채다
+
+
+def test_web_browser_checks_blank_fields_but_never_the_folded_ones(web, store):
+    """빈 칸은 브라우저가 막는다. 접힌 칸에 required 가 있으면 그리로 옮겨 가지 못해 등록 버튼이 먹통처럼 보인다 (app 설계 의도 41)."""
+    rid = triaged(store)
+    page = web.get(f"/reports/{rid}").text
+    shown, plan = re.search(r'<div class="fields judged">(.*?)<details class="more plan">(.*?)</details>', page, re.S).groups()
+    assert re.findall(r'name="([^"]+)"[^>]* required', shown) == [f for f in FIELDS if f in ENUMS] + [f for f in FIELDS if f not in ENUMS and f != "모듈"]
+    assert "required" not in plan and re.search(r"/discard\" formnovalidate", page)
 
 
 def test_web_escapes_report_html(web, store):

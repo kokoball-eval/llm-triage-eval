@@ -29,11 +29,13 @@
    않게, 독립 검토에서 발견). 자동 배정을 쓰지 않으면([assign] 없음) 팀장도 없으므로 예전처럼 재현 확인으로 넘긴다(qa.py).
 9. 사람은 검토 화면에서 구성원을 바꿀 수 있다. 등록하는 순간 그룹을 다시 읽어 그 팀 구성원인지 확인한다(화면을 연 뒤
    그룹이 바뀌었을 수 있다). 규칙이 고른 사람도 함께 남긴다.
+11. 검토 화면은 칸을 고칠 때마다 규칙의 팀을 다시 보여야 한다. 규칙을 자바스크립트로 또 쓰면 두 곳이 갈라지므로, 고를 수 있는 값마다
+   suggest() 의 답을 표(table)로 미리 계산해 싣고 화면은 찾아보기만 한다. 물어볼 주소도 BTS 조회도 늘지 않는다.
 """
 
 import math
 
-from triage_eval.contracts import NO_MODULE, split_modules
+from triage_eval.contracts import ENUMS, MODULES, NO_MODULE, split_modules
 from triage_service.contracts import CHECK, IN_DEV, QA_REVIEW, Member, TrackerError
 
 AUTO = "규칙대로"
@@ -88,13 +90,19 @@ def suggest(rules: dict | None, fields: dict[str, str], repro: bool = False) -> 
     return {"qa": rules["qa"], "lead": rules["qa"], "cs": rules.get("cs", "")}.get(role, "")
 
 
+def table(rules: dict | None) -> dict:
+    """설계 의도 11 — {"team": {처리: {첫 모듈: [재현 필요 없을 때의 팀, 필요할 때의 팀]}}, "repro": {분류: CS 응대 건의 재현 필요 기본값}}."""
+    return {"team": {do: {m: [suggest(rules, {"처리": do, "모듈": m}, r) for r in (False, True)] for m in [*MODULES, NO_MODULE]} for do in ENUMS["처리"]},
+            "repro": {c: cs_repro({"분류": c}) for c in ENUMS["분류"]}}
+
+
 def resolve(rules: dict | None, choice: str, fields: dict[str, str], repro: bool = False) -> dict:
     """검토 화면의 선택 → {"suggested": 규칙의 팀, "team": 실제로 배정할 팀}. 선택지에 없는 팀이면 ValueError (설계 의도 4)."""
     suggested = suggest(rules, fields, repro)
     if choice == AUTO or not rules:
         return {"suggested": suggested, "team": suggested}
     if choice and choice not in teams(rules):
-        raise ValueError([f"설정에 없는 팀입니다: {choice!r}"])
+        raise ValueError([f"[배정 팀] 설정에 없는 팀입니다: {choice}. 목록에서 골라 주세요"])
     if fields.get("처리") == URGENT:   # 설계 의도 10 — 고른 팀이 있는 팀이어도 리드 QA 에게
         return {"suggested": suggested, "team": suggested}
     return {"suggested": suggested, "team": choice}
@@ -140,5 +148,5 @@ def assignee(tracker, rules: dict | None, team: str, fields: dict[str, str], rec
         return {"id": rule.id, "name": rule.name, "rule": rule.id}
     chosen = next((m for m, _ in cands if m.id == choice), None)
     if chosen is None:
-        raise BadChoice([f"{team} 팀 구성원이 아닙니다: {choice!r} (검토 화면을 다시 열어 고르세요)"])
+        raise BadChoice([f"[담당자] 고른 사람이 {team} 팀 구성원이 아닙니다. 다시 골라 주세요"])
     return {"id": chosen.id, "name": chosen.name, "rule": rule.id}

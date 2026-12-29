@@ -223,7 +223,7 @@ def test_milestone_summary(store):
     tracker.set_status(keys[2], CLOSED)
     sync.run(store, tracker)
     s = metrics.milestone_summary(store, "0.0.1", today=date(2026, 11, 24))
-    assert (s["total"], s["closed"], s["rate"], s["qa_closed"], s["reopened"]) == (4, 2, 50.0, 1, 1)
+    assert (s["total"], s["closed"], s["rate"]) == (4, 2, 50.0)
     assert s["left"] == {QA_REVIEW: 1, IN_DEV: 1, RESOLVE: 0, "Check": 0} and s["d_day"] == 50 and s["other"] == {}
     assert metrics.milestone_summary(store, "없는 버전") is None
     empty = metrics.milestone_summary(store, "0.1.0")

@@ -51,7 +51,7 @@ from datetime import date, datetime, timedelta
 
 from triage_eval.contracts import ENUMS, split_modules
 from triage_service import config, flow
-from triage_service.qa import ACTIONS, urgent   # 이 파일의 qa() 함수와 이름이 겹쳐 모듈 대신 값을 가져온다
+from triage_service.qa import urgent   # 이 파일의 qa() 함수와 이름이 겹쳐 모듈 대신 값을 가져온다
 from triage_service.contracts import CLOSED, IN_DEV, OPEN, QA_REVIEW, RESOLVE, STATUSES
 
 PERIODS = {"7": 7, "30": 30, "all": None}
@@ -198,20 +198,14 @@ def milestone_summary(store, name: str, today: date | None = None) -> dict | Non
     if m is None:
         return None
     today = today or date.today()
-    tickets, changes = store.tickets(name), store.ticket_changes()
+    tickets = store.tickets(name)
     counts = Counter(t["status"] for t in tickets)
-    passed = ACTIONS["pass"][0]
-    log = store.qa_log()
-    qa_closed_keys = {r["ticket_key"] for r in store.list(flow.REGISTERED)
-                      if any(a["action"] == passed and not a["error"] for a in log.get(r["id"], []))}
     total, closed = len(tickets), counts[CLOSED]
     return {"name": name, "release": m["release"], "released": m["released"],
             "d_day": (date.fromisoformat(m["release"]) - today).days if m["release"] else None,
             "total": total, "closed": closed, "rate": round(closed / total * 100, 1) if total else None,
             "left": {s: counts[s] for s in OPEN},
             "other": {s: n for s, n in counts.items() if s not in STATUSES},
-            "reopened": sum(reopened_(changes.get(t["key"], [])) for t in tickets),
-            "qa_closed": sum(1 for t in tickets if t["status"] == CLOSED and t["key"] in qa_closed_keys),
             "synced_at": max((t["synced_at"] for t in tickets), default=m["synced_at"])}
 
 

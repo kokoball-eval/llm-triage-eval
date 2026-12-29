@@ -73,6 +73,8 @@ def test_selected_tracker_needs_its_tokens(tmp_path):
 
 @pytest.mark.parametrize("old, new, message", [
     ('use = "fake"', 'use = "trello"', "use 는"),
+    ('use = "fake"', 'use = ["jira"]', "use 는"),   # 글자가 아닌 값도 파이썬 오류가 아니라 안내로
+    ('use = "fake"', 'use = {}', "use 는"),
     ('project_key = "TRI"', 'projekt_key = "TRI"', "projekt_key"),
     ('Critical = "Critical"', "", "대응이 없는 우선순위: Critical"),
     ('Critical = 5', 'Critical = "5"', "Critical 의 값 형식"),

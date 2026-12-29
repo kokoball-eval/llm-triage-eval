@@ -27,9 +27,10 @@ def paths(tmp_path, monkeypatch):
     """계정·BTS 설정·.env·DB 를 모두 임시 폴더로. 이 PC 의 실제 설정·토큰이 시험에 끼어들지 않게 한다."""
     monkeypatch.setattr(config, "USERS_PATH", tmp_path / "설정" / "사용자.local.toml")
     monkeypatch.setattr(config, "LOCAL_MAPPING_PATH", tmp_path / "설정" / "bts_매핑.local.toml")
+    monkeypatch.setattr(config, "LOCAL_SOURCES_PATH", tmp_path / "설정" / "출처.local.toml")
     monkeypatch.setattr(config, "ENV_PATH", tmp_path / ".env")
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "service.db")
-    for k in ("TRIAGE_BTS_MAPPING", "JIRA_EMAIL", "JIRA_API_TOKEN", "REDMINE_API_KEY"):
+    for k in ("TRIAGE_BTS_MAPPING", "JIRA_EMAIL", "JIRA_API_TOKEN", "REDMINE_API_KEY", "DISCORD_BOT_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     return tmp_path
 
@@ -290,6 +291,56 @@ def test_skipping_opens_the_new_report_screen(paths):
     assert "url=/new" in page and done == [False]
 
 
+def broken(path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+JIRA_WITHOUT_TOKEN = b'[bts]\nuse = "jira"\n\n[jira]\nbase_url = "https://x.example"\n'
+
+
+@pytest.mark.parametrize("name, data, said", [
+    ("LOCAL_MAPPING_PATH", JIRA_WITHOUT_TOKEN, "환경 변수 JIRA_API_TOKEN 가 없습니다"),
+    ("LOCAL_MAPPING_PATH", b"[bts\n", "문법 오류"),
+    ("LOCAL_MAPPING_PATH", "# 한글\n".encode("cp949"), "UTF-8"),
+    ("LOCAL_SOURCES_PATH", b"[fetch\n", "문법 오류"),
+    ("LOCAL_SOURCES_PATH", "# 한글\n".encode("cp949"), "UTF-8"),
+    ("ENV_PATH", "# 한글\n".encode("cp949"), "UTF-8"),
+])
+def test_skipping_with_broken_settings_says_why_and_stays_open(paths, name, data, said):
+    """ISSUE-021 — 첫 실행 서버를 닫은 뒤에 설정 문제가 드러나면 이유를 볼 화면이 없다."""
+    broken(getattr(config, name), data)
+    done, download = [], Download()
+    download.running = True   # 모델을 받는 중에도: 5초마다 새로 여는 모델 단계에 띄우면 이유가 사라진다
+    c = client(create_setup_app(on_done=done.append, download=download))
+    r = c.post("/setup/start", data={"choice": "skip"})
+    assert r.status_code == 400 and said in r.text and done == []
+    assert opened(r.text) == "Jira 나 Redmine 연결" and "http-equiv" not in r.text
+    getattr(config, name).unlink()   # 고친 뒤 다시 누르면 넘어간다
+    assert "url=/new" in c.post("/setup/start", data={"choice": "skip"}).text and done == [False]
+
+
+def test_token_added_to_env_while_setup_is_open_is_enough_to_skip(paths, monkeypatch):
+    """서버가 시작할 때 .env 를 다시 읽으므로, 마법사를 켠 뒤에 넣은 토큰도 있는 것으로 본다."""
+    conn, priority = jira_conn(paths, monkeypatch)
+    broken(config.LOCAL_MAPPING_PATH, setup.mapping_text(conn, "KAN", "작업", priority).encode("utf-8"))
+    done = []
+    c = client(create_setup_app(on_done=done.append))
+    assert "JIRA_API_TOKEN" in c.post("/setup/start", data={"choice": "skip"}).text and done == []
+    config.ENV_PATH.write_text(f"JIRA_EMAIL=a@b.c\nJIRA_API_TOKEN={TOKEN}\n", encoding="utf-8")
+    c.post("/setup/start", data={"choice": "skip"})
+    assert done == [False]
+
+
+def test_finishing_with_broken_sources_leaves_nothing_behind(paths):
+    """계정 파일만 남으면 마법사가 다시 열리지 않는데 서버도 시작하지 못한다."""
+    broken(config.LOCAL_SOURCES_PATH, b"[fetch\n")
+    with pytest.raises(setup.SetupError, match="설치해 준 사람에게") as e:
+        setup.save(setup.connect("fake"), "FAKE", "", {}, "lead", "리드", PASSWORD, PASSWORD)
+    assert "문법 오류" in e.value.detail
+    assert not any(p.exists() for p in (config.USERS_PATH, config.LOCAL_MAPPING_PATH, config.ENV_PATH))
+
+
 def test_fake_flow_creates_leader_linked_to_token_owner(paths):
     done = []
     c = client(create_setup_app(on_done=done.append))
@@ -477,6 +528,15 @@ def test_cli_runs_setup_only_without_accounts(paths, monkeypatch, capsys):
     config.DB_PATH.unlink(missing_ok=True)
     cli.main(["--check"])
     assert "처리 기록(service.db)이 없습니다" in capsys.readouterr().out and calls == [1]
+
+
+def test_cli_says_env_is_not_utf8(paths, monkeypatch, capsys):
+    read, bad = config.load_env, lambda: broken(config.ENV_PATH, "# 한글\n".encode("cp949"))
+    monkeypatch.setattr(config, "load_env", lambda: read(config.ENV_PATH))
+    monkeypatch.setattr(cli, "run_setup", lambda: bad() or True)
+    assert cli.main([]) == 2 and ".env" in capsys.readouterr().out   # 마법사를 연 동안 바뀐 .env
+    monkeypatch.setattr(cli, "run_setup", lambda: pytest.fail("깨진 .env 로 마법사를 띄우면 안 된다"))
+    assert cli.main([]) == 2 and "UTF-8" in capsys.readouterr().out
 
 
 def browsing(store, setup_again=None):

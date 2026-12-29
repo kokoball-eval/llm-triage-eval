@@ -2,7 +2,7 @@
 
 [설계 의도]
 1. 설정(BTS·출처)이 잘못되면 서버를 시작하지 않고 문제를 출력한다(bts/settings.py, intake/settings.py). 토큰은 .env 를
-   먼저 읽은 뒤 검사한다.
+   먼저 읽은 뒤 검사한다. .env 를 읽지 못할 때(UTF-8 이 아님)도 안내를 출력하고 끝낸다(load_env).
 2. --check 는 서버를 띄우지 않고 규칙·문구 파일(11), BTS 연결(설정·토큰·검색 권한), 켜진·꺼진 출처만 확인한다. 실제 BTS 에 연결하기 전에
    설정이 맞는지 먼저 보기 위해서다.
 3. 자동 배정을 쓰면 --check 가 팀마다 설정한 계정이 BTS 에서 담당자가 될 수 있는지도 확인한다. 계정이 틀리면 등록할
@@ -61,11 +61,13 @@ def main(argv: list[str] | None = None, worker: Worker | None = None) -> int:
     """uv run triage-serve [--check | --lan]. --check 는 서버를 띄우지 않고 규칙·문구 파일과 BTS 연결(설정·토큰·검색 권한)만 확인한다."""
     argv = sys.argv[1:] if argv is None else argv
     sys.stdout.reconfigure(encoding="utf-8")
-    config.load_env()
+    if not load_env():
+        return 2
     if not {"--check", "--lan"} & set(argv) and setup.needed():   # 설계 의도 8
         if not run_setup():
             return 0
-        config.load_env()
+        if not load_env():
+            return 2
     try:   # 설계 의도 1
         loaded = settings.load(config.mapping_path())
         loaded_sources = intake_settings.load(config.sources_path(), config.mapping_path())
@@ -177,6 +179,16 @@ def in_use() -> bool:
     with socket.socket() as s:
         s.settimeout(0.5)
         return s.connect_ex((config.HOST, config.PORT)) == 0
+
+
+def load_env() -> bool:
+    """설계 의도 1 — .env 를 환경 변수로 읽는다. 읽지 못하면 안내를 적고 False."""
+    try:
+        config.load_env()
+    except UnicodeDecodeError:
+        print(f".env 를 UTF-8 로 읽을 수 없어 시작하지 않습니다 — UTF-8 로 저장한 뒤 다시 켜세요: {config.ENV_PATH}")
+        return False
+    return True
 
 
 def run_setup() -> bool:

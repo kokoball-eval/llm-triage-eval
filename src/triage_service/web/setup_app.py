@@ -8,7 +8,8 @@
    메모리에만 두고 화면에 다시 쓰지 않는다. 한 사람이 한 번 쓰는 화면이라 세션을 두지 않는다. 화면을 새로 열면 메모리의 값으로
    하던 단계를 잇는다(reached). 창을 둘 열어 두고 한쪽에서 프로젝트를 바꿨으면 다른 쪽의 [완료]는 저장하지 않고 다시 묻는다.
 3. [완료]나 [연습용으로 먼저 써 보기]를 누르면 on_done 을 불러 cli 가 이 앱을 멈추고, 설정을 다시 읽어 평소처럼 시작한다. 작업 페이지를
-   켠 채로 설정을 바꿔 끼우지 않아 서버가 시작할 때의 검사를 그대로 거친다.
+   켠 채로 설정을 바꿔 끼우지 않아 서버가 시작할 때의 검사를 그대로 거친다. 설정에 문제가 있으면 닫지 않고 이유를 보인다(setup 설계 의도 9).
+   이유는 모델 단계에 띄우지 않는다. 모델을 받는 동안 그 단계는 5초마다 새로 열려(5) 이유가 사라진다.
 4. 소개 화면을 따로 두지 않는다(2026-12-24 검토자 결정) — 저장소나 소개 글을 보고 설치한 사람이 여는 화면이라 바로 설정하게 한다.
    모델 준비는 화면을 열 때와 [완료]를 누를 때 확인한다(Ollama 가 꺼져 있으면 2초쯤 걸린다). 준비돼 있으면 바로 다음 단계가 열리고, 없으면 여기서
    멈추되 [나중에 하기]로 넘길 수 있다. 모델을 받는 데 오래 걸려도 나머지 설정을 막지 않는다.
@@ -93,6 +94,10 @@ def create_setup_app(store: Store | None = None, on_done=lambda finished: None, 
     async def choose(request: Request):
         choice = _str(await request.form(), "choice")
         if choice == "skip":
+            try:
+                setup.check_settings()
+            except setup.SetupError as e:   # 설계 의도 3
+                return page(request, reached(), 400, error=str(e), detail=e.detail)
             on_done(False)
             return page(request, "skipped")
         if choice == "have":

@@ -46,6 +46,8 @@ def load(path: Path, env=os.environ) -> dict:
         data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise SettingsError(f"BTS 설정 파일이 없습니다: {path}")
+    except UnicodeDecodeError:
+        raise SettingsError(f"BTS 설정 파일을 UTF-8 로 읽을 수 없습니다 — UTF-8 로 저장한 뒤 다시 하세요: {path}")
     except tomllib.TOMLDecodeError as e:
         raise SettingsError(f"BTS 설정 파일 문법 오류: {e}")
     problems = []
@@ -57,6 +59,7 @@ def load(path: Path, env=os.environ) -> dict:
     use = data.get("bts", {}).get("use")
     if use not in TRACKERS:
         problems.append(f"[bts] use 는 {', '.join(TRACKERS)} 중 하나여야 합니다 (지금: {use!r})")
+        use = None   # 목록 같은 값이 아래 사전 조회에서 TypeError 를 내지 않게
     if set(data.get("bts", {})) - {"use"}:
         problems.append(f"[bts] 모르는 키: {sorted(set(data['bts']) - {'use'})}")
     for name, schema in SCHEMA.items():

@@ -105,6 +105,7 @@ def test_sources_use_bts_addresses_and_tokens():
     ('domain = "127.0.0.1:8765"', 'domain = "http://127.0.0.1:8765"', "호스트"),
     ('path_prefix = "/board/"', 'path_prefix = "board/"', "path_prefix"),
     ('max_bytes = 1000000', 'max_bytes = 0', "0보다 커야"),
+    ('[fetch]', 'fetch = 1\n[x]', "fetch. 섹션이 없습니다"),
     ('title = "h1.post-title"', 'titel = "h1.post-title"', "titel"),
     ('[discord]\nenabled = false', '[discord]\nenabled = "no"', "enabled"),
     ('body = "div.post-body"', 'body = "div[[["', "선택자 오류"),

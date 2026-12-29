@@ -87,6 +87,8 @@ def load_users(path: Path) -> tuple[dict[str, User], dict[str, str]]:
     """설계 의도 5 — ({로그인 이름: User}, {로그인 이름: 비밀번호 해시}). 문제가 있으면 UsersError(문제 목록)."""
     try:
         data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        raise UsersError(f"사용자 파일을 UTF-8 로 읽을 수 없습니다 — UTF-8 로 저장한 뒤 다시 하세요: {path}")
     except tomllib.TOMLDecodeError as e:
         raise UsersError(f"사용자 파일 문법 오류 ({path}): {e}")
     problems, users, hashes = [], {}, {}

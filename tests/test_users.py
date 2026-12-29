@@ -46,6 +46,13 @@ def test_hash_and_verify():
     assert not auth.verify("x", "평문") and not auth.verify("x", "scrypt$zz$zz")
 
 
+def test_users_file_must_be_utf8(tmp_path):
+    path = tmp_path / "사용자.local.toml"
+    path.write_bytes("# 한글\n".encode("cp949"))
+    with pytest.raises(auth.UsersError, match="UTF-8"):
+        auth.load_users(path)
+
+
 def test_load_users_ok(tmp_path):
     users, hashes = auth.load_users(users_file(tmp_path))
     assert users["lead"] == auth.User("lead", "김하루", "leader", "QA팀장") and set(hashes) == {"lead", "mem"}

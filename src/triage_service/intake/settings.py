@@ -32,6 +32,8 @@ def _read(path: Path) -> dict:
         return tomllib.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise SettingsError(f"설정 파일이 없습니다: {path}")
+    except UnicodeDecodeError:
+        raise SettingsError(f"설정 파일을 UTF-8 로 읽을 수 없습니다 — UTF-8 로 저장한 뒤 다시 하세요: {path}")
     except tomllib.TOMLDecodeError as e:
         raise SettingsError(f"설정 파일 문법 오류 ({path}): {e}")
 
@@ -51,7 +53,7 @@ def load(path: Path, bts_path: Path, env=os.environ) -> dict:
     for name in ("jira", "redmine"):
         if isinstance(data.get(name), dict) and data[name].get("reporter") not in REPORTERS:
             problems.append(f"[{name}] reporter 는 {', '.join(REPORTERS)} 중 하나여야 합니다")
-    fetch = data.get("fetch", {})
+    fetch = data["fetch"] if isinstance(data.get("fetch"), dict) else {}   # 표가 아니면 위에서 문제로 적었다
     if isinstance(fetch.get("max_bytes"), int) and fetch["max_bytes"] <= 0 or \
             isinstance(fetch.get("timeout_sec"), (int, float)) and fetch["timeout_sec"] <= 0:
         problems.append("[fetch] timeout_sec·max_bytes 는 0보다 커야 합니다")

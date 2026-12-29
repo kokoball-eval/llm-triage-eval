@@ -10,7 +10,7 @@
 3. 만드는 BTS 설정은 최소 칸이고 자동 배정([assign])은 넣지 않는다 — 없는 그룹이 적힌 채로 돌면 등록할 때 실패한다. 우선순위는
    BTS 에 8칸과 같은 이름이 있으면 그 값, 없으면 BTS 기본 우선순위로 적고 경고한다(판단보류·해당 없음 대응은 예시 파일과 같다).
 4. 저장은 마지막에 한 번(save). 이미 있는 파일은 덮어쓰지 않고(.env 는 없는 키만 덧붙임), 임시 파일에 쓴 뒤 바꿔치기한다. 저장한
-   뒤 서버가 시작할 때와 같은 환경(시스템 환경 변수 위에 .env 를 setdefault 로 얹은 것)과 검사(settings.load·auth.load_users)로 다시
+   뒤 서버가 시작할 때와 같은 환경(시스템 환경 변수 위에 .env 를 setdefault 로 얹은 것)과 검사(check_settings·auth.load_users)로 다시
    읽고, 실패하면 이번에 만든 것만 되돌린다. .env 나 시스템 환경 변수에 같은 이름의 다른 토큰이 이미 있으면 — 빈 값 줄도 — 서버가
    그 값을 쓰게 되므로 저장하지 않고 알린다.
 5. 토큰·비밀번호는 오류 문구에 넣지 않는다(연결 오류 문구에서 토큰 글자를 지운다).
@@ -20,6 +20,9 @@
    원래 문구는 도와줄 사람을 위해 detail 에 남긴다(토큰은 지운다).
 8. 주소는 주소창에서 통째로 복사한 것도 받는다(site_url). Jira 는 https 를 붙이고 사이트 주소만 남긴다. Redmine 은 회사 안에서 http 로
    쓰는 곳이 많아 어느 쪽인지 짐작하지 않고, 잘못 짐작하면 접근키가 암호화 없이 나가므로 그대로 복사해 달라고 한다.
+9. 마법사를 닫기 전에 서버가 시작할 때 읽을 BTS·출처 설정을 먼저 읽어 본다(check_settings). 닫은 뒤에 문제가 드러나면 서버가 끝나
+   이유를 볼 화면이 없다(ISSUE-021). 계정 없이 써 보기와 저장(4)이 같은 검사를 쓴다 — 출처 설정이 깨진 채 계정만 저장되면 마법사도
+   다시 열리지 않는다. 시작할 때의 검사(cli)는 그대로 둔다.
 """
 
 import json
@@ -34,6 +37,7 @@ from urllib.parse import urlsplit
 from triage_service import auth, config
 from triage_service.bts import make_tracker, settings
 from triage_service.contracts import Project, TrackerError
+from triage_service.intake import settings as intake_settings
 from triage_service.store import Store
 
 KINDS = {"jira": "Jira Cloud", "redmine": "Redmine", "fake": "연습용 (실제 등록 안 함)"}
@@ -163,6 +167,16 @@ def connect(kind: str, base_url: str = "", email: str = "", token: str = "", sto
 def prepared(e: Exception, secrets: dict | None = None) -> SetupError:
     """이미 있는 설정의 문제 — 화면에 고칠 칸이 없으니 설정을 넣은 사람에게 보여 주게 한다(설계 의도 7)."""
     return SetupError("이 PC 에 미리 넣어 둔 연결 설정으로 연결하지 못했습니다. 설치해 준 사람에게 이 화면을 보여 주세요.", scrub(str(e), secrets or {}))
+
+
+def check_settings() -> None:
+    """설계 의도 9 — 서버가 시작할 때와 같은 환경(설계 의도 4)으로 BTS·출처 설정을 읽어 본다. 문제가 있으면 SetupError."""
+    env, path = {**env_file(), **os.environ}, config.mapping_path()
+    try:
+        settings.load(path, env=env)
+        intake_settings.load(config.sources_path(), path, env=env)
+    except settings.SettingsError as e:
+        raise prepared(e)
 
 
 def from_existing(store: Store | None = None) -> Connection:
@@ -297,7 +311,7 @@ def save(conn: Connection, key: str, issue_type: str, priority: dict, user_id: s
             restore[path] = old if old is not None else None
             if old is None:
                 created.append(path)
-        settings.load(conn.existing or config.LOCAL_MAPPING_PATH, env={**env_file(), **os.environ})   # 시작할 때와 같은 환경
+        check_settings()
         auth.load_users(config.USERS_PATH)
     except Exception as e:
         for path in created:

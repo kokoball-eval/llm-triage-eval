@@ -295,7 +295,7 @@
     .cols > div { flex:1 0 28px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; }
     .cols .col { width:70%; min-height:2px; background:var(--accent); border-radius:4px 4px 0 0; }
     .cols small { font-size:11px; color:var(--muted); white-space:nowrap; }
-    /* 누르면 이동하는 글은 버튼처럼 보이게 — 본문의 클래스 없는 링크(2026-12-11 경민 요청, 서비스_설계 §11.3).
+    /* 누르면 이동하는 글은 버튼처럼 보이게 — 본문의 클래스 없는 링크(2026-12-11 검토자 요청, 서비스_설계 §11.3).
        표의 이슈 제목은 뺀다 — 줄 전체가 눌리므로 제목까지 버튼이면 목록이 온통 강조로 보인다(2026-12-24) */
     main a:not([class]):not(.subtabs a):not(:where(tbody td a[href^="/reports/"])), nav.filter strong { display:inline-block; padding:1px 8px; margin:1px 0; border:1px solid var(--line-strong); border-radius:6px; background:var(--surface); color:var(--accent); text-decoration:none; font-weight:600; line-height:1.5; }
     main a:not([class]):not(.subtabs a):not(:where(tbody td a[href^="/reports/"])):hover { border-color:var(--accent); background:var(--tint); }
@@ -362,7 +362,7 @@
     .bts.running .dot { display:inline-block; animation:pulse 1s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity:.25; transform:scale(.7); } }
     @media (prefers-reduced-motion: reduce) { .loadbar span { animation:none; left:0; width:100%; opacity:.5; } button.busy::before, .bts.running .dot { animation:none; } }
-    /* 스크롤 (서비스_설계 §11.3, 2026-12-11 경민 승인) — 긴 표의 머리글 줄과 내 업무 탭 줄은 위쪽 머리 바로 아래에 붙는다(엑셀 틀 고정처럼).
+    /* 스크롤 (서비스_설계 §11.3, 2026-12-11 검토자 승인) — 긴 표의 머리글 줄과 내 업무 탭 줄은 위쪽 머리 바로 아래에 붙는다(엑셀 틀 고정처럼).
        표는 모서리를 overflow:clip 으로 자른다 — hidden 이면 표가 스크롤 상자가 되어 머리글이 붙지 않는다 */
     thead tr:last-child > th, tr:not(:has(td)):first-child > th { position:sticky; top:var(--head); z-index:2; }
     .drawer thead tr:last-child > th, .drawer tr:not(:has(td)):first-child > th { top:0; }
@@ -386,7 +386,7 @@
       .flow .card { flex:0 0 72%; scroll-snap-align:start; }
       .flow i { display:none; }
     }
-    /* 마우스 올림 (서비스_설계 §11.3, 2026-12-11 경민 승인) — 리포트로 가는 표 줄은 줄 전체가 강조되고 줄 어디를 눌러도 그 리포트로 간다
+    /* 마우스 올림 (서비스_설계 §11.3, 2026-12-11 검토자 승인) — 리포트로 가는 표 줄은 줄 전체가 강조되고 줄 어디를 눌러도 그 리포트로 간다
        (제목 링크의 ::after 를 줄 크기로 늘림 — 스크립트 없음). 줄 안의 다른 링크(BTS 티켓)는 위로 올려 따로 눌린다.
        다른 화면으로 가는 링크(data-go)는 끝의 화살표가 밀려 "이동"을 알리고, 같은 화면에서 처리하는 버튼과 구분된다. 키보드 초점도 같은 모양 */
     tbody tr:has(a[href^="/reports/"]) { position:relative; }

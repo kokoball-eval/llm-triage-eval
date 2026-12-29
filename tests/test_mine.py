@@ -10,7 +10,7 @@ from test_milestone import RULES, fake, register, store, web   # noqa: F401 — 
 from triage_service import sync
 from triage_service.contracts import CHECK, CLOSED, IN_DEV, QA_REVIEW, RESOLVE, Member
 
-ME = Member("u1", "경민")
+ME = Member("u1", "김하루")
 AT = datetime.fromisoformat("2026-11-25T12:00:00").astimezone()
 
 
@@ -24,27 +24,27 @@ def rec(rid, key, status, assignee="", owner=None, updated="2026-11-25T11:00:00"
 
 
 def test_mine_classifies_turn_and_handed():
-    me = {"id": "u1", "name": "경민"}
-    records = [rec(1, "A", QA_REVIEW, "경민"),                      # 내 차례: QA Review 담당자가 나
-               rec(2, "B", QA_REVIEW, "박대무"),                     # 남의 차례
+    me = {"id": "u1", "name": "김하루"}
+    records = [rec(1, "A", QA_REVIEW, "김하루"),                      # 내 차례: QA Review 담당자가 나
+               rec(2, "B", QA_REVIEW, "박가온"),                     # 남의 차례
                rec(3, "C", RESOLVE, "서버담당", owner=me),            # 내 차례: 개발에 갔다 돌아온 건은 QA 담당이 나
-               rec(4, "D", RESOLVE, "경민", owner={"id": "u2", "name": "박대무"}),   # BTS 담당자는 나여도 QA 담당은 남
+               rec(4, "D", RESOLVE, "김하루", owner={"id": "u2", "name": "박가온"}),   # BTS 담당자는 나여도 QA 담당은 남
                rec(5, "E", IN_DEV, "서버담당", owner=me),             # 넘긴 이슈
-               rec(6, "F", CHECK, "경민", owner=me),                 # 넘긴 이슈(보류)
-               rec(7, "G", CLOSED, "경민", owner=me)]                # 끝난 건은 없다
-    tickets = [tk("H", RESOLVE, "경민"),                            # 서비스를 거치지 않음 → BTS 담당자가 나이면 내 차례
-               tk("I", IN_DEV, "경민"),                             # 서비스를 거치지 않은 In Dev 는 넘긴 이슈가 아니다
-               tk("A", QA_REVIEW, "경민", team="서버")]              # 리포트와 같은 키면 리포트 쪽이 이긴다
+               rec(6, "F", CHECK, "김하루", owner=me),                 # 넘긴 이슈(보류)
+               rec(7, "G", CLOSED, "김하루", owner=me)]                # 끝난 건은 없다
+    tickets = [tk("H", RESOLVE, "김하루"),                            # 서비스를 거치지 않음 → BTS 담당자가 나이면 내 차례
+               tk("I", IN_DEV, "김하루"),                             # 서비스를 거치지 않은 In Dev 는 넘긴 이슈가 아니다
+               tk("A", QA_REVIEW, "김하루", team="서버")]              # 리포트와 같은 키면 리포트 쪽이 이긴다
     m = sync.mine(records, tickets, {}, {}, ME, AT)
     assert [r["key"] for r in m["mine"]] == ["A", "C", "H"] or sorted(r["key"] for r in m["mine"]) == ["A", "C", "H"]
     assert sorted(r["key"] for r in m["handed"]) == ["E", "F"]
-    assert {r["key"]: r["title"] for r in m["mine"]}["A"] == "리포트 A" and m["me"] == "경민"
+    assert {r["key"]: r["title"] for r in m["mine"]}["A"] == "리포트 A" and m["me"] == "김하루"
     assert {r["key"]: r["action"] for r in m["mine"]} == {"A": "repro", "C": "retest", "H": "retest"}   # 화면이 고를 버튼
 
 
 def test_mine_days_and_bottleneck():
-    records = [rec(1, "A", QA_REVIEW, "경민", updated="2026-11-20T12:00:00"),   # BTS 변경 시각은 5일 전
-               rec(2, "B", RESOLVE, "경민", updated="2026-11-25T00:00:00")]    # 12시간
+    records = [rec(1, "A", QA_REVIEW, "김하루", updated="2026-11-20T12:00:00"),   # BTS 변경 시각은 5일 전
+               rec(2, "B", RESOLVE, "김하루", updated="2026-11-25T00:00:00")]    # 12시간
     changes = {"A": [("2026-11-24T12:00:00", None, QA_REVIEW)]}               # 변화 기록이 있으면 그 시각(1일 전)이 이긴다
     m = sync.mine(records, [], changes, {}, ME, AT)
     a, b = {r["key"]: r for r in m["mine"]}["A"], {r["key"]: r for r in m["mine"]}["B"]
@@ -55,7 +55,7 @@ def test_mine_days_and_bottleneck():
 
 
 def test_mine_bad_time_does_not_break():
-    m = sync.mine([rec(1, "A", QA_REVIEW, "경민", updated="")], [], {}, {}, ME, AT)
+    m = sync.mine([rec(1, "A", QA_REVIEW, "김하루", updated="")], [], {}, {}, ME, AT)
     assert m["mine"][0]["days"] == 0 and not m["mine"][0]["late"]
 
 
@@ -282,7 +282,7 @@ def test_web_mine_tabs_and_expandable_rows(store):
 
 def test_handed_shows_steps_and_puts_late_then_recent_first():
     """넘긴 이슈: 진행 과정, 오늘 바뀐 것, 기준 초과 먼저 그다음 최근 바뀐 순 (sync 설계 의도 13)."""
-    me = {"id": "u1", "name": "경민"}
+    me = {"id": "u1", "name": "김하루"}
     records = [rec(n, k, s, "서버담당", owner=me) for n, k, s in ((1, "OLD", IN_DEV), (2, "MID", IN_DEV), (3, "HOLD", CHECK), (4, "SENT", IN_DEV), (5, "NONE", IN_DEV))]
     changes = {"OLD": [("2026-11-10T09:00:00", None, QA_REVIEW), ("2026-11-11T09:00:00", QA_REVIEW, IN_DEV)],
                "MID": [("2026-11-23T12:00:00", QA_REVIEW, IN_DEV)],

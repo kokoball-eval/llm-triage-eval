@@ -17,8 +17,8 @@ PW = {"lead": "lead-pass-123", "mem": "member-pass-1"}
 
 def users_file(tmp_path, rows=None):
     rows = rows if rows is not None else [
-        ("lead", "경민", "leader", "QA팀장", auth.hash_password(PW["lead"])),
-        ("mem", "박대무", "member", "QA팀원", auth.hash_password(PW["mem"]))]
+        ("lead", "김하루", "leader", "QA팀장", auth.hash_password(PW["lead"])),
+        ("mem", "박가온", "member", "QA팀원", auth.hash_password(PW["mem"]))]
     text = "".join(f'[[user]]\nid = "{i}"\nname = "{n}"\nrole = "{r}"\nbts = "{b}"\npassword = "{p}"\n\n' for i, n, r, b, p in rows)
     path = tmp_path / "사용자.local.toml"
     path.write_text(text, encoding="utf-8")
@@ -48,7 +48,7 @@ def test_hash_and_verify():
 
 def test_load_users_ok(tmp_path):
     users, hashes = auth.load_users(users_file(tmp_path))
-    assert users["lead"] == auth.User("lead", "경민", "leader", "QA팀장") and set(hashes) == {"lead", "mem"}
+    assert users["lead"] == auth.User("lead", "김하루", "leader", "QA팀장") and set(hashes) == {"lead", "mem"}
 
 
 @pytest.mark.parametrize("rows, said", [
@@ -87,7 +87,7 @@ def test_this_pc_also_needs_login_with_users(store, tmp_path):
     assert 'name="id"' in page and "로그인 이름" in page
     assert login(here, "lead").status_code == 303
     page = here.get("/").text
-    assert '경민 <span class="muted">· 리더</span>' in page and "로그아웃" in page
+    assert '김하루 <span class="muted">· 리더</span>' in page and "로그아웃" in page
 
 
 def test_wrong_name_or_password(store, tmp_path):
@@ -107,7 +107,7 @@ def test_mine_is_the_logged_in_person(store, tmp_path):
     assert key in lead.get("/mine").text and "재현 확인하기" in lead.get("/mine").text
     page = mem.get("/mine").text
     assert key not in page and "지금 처리할 일이 없습니다" in page    # 실무자에게는 남의 이슈가 보이지 않는다
-    assert '박대무 <span class="muted">· 실무자</span>' in page and "님의 업무" not in page   # 내가 누구인지는 머리에만
+    assert '박가온 <span class="muted">· 실무자</span>' in page and "님의 업무" not in page   # 내가 누구인지는 머리에만
 
 
 def test_actions_record_who_pressed(store, tmp_path):
@@ -119,8 +119,8 @@ def test_actions_record_who_pressed(store, tmp_path):
     r = client.post(f"/reports/{rec['id']}/qa", data={"action": "comment", "comment": "확인 중"}, follow_redirects=False)
     assert r.status_code == 303
     log = store.qa_log()[rec["id"]]
-    assert log[-1]["actor"] == "박대무" and tracker.get(rec["ticket_key"])["comments"][-1].endswith("(실행: 박대무)")
-    assert "박대무" in client.get(f"/reports/{rec['id']}").text      # QA 기록 표의 실행 칸
+    assert log[-1]["actor"] == "박가온" and tracker.get(rec["ticket_key"])["comments"][-1].endswith("(실행: 박가온)")
+    assert "박가온" in client.get(f"/reports/{rec['id']}").text      # QA 기록 표의 실행 칸
 
 
 def test_sign_checks_the_person_not_the_token(store):
@@ -128,18 +128,18 @@ def test_sign_checks_the_person_not_the_token(store):
     rec = register(store, tracker, 처리="긴급 사인 요청")
     from triage_service import assign
     with pytest.raises(assign.BadChoice, match="팀장만 사인할 수 있습니다'") as e:
-        qa.act(store, tracker, rec["id"], "sign", rules=RULES, actor_bts="QA팀원", actor_name="박대무")   # 토큰 주인이 팀장이어도
+        qa.act(store, tracker, rec["id"], "sign", rules=RULES, actor_bts="QA팀원", actor_name="박가온")   # 토큰 주인이 팀장이어도
     assert "토큰 주인" not in str(e.value)
-    out = qa.act(store, tracker, rec["id"], "sign", rules=RULES, actor_bts="QA팀장", actor_name="경민")
-    assert out["ok"] and store.qa_log()[rec["id"]][-1]["actor"] == "경민"
+    out = qa.act(store, tracker, rec["id"], "sign", rules=RULES, actor_bts="QA팀장", actor_name="김하루")
+    assert out["ok"] and store.qa_log()[rec["id"]][-1]["actor"] == "김하루"
 
 
 def test_register_records_who(store):
     tracker = fake(store)
     from test_service import DEV_ITEMS, triaged
     rid = triaged(store, DEV_ITEMS[1])
-    rec = review.register(store, tracker, rid, {**store.get(rid)["model_fields"], "처리": "개발 배정"}, RULES, milestone="0.0.1", actor="경민")
-    assert rec["assignment"]["by"] == "경민"
+    rec = review.register(store, tracker, rid, {**store.get(rid)["model_fields"], "처리": "개발 배정"}, RULES, milestone="0.0.1", actor="김하루")
+    assert rec["assignment"]["by"] == "김하루"
 
 
 def test_old_db_gets_actor_column(tmp_path):
@@ -149,8 +149,8 @@ def test_old_db_gets_actor_column(tmp_path):
         c.execute("CREATE TABLE qa_actions (report_id INTEGER NOT NULL, at TEXT NOT NULL, action TEXT NOT NULL, before TEXT, after TEXT, "
                   "team TEXT NOT NULL DEFAULT '', comment TEXT NOT NULL DEFAULT '', error TEXT)")
     from triage_service.store import Store
-    Store(path).save_qa(1, "코멘트", None, None, actor="경민")
-    assert Store(path).qa_log()[1][0]["actor"] == "경민"
+    Store(path).save_qa(1, "코멘트", None, None, actor="김하루")
+    assert Store(path).qa_log()[1][0]["actor"] == "김하루"
 
 
 # ── 실행 명령 ────────────────────────────────────────────
@@ -209,7 +209,7 @@ def test_member_menu_hidden_and_server_refuses(store, tmp_path):
 
 def test_leader_sees_teammate_work_member_cannot(store, tmp_path):
     app, tracker = app_with_users(store, tmp_path)
-    key = register(store, tracker)["ticket_key"]                     # QA팀장(=리더 경민)의 재현 대기
+    key = register(store, tracker)["ticket_key"]                     # QA팀장(=리더 김하루)의 재현 대기
     lead, mem = TestClient(app), TestClient(app)
     login(lead, "lead")
     login(mem, "mem")
@@ -245,7 +245,7 @@ def test_leader_reassigns_and_part_lead_can_sign(store, tmp_path):
     r = lead.post(f"/reports/{rec['id']}/qa", data={"action": "reassign", "assignee": "QA팀원", "comment": "휴가 대체"}, follow_redirects=False)
     assert r.status_code == 303 and tracker.get(rec["ticket_key"])["assignee"] == "QA팀원"
     last = store.qa_log()[rec["id"]][-1]
-    assert last["action"] == "담당 바꾸기" and last["actor"] == "경민" and "(담당: QA팀원)" in last["comment"]
+    assert last["action"] == "담당 바꾸기" and last["actor"] == "김하루" and "(담당: QA팀원)" in last["comment"]
     assert lead.post(f"/reports/{rec['id']}/qa", data={"action": "reassign", "assignee": "없는사람"}).status_code == 422   # 구성원 표 밖은 거절
     assert lead.post(f"/reports/{rec['id']}/qa", data={"action": "reassign", "assignee": "서버팀원"}).status_code == 422   # 다른 팀 사람도 거절
     # 파트장(리더 역할이지만 설정의 QA팀장은 아님)도 사인할 수 있다

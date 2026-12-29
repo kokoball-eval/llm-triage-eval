@@ -99,10 +99,10 @@ def test_lead_sees_returned_ticket_on_mine_screen(store):
 def test_check_warns_about_same_display_name(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("TRIAGE_BTS_MAPPING", str(config.MAPPING_PATH))
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "service.db")
-    monkeypatch.setattr(FakeTracker, "members", lambda self, team: [Member("a", "경민"), Member("b", "경민"), Member("c", "박대무")])
+    monkeypatch.setattr(FakeTracker, "members", lambda self, team: [Member("a", "김하루"), Member("b", "김하루"), Member("c", "박가온")])
     assert cli.main(["--check"]) == 0
     out = capsys.readouterr().out
-    assert "표시 이름이 같은 구성원" in out and "경민" in out and "박대무" not in out.split("경고")[1].split("—")[0]
+    assert "표시 이름이 같은 구성원" in out and "김하루" in out and "박가온" not in out.split("경고")[1].split("—")[0]
 
 
 def test_qa_team_ticket_without_owner_record_is_skipped(store):

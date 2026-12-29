@@ -5,7 +5,7 @@
 
 {% if summary %}
 {% set s = summary %}
-{# 이번 스프린트를 먼저 크게(매주 챙기는 단위), 마일스톤은 그 아래 한 줄 — 2026-12-11 경민 요청 (문서/서비스_설계.md §11.4) #}
+{# 이번 스프린트를 먼저 크게(매주 챙기는 단위), 마일스톤은 그 아래 한 줄 — 2026-12-11 검토자 요청 (문서/서비스_설계.md §11.4) #}
 <section class="card sprint-card" style="margin-top:16px">
   <h2>이번 스프린트 <span class="muted">{{ sprint_label(sp.name) }}</span></h2>
   {% if sp.total %}
@@ -16,7 +16,7 @@
   </div>
   {% else %}<p class="muted">이번 업데이트를 목표로 단 이슈가 없습니다.</p>{% endif %}
 </section>
-{# 마일스톤 줄 — 고르는 단추는 늘 같은 순서로 모두 보이고(지금 것만 채움), 막대는 0건인 단계도 자리를 지켜서 마일스톤을 바꿔도 줄이 움직이지 않는다 (2026-12-11 경민 요청) #}
+{# 마일스톤 줄 — 고르는 단추는 늘 같은 순서로 모두 보이고(지금 것만 채움), 막대는 0건인 단계도 자리를 지켜서 마일스톤을 바꿔도 줄이 움직이지 않는다 (2026-12-11 검토자 요청) #}
 <section class="card milestone-row">
   <div class="ms-head">
     <h2>마일스톤 {{ s.name }} <span class="muted">{% if s.released %}출시함{% elif s.d_day is not none %}{% if s.d_day >= 0 %}D-{{ s.d_day }}{% else %}출시일 {{ -s.d_day }}일 지남{% endif %}{% endif %}</span></h2>

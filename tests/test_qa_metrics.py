@@ -147,17 +147,17 @@ def test_response_flow_and_members():
     now = datetime.fromisoformat("2026-11-25T12:00:00")
     def t(key, status, assignee, updated="2026-11-25T11:00:00"):
         return {"key": key, "status": status, "assignee": assignee, "updated": updated, "team": ""}
-    tickets = [t("A", QA_REVIEW, "박대무"), t("B", QA_REVIEW, "박대무", updated="2026-11-20T00:00:00"),   # B: 5일 > 2일
-               t("C", IN_DEV, "이용석"), t("D", RESOLVE, ""), t("E", CLOSED, "강승규"), t("F", "Done?", "x")]
+    tickets = [t("A", QA_REVIEW, "박가온"), t("B", QA_REVIEW, "박가온", updated="2026-11-20T00:00:00"),   # B: 5일 > 2일
+               t("C", IN_DEV, "이다온"), t("D", RESOLVE, ""), t("E", CLOSED, "강나래"), t("F", "Done?", "x")]
     changes = {"C": [("2026-11-10T00:00:00", None, QA_REVIEW), ("2026-11-15T00:00:00", QA_REVIEW, IN_DEV)],   # 10일 > 7일
                "D": [("2026-11-24T00:00:00", IN_DEV, RESOLVE)],
                "E": [("2026-11-20T00:00:00", RESOLVE, IN_DEV), ("2026-11-23T00:00:00", IN_DEV, CLOSED)],
                "A": [("2026-11-25T11:00:00", None, QA_REVIEW)],
                "G": [("2026-11-25T11:00:00", None, CLOSED), ("", RESOLVE, CLOSED)]}   # 처음 볼 때 이미 Closed 는 새 유입이 아니다, 빈 시각은 건너뜀
-    tickets.append(t("G", CLOSED, "강승규"))
+    tickets.append(t("G", CLOSED, "강나래"))
     r = metrics.response(tickets, changes, now=now)
     assert r["flow"] == [(QA_REVIEW, 2, 1), (IN_DEV, 1, 1), (RESOLVE, 1, 0), (CHECK, 0, 0)]
-    assert r["members"] == [("박대무", 2, 1), ("담당 없음", 1, 0), ("이용석", 1, 1)]   # Closed·다섯 상태 밖은 빠진다
+    assert r["members"] == [("박가온", 2, 1), ("담당 없음", 1, 0), ("이다온", 1, 1)]   # Closed·다섯 상태 밖은 빠진다
 
 
 def test_response_empty():
@@ -170,7 +170,7 @@ def test_qa_review_rows_whole_team_urgent_first_with_action():
     from datetime import datetime
     from types import SimpleNamespace
     now = datetime.fromisoformat("2026-11-26T12:00:00")
-    tickets = [{"key": "A", "status": QA_REVIEW, "assignee": "박대무", "updated": "2026-11-26T11:00:00", "title": "BTS 제목 A", "team": ""},
+    tickets = [{"key": "A", "status": QA_REVIEW, "assignee": "박가온", "updated": "2026-11-26T11:00:00", "title": "BTS 제목 A", "team": ""},
                {"key": "B", "status": QA_REVIEW, "assignee": "", "updated": "2026-11-20T00:00:00", "title": "BTS 제목 B", "team": ""},
                {"key": "C", "status": IN_DEV, "assignee": "x", "updated": "", "title": "C", "team": ""}]
     records = [{"id": 7, "ticket_key": "A", "report": SimpleNamespace(title="리포트 A"), "final_fields": {"처리": "긴급 사인 요청"}}]
@@ -178,7 +178,7 @@ def test_qa_review_rows_whole_team_urgent_first_with_action():
     assert [r["key"] for r in rows] == ["A", "B"]                          # 긴급 사인 건은 덜 머물렀어도 맨 위, QA Review 만
     a, b = rows
     assert (b["late"], b["rid"], b["urgent"], b["title"]) == (True, None, False, "BTS 제목 B")   # 6일 > 2일, BTS 에서 직접 만든 이슈
-    assert (a["late"], a["rid"], a["urgent"], a["title"], a["assignee"]) == (False, 7, True, "리포트 A", "박대무")
+    assert (a["late"], a["rid"], a["urgent"], a["title"], a["assignee"]) == (False, 7, True, "리포트 A", "박가온")
 
 
 def test_qa_review_puts_this_sprint_first_across_milestones():

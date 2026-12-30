@@ -256,7 +256,7 @@ def test_web_urgent_shows_lead_and_sign_button(store):
     client.post(f"/reports/{rid}/register", data=form(store, rid, 처리=assign.URGENT))
     client.post("/qa/sync")   # QA 동작 버튼은 읽어 둔 BTS 상태로 고른다
     page = client.get(f"/reports/{rid}").text
-    assert "사인 후 개발 전달 → In Dev" in page and "재현 확인 → In Dev" not in page and "<th>QA 담당</th><td>QA팀장</td>" in page
+    assert "사인 후 개발 전달 → 개발 대응" in page and "재현 확인 → 개발 대응" not in page and "<th>QA 담당</th><td>QA팀장</td>" in page
 
 
 def test_web_review_survives_group_read_failure(store):

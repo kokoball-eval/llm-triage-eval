@@ -420,7 +420,7 @@ def test_web_detail_marks_current_step(web, store):
     rid = int(web.post("/reports", data=form_of(DEV_ITEMS[0]), follow_redirects=False).headers["location"].rsplit("/", 1)[1])
     assert '<span class="now">접수</span>' in web.get(f"/reports/{rid}").text
     web.worker.process(rid)
-    assert '<span class="now">8칸 검토</span>' in web.get(f"/reports/{rid}").text
+    assert '<span class="now">검토</span>' in web.get(f"/reports/{rid}").text
 
 
 def test_web_review_is_two_columns_and_marks_changed_fields(web, store):

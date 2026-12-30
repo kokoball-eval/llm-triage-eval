@@ -260,7 +260,7 @@ def test_review_form_tells_what_was_filled_in(store, web):
     client.by_title[item["input"]["title"]] = item
     rid = triaged(store, item, client)
     page = web.get(f"/reports/{rid}").text
-    assert "제목에서 등록할 수 없는 문자 2개를 뺐습니다. 원문은 티켓 본문에 있습니다" in page and "모든 응답 사람 확인" in page
+    assert "제목에서 등록할 수 없는 문자 2개를 뺐습니다. 원문은 티켓 본문에 있습니다" in page and store.get(rid)["routing"]["reason"] not in page   # 이유는 저장만 한다(routing 설계 의도 2)
     assert "그대로 두면 등록할 때" in page and "권장 조치는 자동으로" not in page
     page = web.post(f"/reports/{rid}/register", data=form(store.get(rid)["model_fields"]) | {"처리": assign.URGENT, "우선순위": "엉터리"}).text
     assert "권장 조치는 자동으로 채우지 않습니다" in page and "그대로 두면 등록할 때" in page

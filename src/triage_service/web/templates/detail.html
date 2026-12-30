@@ -4,15 +4,15 @@
 {% set r = rec.report %}{% set wide = rec.state == REVIEW %}
 {% block head %}{% if rec.state in PENDING %}<meta http-equiv="refresh" content="{{ MODEL_CHECK if waiting else REFRESH }}">{% endif %}{% endblock %}
 {% block title %}#{{ rec.id }} {{ r.title }}{% endblock %}
-{% block body %}{% from "_status.html" import st with context %}
+{% block body %}{% from "_status.html" import st, stamp with context %}
 <nav class="crumb" aria-label="위치"><a href="/reports">리포트</a><span aria-hidden="true">›</span><span>#{{ rec.id }} {{ r.title }}</span></nav>
 <p><span class="state {{ rec.state }}">{{ rec.state }}</span>
    {% if rec.ticket_key %} · 티켓 <a href="{{ rec.ticket_url }}" target="_blank" rel="noopener">{{ rec.ticket_key }}</a>
      · <a href="/reports/{{ rec.id }}/bts-status">BTS 상태 확인</a>{% if bts_status %} <strong>{{ st(bts_status) }}</strong>{% endif %}
-     {% if rec.bts %} · 읽어 둔 BTS 상태 <strong>{{ st(rec.bts.status) }}</strong> <span class="muted">({{ rec.bts.synced_at }} 동기화)</span>{% endif %}{% endif %}
-   <span class="muted"> · 접수 {{ rec.created_at }} · 마지막 변경 {{ rec.updated_at }}</span></p>
+     {% if rec.bts %} · 읽어 둔 BTS 상태 <strong>{{ st(rec.bts.status) }}</strong> <span class="muted">({{ stamp(rec.bts.synced_at) }} 동기화)</span>{% endif %}{% endif %}
+   <span class="muted"> · 접수 {{ stamp(rec.created_at) }} · 마지막 변경 {{ stamp(rec.updated_at) }}</span></p>
 <h1>#{{ rec.id }} {{ r.title }}</h1>
-{{ steps(["접수", "8칸 검토", "BTS 등록"], 0 if rec.state in PENDING else 1 if rec.state in (REVIEW, FAILED) else 2 if rec.state == "등록 완료" else -1) }}
+{{ steps(["접수", "검토", "BTS 등록"], 0 if rec.state in PENDING else 1 if rec.state in (REVIEW, FAILED) else 2 if rec.state == "등록 완료" else -1) }}
 
 {% if rec.state not in PENDING + (FAILED,) %}{% include "_done.html" %}{% endif %}
 {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
@@ -38,7 +38,7 @@
 {# 확정 8칸과 등록 정보를 나란히 — 한 줄에 "이름: 값"을 늘어놓지 않고 이름 칸·값 칸 표로 (2026-12-11 검토자 요청, 서비스_설계 §11.3) #}
 {% set a = rec.assignment or {} %}
 <div class="split">
-<div><h2>확정한 8칸</h2>
+<div><h2>확정한 내용</h2>
 <table>{% for f in FIELDS %}<tr><th>{{ f }}</th><td>{{ rec.final_fields.get(f) }}</td></tr>{% endfor %}</table></div>
 <div><h2>등록 정보</h2>
 <table class="kv-table">
@@ -58,7 +58,7 @@
 <table>
   <tr><th>시각</th><th>동작</th><th>실행</th><th>BTS 상태</th><th>코멘트 · 결과</th></tr>
   {% for a in qa_log %}
-  <tr><td>{{ a.at | replace("T", " ") }}</td><td>{{ a.action }}{% if a.team %} → {{ a.team }}{% endif %}</td><td>{{ a.actor or "—" }}</td><td>{{ a.before or "?" }} → {{ a.after or "?" }}</td>
+  <tr><td>{{ a.at | replace("T", " ") }}</td><td>{{ a.action }}{% if a.team %} → {{ a.team }}{% endif %}</td><td>{{ a.actor or "—" }}</td><td>{{ st(a.before or "?") }} → {{ st(a.after or "?") }}</td>
       <td>{{ a.comment }}{% if a.error %} <span class="state 실패">실패</span> {{ a.error }}{% else %} <span class="muted">완료</span>{% endif %}</td></tr>
   {% endfor %}
 </table>

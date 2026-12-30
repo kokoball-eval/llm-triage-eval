@@ -198,7 +198,7 @@ def test_web_home_lists_qa_review_with_assignee(store):
     register(store, tracker)                                               # 재현 대기 → QA Review
     client.post("/qa/sync")
     page = client.get("/").text
-    assert "QA Review" in page and "QA팀장" in page and "재현 확인" in page and "QA 업무 현황" in page
+    assert "QA Review" in page and "QA팀장" in page and "재현 필요</td>" in page and "QA 업무 현황" in page
 
 
 def test_web_report_list_shows_bts_status_after_registering(store):
@@ -208,7 +208,7 @@ def test_web_report_list_shows_bts_status_after_registering(store):
     key = register(store, tracker)["ticket_key"]
     client.post("/qa/sync")
     page = client.get("/reports").text
-    assert "BTS 상태 (등록한 건)" in page and 'sort=status"' in page and '<abbr class="stage" title="QA 재현 확인 중">재현 확인<small>QA Review</small></abbr>' in page
+    assert "BTS 상태 (등록한 건)" in page and 'sort=status"' in page and '<abbr class="stage" title="QA 재현 확인 필요">재현 필요<small>QA Review</small></abbr>' in page
     assert key in client.get("/reports?bts=QA Review").text
     assert key not in client.get("/reports?bts=Closed").text and "'완료' 상태인 리포트가 없습니다" in client.get("/reports?bts=Closed").text
     assert key in client.get("/reports?bts=엉뚱").text                       # 모르는 값은 전체

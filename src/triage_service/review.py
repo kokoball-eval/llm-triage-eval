@@ -55,7 +55,7 @@ from datetime import date
 from triage_eval.contracts import FIELDS, FREE_TEXT_FIELDS, check_format, enum_errors, language_errors, parse_response, split_modules
 from triage_eval.ticket import MISSING, SUMMARY, missing, title
 from triage_service import assign, config, flow, qa, routing, sprint
-from triage_service.contracts import CHECK, Issue, Report
+from triage_service.contracts import CHECK, Issue, Report, status_name
 from triage_service.store import Store
 
 _decision_lock = threading.Lock()   # 등록·폐기·다시 시도를 한 번에 하나씩 (설계 의도 2)
@@ -79,7 +79,7 @@ def problems(fields: dict[str, str]) -> list[str]:
         out.append(f"[{f}] " + (f"고를 수 없는 값입니다: {v}. 목록에서 다시 골라 주세요" if v else "하나 이상 골라 주세요" if f == "모듈" else "골라 주세요"))
     out += [f"[{f}] 한글·영문이 아닌 글자를 지워 주세요: {chars}" for f, chars in language_errors(fields)]
     if not out and not check_format(to_text(fields))["strict_pass"]:   # 위 검사를 빠져나간 형식 위반에 대한 마지막 확인
-        out.append("8칸 형식 검사를 통과하지 못했습니다")
+        out.append("등록할 수 있는 형식이 아닙니다. 칸을 다시 확인해 주세요")
     return out
 
 
@@ -198,7 +198,7 @@ def first_status(store: Store, tracker, rid: int, target: str) -> None:
     try:
         before = tracker.status(store.get(rid)["ticket_key"])
     except Exception as e:
-        store.save_qa(rid, qa.FIRST, None, None, error=f"BTS 상태를 읽지 못해 첫 상태({target})로 바꾸지 못했습니다: {e}")
+        store.save_qa(rid, qa.FIRST, None, None, error=f"BTS 상태를 읽지 못해 첫 상태로 바꾸지 못했습니다. 목표 {status_name(target)}: {e}")
         return
     if before != target:
         note = "[트리아지 서비스 · 첫 상태] CS 응대 건 — QA 재현이 필요 없어 개발 대응은 보류합니다" if target == CHECK else ""

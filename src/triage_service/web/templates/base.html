@@ -409,10 +409,10 @@
     a[data-go]:is(:hover, :focus-visible)::after { transform:translateX(3px); }
     :is(button, a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     @media (prefers-reduced-motion: reduce) { a[data-go]::after { transition:none; } }
-    /* 길 찾기 보조 (app.py 설계 의도 28) — 상세 화면 브레드크럼, 상태 이름 툴팁의 점선 밑줄 */
+    /* 길 찾기 보조 (app.py 설계 의도 28) — 상세 화면 브레드크럼, 상태 이름 툴팁 */
     .crumb { display:flex; gap:6px; align-items:center; font-size:13px; color:var(--muted); margin:0 0 8px; min-width:0; }
     .crumb > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    abbr.st { text-decoration:underline dotted; text-underline-offset:3px; cursor:help; }
+    abbr.st { text-decoration:none; white-space:nowrap; cursor:help; } td abbr.st { white-space:normal; } abbr.st small { font-size:11px; font-weight:400; color:var(--muted); }
     .split-num { display:grid; grid-template-columns:minmax(160px, 1fr) 2fr; gap:24px; align-items:center; }
     .split-num p { margin:0; }
     .milestone-row { margin-top:12px; }
@@ -480,7 +480,7 @@
         {% if sync_result %}<p class="muted">마지막 결과: {{ sync_result.synced }}건 읽음{% if sync_result.errors %}, <span class="late">읽지 못한 것 {{ sync_result.errors | length }}건</span>{% endif %}</p>
         {% for e in sync_result.errors %}<p class="error">읽지 못했습니다 — {{ e }}</p>{% endfor %}{% if sync_result.errors or sync_result.missing %}<p class="muted">이전에 읽은 값은 그대로 둡니다.</p>{% endif %}
         {% if sync_result.missing %}<p>BTS에서 찾지 못한 티켓: {{ sync_result.missing | join(", ") }}</p>{% endif %}
-        {% if sync_result.intake %}<p>Resolve 가 된 개발 배정 건을 QA팀에 배정했습니다: {{ sync_result.intake | join(", ") }}</p>{% endif %}
+        {% if sync_result.intake %}<p>{{ status_name("Resolve") }}로 넘어온 개발 배정 건을 QA팀에 배정했습니다: {{ sync_result.intake | join(", ") }}</p>{% endif %}
         {% if sync_result.carried %}<p>목표 업데이트가 지난 미완료 이슈를 진행 중인 스프린트로 옮겼습니다: {{ sync_result.carried | join(", ") }}</p>{% endif %}{% endif %}
         {% if not guest %}<form method="post" action="/qa/sync"><input type="hidden" name="back" value="{{ sync_back or back or ("/reports/" ~ rec.id if rec else "") }}"><button type="submit">지금 동기화</button></form>
         {% if AUTO_SYNC and AUTO_SYNC > 0 %}<p class="muted">홈·내 업무·대시보드를 열 때 {{ AUTO_SYNC }}분이 지났으면 알아서 읽습니다.</p>{% endif %}{% endif %}

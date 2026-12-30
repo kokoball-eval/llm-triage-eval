@@ -25,6 +25,8 @@
    읽을 때 BTSTicket.sprint 로 돌려받는다. BTS 표식은 Jira "스프린트_<날짜>" 라벨, Redmine 사용자 정의 필드다(어댑터가 정한다).
 10. 첫 실행 마법사(setup.py)는 BTS 프로젝트 목록(Project)과 우선순위 목록을 어댑터에서 읽는다. 프로젝트마다 고를 수 있는
    이슈 유형(types: (설정에 적는 값, 보이는 이름))을 함께 담는다 — Jira 는 유형 이름, Redmine 은 유형(tracker) 번호를 설정에 적는다.
+11. 화면은 BTS 상태를 하는 일(STATUS_STEP)로 먼저 부르고 BTS 이름을 곁들인다. 목록과 막대는 두 이름을 따로 그리고, 안내·오류 문장은
+   status_name 을 쓴다. QA Review 는 "재현 필요"다 — QA 가 누르는 동작 [재현 확인]과 같은 이름이면 이미 확인한 건으로 읽힌다(2026-12-30 검토자 결정).
 """
 
 from dataclasses import dataclass
@@ -37,8 +39,14 @@ REPORTERS = ("내부 QA", "퍼블리셔 QA", "운영/CS")
 # BTS 티켓 상태 (설계 의도 4). QA Review: QA 재현 확인 중 / In Dev: 개발 대응 중 / Resolve: 수정 완료, QA 회귀 테스트 필요 /
 # Check: 일정 지연 등으로 대응 보류(사유 코멘트 필수) / Closed: 대응 종료
 STATUSES = QA_REVIEW, IN_DEV, RESOLVE, CHECK, CLOSED = ("QA Review", "In Dev", "Resolve", "Check", "Closed")
+STATUS_STEP = {QA_REVIEW: "재현 필요", IN_DEV: "개발 대응", RESOLVE: "회귀 테스트", CHECK: "보류", CLOSED: "완료"}   # 화면이 먼저 보이는 이름 (설계 의도 11)
 OPEN = (QA_REVIEW, IN_DEV, RESOLVE, CHECK)   # 아직 끝나지 않은 상태, 흐름 순서 (QA 동작·대응 흐름·병목 기준이 함께 쓴다)
 SOURCE_NAMES = ("paste", "jira", "redmine", "board", "discord")   # Report.source 로 올 수 있는 출처 이름
+
+
+def status_name(status: str) -> str:
+    """문장 안에서 부르는 BTS 상태 이름 — 재현 필요(QA Review). 다섯 상태가 아니면 BTS 이름 그대로 (설계 의도 11)."""
+    return f"{STATUS_STEP[status]}({status})" if status in STATUS_STEP else status
 
 
 @dataclass(frozen=True)

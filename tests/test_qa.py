@@ -248,7 +248,7 @@ def test_conflict_when_bts_changed(store):
     tracker, rid, key = ready(store, RESOLVE, 처리="개발 배정")
     store.save_bts({rid: {"status": RESOLVE, "assignee": "", "updated": "", "synced_at": "t"}})
     tracker.set_status(key, IN_DEV)
-    with pytest.raises(qa.Conflict, match="지금 In Dev"):
+    with pytest.raises(qa.Conflict, match=r"지금 개발 대응\(In Dev\)입니다\. 회귀 테스트 통과"):
         qa.act(store, tracker, rid, "pass")
     assert tracker.status(key) == IN_DEV and store.get(rid)["bts"]["status"] == IN_DEV
     assert [a["action"] for a in store.qa_log()[rid]] == [qa.FIRST]   # 동작 기록은 남지 않는다
@@ -280,7 +280,7 @@ def test_write_failure_and_ignored_change_are_recorded(store):
     assert not out["ok"] and "422" in out["error"] and out["after"] == RESOLVE
     tracker.mode = "ignore"
     out = qa.act(store, tracker, rid, "pass")
-    assert not out["ok"] and "바꾸지 않았습니다" in out["error"]
+    assert not out["ok"] and "바꾸지 않았습니다. 목표 완료(Closed), 지금 회귀 테스트(Resolve) —" in out["error"]
     assert [a["error"] is not None for a in store.qa_log()[rid]] == [True, True]
 
 
@@ -359,7 +359,7 @@ def test_web_detail_shows_allowed_actions_and_acts(store):
     r = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "재현됨", "team": assign.AUTO}, follow_redirects=False)
     assert r.status_code == 303 and tracker.get(key)["team"] == "서버"
     page = client.get(f"/reports/{rid}").text
-    assert "재현 확인" in page and "QA Review → In Dev" in page
+    assert "<td>재현 확인" in page and ">재현 필요 <small>QA Review</small></abbr> → <abbr" in page   # 동작 이름과 상태 이름이 다르다
 
 
 def test_web_qa_refusals(store):
@@ -368,7 +368,7 @@ def test_web_qa_refusals(store):
     r = client.post(f"/reports/{rid}/qa", data={"action": "fail", "comment": ""})
     assert r.status_code == 422 and "코멘트(사유)가 필요" in r.text
     r = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "남겨 둘 코멘트"})
-    assert r.status_code == 409 and "지금 Resolve" in r.text and "남겨 둘 코멘트" in r.text   # 쓴 코멘트를 잃지 않는다
+    assert r.status_code == 409 and "지금 회귀 테스트(Resolve)입니다." in r.text and "남겨 둘 코멘트" in r.text   # 쓴 코멘트를 잃지 않는다
     assert client.post("/reports/999/qa", data={"action": "pass"}).status_code == 404
     r = client.post(f"/reports/{rid}/qa", data={"action": "pass"}, headers={"Origin": "https://evil.example"})
     assert r.status_code == 403 and tracker.status(key) == RESOLVE

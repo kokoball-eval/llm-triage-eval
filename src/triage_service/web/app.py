@@ -104,7 +104,7 @@
    화면에서 먼저 막고(서버의 상태 검사는 그대로), BTS 동기화 중에는 연결 표시의 점이 깜빡인다. 모두 CSS 와 작은 스크립트 하나
    (base.html)이고 스크립트가 없어도 제출은 그대로 된다. 동작 줄이기(prefers-reduced-motion)를 켠 사람에게는 움직이지 않는다.
 28. 길 찾기 보조(2026-12-11 검토자 승인): 상세 화면은 네 곳(리포트·홈·내 업무·새 리포트)에서 들어오므로 맨 위에 "리포트 › #번호 제목"
-   브레드크럼을 둔다. BTS 상태 이름(영어 다섯 개)에는 뜻을 브라우저 기본 툴팁(abbr title)으로 단다(_status.html). 툴팁은 보조
+   브레드크럼을 둔다. BTS 상태 이름에는 뜻을 브라우저 기본 툴팁(abbr title)으로 단다(_status.html). 툴팁은 보조
    설명이라 휴대폰에서 안 보여도 되고, 업무에 꼭 필요한 뜻(대시보드 흐름·내 업무 단계)은 화면에 글로 적혀 있다.
 29. 계정 없이 둘러보는 중(계정 파일 없음, 이 PC 만)에는 머리줄에 [계정 만들기]를 둔다(2026-12-11 검토자 승인). 누르면 cli 가 이 서버를
    멈추고 같은 주소에 첫 실행 마법사를 다시 띄운다(cli 설계 의도 9) — 프로그램을 다시 실행하지 않아도 시작 화면으로 돌아간다.
@@ -125,7 +125,7 @@
 34. 우선순위는 화살표가 위로 많을수록 급한 아이콘과 글자로 보인다(PRIO). 모양과 글자가 있어 색을 구분하지 못해도 읽히고, 모델이 채운 뒤
    사람이 확인하기 전 값은 흐리게·점선 밑줄로 그려 확정한 값과 섞이지 않게 한다.
 35. 진행 막대는 칸 안에 한글 단계 이름과 건수를 적는다(STATUS_STEP, _charts.html stack). 색과 범례만으로는 무엇이 몇 건인지 맞춰 봐야
-   했다. 0건인 단계도 자리를 지켜 순서가 바뀌지 않는다.
+   했다. 0건인 단계도 자리를 지켜 순서가 바뀌지 않는다. 다른 화면과 안내 문장도 한글 이름을 먼저 쓴다(contracts 설계 의도 11).
 36. 이슈 목록은 네 화면(홈·내 업무·리포트·대시보드)이 같은 칸 이름·순서·모양을 쓴다. 칸은 COLS, 화면마다 보일 칸은 LISTS 가 정하고
    그리는 부품은 _status.html 하나다. 화면마다 따로 그리다 보니 같은 정보가 다른 이름과 자리에 있었다. 모두 같은 값인 칸은 뺀다
    (홈의 상태, 내 업무의 담당자).
@@ -177,7 +177,7 @@ from triage_eval.ticket import MISSING
 from triage_service import assign, auth, config, flow, metrics, qa, review, sync
 from triage_service import sprint as sprint_mod   # 대시보드의 sprint 매개변수와 이름이 겹치지 않게
 from triage_service.bts import make_tracker, settings
-from triage_service.contracts import REPORTERS, STATUSES, TRACKS, Member
+from triage_service.contracts import REPORTERS, STATUS_STEP, STATUSES, TRACKS, Member, status_name
 from triage_service import intake
 from triage_service.intake import reception
 from triage_service.intake import settings as intake_settings
@@ -189,9 +189,9 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals.update(URGENT=assign.URGENT, APP_NAME=config.APP_NAME, APP_NAME_EN=config.APP_NAME_EN, TITLE_MAX=config.TITLE_MAX, BODY_MAX=config.BODY_MAX, split_modules=split_modules, FIELDS=FIELDS, MISSING=MISSING, ENUMS=ENUMS, MODULES=MODULES, NO_MODULE=NO_MODULE, TRACKS=TRACKS, REPORTERS=REPORTERS,
                              STATES=flow.STATES, PENDING=flow.PENDING, REVIEW=flow.REVIEW, FAILED=flow.FAILED, REGISTERED=flow.REGISTERED, STATUSES=STATUSES,
                              STATUS_TONES={"QA Review": "info", "In Dev": "warn", "Resolve": "violet", "Check": "muted", "Closed": "ok"},   # BTS 상태 색(base.html 토큰)
-                             STATUS_HELP={"QA Review": "QA 재현 확인 중", "In Dev": "개발 대응 중", "Resolve": "수정 완료 — 회귀 테스트 필요",
+                             STATUS_HELP={"QA Review": "QA 재현 확인 필요", "In Dev": "개발 대응 중", "Resolve": "수정 완료 — 회귀 테스트 필요",
                                           "Check": "보류 — 사유 코멘트 필수", "Closed": "완료"},   # 상태 이름 툴팁(설계 의도 28)
-                             STATUS_STEP={"QA Review": "재현 확인", "In Dev": "개발 대응", "Resolve": "회귀 테스트", "Check": "보류", "Closed": "완료"},   # 막대 칸 이름(설계 의도 35)
+                             STATUS_STEP=STATUS_STEP, status_name=status_name,   # 화면에 먼저 보이는 상태 이름(설계 의도 35)
                              PRIO={"Critical": ("M3 8l5-5 5 5M3 13l5-5 5 5", "bad", "진행 차단이나 데이터·매출 피해, 바로 수정"),   # 우선순위 아이콘·색·뜻(판정 기준서 §4, 설계 의도 34)
                                    "Major": ("M3 10.5l5-5 5 5", "warn", "핵심 기능에 큰 지장, 다음 정기 업데이트 전 수정"),
                                    "Minor": ("M3 6h10M3 10h10", "info", "부가 기능이나 사용 불편, 여유 있을 때 수정"),
@@ -219,7 +219,7 @@ SORT = {**{k: lambda r, k=k: r.get(k) for k in COLS}, "prio": lambda r: PRIO_RAN
         "todo": lambda r: r["urgent"], "created": lambda r: r["rid"]}
 templates.env.globals.update(COLS=COLS, LISTS=LISTS)
 SYNC_FROM = r"/|/mine|/new|/reports(?:/[0-9]+(?:/bts-status)?)?|/dashboard|/triage"   # 설계 의도 15 — [지금 동기화]가 끝나고 돌아갈 수 있는 화면
-MINE_TABS = {"": "전체", "repro": "재현 확인", "retest": "회귀 테스트", "review": "8칸 검토", "failed": "실패"}   # 설계 의도 23
+MINE_TABS = {"": "전체", "repro": "재현 필요", "retest": "회귀 테스트", "review": "AI 결과 검토", "failed": "실패"}   # 설계 의도 23
 
 
 def ordered(rows: list, sort: str, keys: dict) -> tuple[list, str]:

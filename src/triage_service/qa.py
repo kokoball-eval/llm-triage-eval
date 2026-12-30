@@ -35,7 +35,7 @@
 """
 
 from triage_service import assign, flow
-from triage_service.contracts import CHECK, CLOSED, IN_DEV, OPEN, QA_REVIEW, RESOLVE
+from triage_service.contracts import CHECK, CLOSED, IN_DEV, OPEN, QA_REVIEW, RESOLVE, status_name
 from triage_service.store import Store, now
 
 INTAKE = "회귀 접수"   # 동기화가 하는 유일한 BTS 쓰기의 기록 이름 (sync 설계 의도 14)
@@ -123,7 +123,7 @@ def act(store: Store, tracker, rid: int, action: str, comment: str = "", team: s
         raise Conflict(f"BTS 상태를 읽지 못해 보내지 않았습니다: {e}")
     if before not in ok:
         _remember(store, tracker, rid)
-        raise Conflict(f"BTS 상태가 지금 {before} 라 {label}을(를) 할 수 없습니다. 위쪽 연결 표시에서 [지금 동기화]를 누른 뒤 다시 확인하세요")
+        raise Conflict(f"BTS 상태가 지금 {status_name(before)}입니다. {label}을(를) 할 수 없습니다. 위쪽 연결 표시에서 [지금 동기화]를 누른 뒤 다시 확인하세요")
     note = f"[트리아지 서비스 · {label}] {comment}".rstrip() if comment or who or actor_name else ""
     if who:
         note += f" (담당: {who['name']})"
@@ -143,7 +143,7 @@ def write(store: Store, tracker, rid: int, label: str, before: str | None, targe
         team = ""
     after = _remember(store, tracker, rid)
     if error is None and target and after != target:
-        error = f"BTS 가 바꾸지 않았습니다 (목표 {target}, 지금 {after or '읽지 못함'}) — BTS 워크플로를 확인하세요"
+        error = f"BTS 가 바꾸지 않았습니다. 목표 {status_name(target)}, 지금 {status_name(after) if after else '읽지 못함'} — BTS 워크플로를 확인하세요"
     store.save_qa(rid, label, before, after, team, note, error, actor)
     return {"ok": error is None, "after": after, "error": error}
 

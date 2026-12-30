@@ -26,7 +26,7 @@
 {# 처리 버튼은 오른쪽 처리 패널(푸시 드로어)을 연다 — 상세 화면으로 가지 않는다 (app.py 설계 의도 26) #}
 {% macro open_href(rid) %}{{ back }}{{ "&" if "?" in back else "?" }}open={{ rid }}#drawer{% endmacro %}
 {# 처리 버튼 — 접힌 줄은 오른쪽, 펼치면 내용 맨 아래. 다 읽은 자리에서 바로 누르게 한다 (app.py 설계 의도 23) #}
-{% macro act(r) %}{% if r.kind == "failed" %}<a class="button" href="{{ open_href(r.rid) }}">살펴보고 다시 시도</a>{% elif r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">{{ {"review": "8칸 확인하고 등록", "sign": "사인하기", "retest": "회귀 테스트 결과 넣기"}.get(r.action or r.kind, "재현 확인하기") }}</a>{% else %}<span class="muted act">BTS에서 처리</span>{% endif %}{% endmacro %}
+{% macro act(r) %}{% if r.kind == "failed" %}<a class="button" href="{{ open_href(r.rid) }}">살펴보고 다시 시도</a>{% elif r.rid %}<a class="button primary" href="{{ open_href(r.rid) }}">{{ {"review": "확인하고 등록", "sign": "사인하기", "retest": "회귀 테스트 결과 넣기"}.get(r.action or r.kind, "재현 확인하기") }}</a>{% else %}<span class="muted act">BTS에서 처리</span>{% endif %}{% endmacro %}
 {# 줄을 펼치면 보이는 내용 — 무슨 일인지(요약), 어떻게 판단했는지(네 칸), 근거(원문 앞부분) 순서. 확정 전 네 칸은 모델 값이라고 밝힌다 (app.py 설계 의도 23) #}
 {% macro peek(rec, r=None, act="") %}{% set f = rec.final_fields or rec.model_fields or {} %}
 <div class="peek">
@@ -53,7 +53,7 @@
     <details class="item{% if r.rid == open %} sel{% endif %}"><summary class="irow handed">{% call(at) line("handed", r) %}{% if at == "title" and r.fresh %} <span class="tag">새로 바뀜</span>{% endif %}{% endcall %}</summary>
     {{ peek(recs[r.rid], r) }}</details>{% endfor %}</div>
   {{ pages(handed_pager) }}
-  <p class="muted">줄을 누르면 진행 과정이 보입니다. 날짜는 이 서비스가 BTS에서 바뀐 것을 발견한 날이라 실제보다 늦을 수 있습니다. 개발이 고쳐 Resolve 가 되면 아래 "지금 처리할 일"의 회귀 테스트로 돌아옵니다.</p>
+  <p class="muted">줄을 누르면 진행 과정이 보입니다. 날짜는 이 서비스가 BTS에서 바뀐 것을 발견한 날이라 실제보다 늦을 수 있습니다. 개발이 고쳐 {{ status_name("Resolve") }}로 넘기면 아래 "지금 처리할 일"의 회귀 테스트로 돌아옵니다.</p>
   {% else %}<p class="muted">넘긴 이슈가 없습니다.</p>{% endif %}
 </details>
 {% endif %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_charts.html" as chart %}
-{% block body %}{% from "_status.html" import clock, head, row, pages with context %}
+{% block body %}{% from "_status.html" import st, clock, head, row, pages with context %}
 <h1>홈 <span class="muted" style="font-size:15px;font-weight:400">QA 업무 현황</span></h1>
 
 {% if summary %}
@@ -29,7 +29,7 @@
   {% if s.other %}<p class="muted" style="color:var(--warn);margin:4px 0 0">다섯 상태 밖: {% for st, n in s.other.items() %}{{ st }} {{ n }}건{% if not loop.last %}, {% endif %}{% endfor %} — BTS 워크플로를 확인하세요</p>{% endif %}
 </section>
 
-<h2 id="review">QA Review <span class="muted" style="font-weight:400">— QA가 재현을 확인하는 중인 이슈(모든 마일스톤)</span> <span class="badge">{{ pager.total }}</span></h2>
+<h2 id="review">{{ st("QA Review") }} <span class="muted" style="font-weight:400">— QA가 재현을 확인할 이슈(모든 마일스톤)</span> <span class="badge">{{ pager.total }}</span></h2>
 {% if review %}
 <table>
   {{ head("home", base, "#review") }}

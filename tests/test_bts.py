@@ -372,4 +372,4 @@ def test_web_back_to_review_and_status(web, store):
     web.post(f"/reports/{rid}/register", data=data)
     rec = store.get(rid)
     assert rec["state"] == flow.REGISTERED
-    assert f">{web.tracker.status(rec['ticket_key'])}</abbr></strong>" in web.get(f"/reports/{rid}/bts-status").text
+    assert f"<small>{web.tracker.status(rec['ticket_key'])}</small></abbr></strong>" in web.get(f"/reports/{rid}/bts-status").text

@@ -110,7 +110,7 @@ def test_web_mine_lists_review_and_failed_reports_and_new_button(store):
     failed = triaged(store, DEV_ITEMS[1])
     store.move(failed, flow.FAILED, error="모델 응답 없음", failed_step="트리아지")
     page = client.get("/mine").text
-    assert f"open={rid}#drawer" in page and "8칸 확인하고 등록" in page
+    assert f"open={rid}#drawer" in page and ">확인하고 등록</a>" in page
     assert f'href="/reports/{failed}"' in page and "모델 응답 없음" in page
     for path in ("/", "/mine", "/reports", "/dashboard", "/triage"):   # 접수는 새 리포트 한 곳, 버튼은 어느 화면에서든 메뉴 맨 앞에
         assert client.get(path).text.count('<a class="new" href="/new">') == 1, path
@@ -135,7 +135,7 @@ def test_web_asks_before_irreversible_buttons_and_enter_never_registers(store):
     tracker.set_status(normal["ticket_key"], RESOLVE)
     client.post("/qa/sync")
     page = client.get(f"/reports/{normal['id']}").text
-    assert asks(page) == {"pass": True, "fail": False, "hold": False, "comment": False} and f'{normal["ticket_key"]} 이슈를 Closed로 닫습니다' in page
+    assert asks(page) == {"pass": True, "fail": False, "hold": False, "comment": False} and f'{normal["ticket_key"]} 이슈를 완료(Closed)로 닫습니다' in page
     assert "(회귀 테스트 통과 말고는 꼭 적어 주세요 ·" in page
     assert " data-keep" not in page.split("<main")[1]
     kept = client.post(f"/reports/{normal['id']}/qa", data={"action": "repro", "comment": "쓰던 말"}).text
@@ -147,7 +147,7 @@ def test_web_asks_before_irreversible_buttons_and_enter_never_registers(store):
     for step, asked in (("트리아지", False), ("등록", True)):
         bad = triaged(store, DEV_ITEMS[1])
         store.move(bad, flow.FAILED, error="x", failed_step=step)
-        assert ("확정한 8칸이 지워지고" in client.get(f"/reports/{bad}").text) is asked, step
+        assert ("확정한 내용이 지워지고" in client.get(f"/reports/{bad}").text) is asked, step
 
 
 def test_web_lists_show_priority_icon_and_sort_by_it(store):
@@ -239,7 +239,7 @@ def test_web_progress_bar_names_each_step_in_words(store):
     for path in ("/", "/mine"):
         bar = client.get(path).text.split('<div class="stack">')[-1].split("</ol>")[0]
         words = [re.sub(r"<[^>]*>", "", li).strip() for li in re.findall(r"<li.*?</span>(?=<small>)", bar, re.S)]
-        assert words == ["재현 확인 1", "개발 대응 0", "회귀 테스트 0", "보류 0", "완료 0"] and "<small>QA Review</small>" in bar, path
+        assert words == ["재현 필요 1", "개발 대응 0", "회귀 테스트 0", "보류 0", "완료 0"] and "<small>QA Review</small>" in bar, path
 
 
 def test_web_milestone_strip_my_tags_late_mark_and_theme_button(store, monkeypatch):
@@ -435,3 +435,40 @@ def test_web_tells_what_was_just_finished(store, monkeypatch):
         assert 'http-equiv="refresh"' in client.get("/mine").text and 'http-equiv="refresh"' not in client.get(f"/mine?done=discard&on={c}").text   # 읽기 전에 사라지지 않는다
     for path in (f"/mine?done=register&on={c}", f"/mine?done=qa&on={c}", f"/mine?done=discard&on={a}", "/mine?done=register&on=999", f"/mine?done=x&on={a}", f"/reports/{a}?done=back"):
         assert notice(client.get(path).text) == "", path
+
+
+def test_screens_call_statuses_by_work_and_never_say_eight_fields(store):
+    """BTS 상태는 한글 이름과 함께만 나오고, "8칸"과 모든 건이 같은 라우팅 이유는 화면에 없다. 동작 이름과 BTS 코멘트는 그대로다 (contracts 설계 의도 11)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import flow, qa, routing
+    from triage_service.contracts import STATUS_STEP, STATUSES, status_name
+    tracker = fake(store)
+    client = web(store, tracker)
+    review, failed = triaged(store, DEV_ITEMS[0]), triaged(store, DEV_ITEMS[1])
+    store.move(failed, flow.FAILED, error="x", failed_step="등록")
+    at = {s: register(store, tracker) for s in (QA_REVIEW, CLOSED, IN_DEV, RESOLVE, CHECK)}             # QA 둘에게 번갈아 배정돼 내가 넘긴 이슈도 생긴다
+    direct = register(store, tracker, 처리="개발 배정")                                               # QA 담당이 없어 동기화가 넘긴다
+    assert qa.act(store, tracker, at[IN_DEV]["id"], "repro", "3/3")["ok"]
+    for s, r in at.items():
+        tracker.set_status(r["ticket_key"], s)
+    tracker.set_status(direct["ticket_key"], RESOLVE)
+    client.post("/qa/sync")
+    page = client.get("/mine").text
+    assert "개발이 고쳐 회귀 테스트(Resolve)로 넘기면" in page and "회귀 테스트(Resolve)로 넘어온 개발 배정 건을" in page
+
+    names = "|".join(STATUSES)
+    for path in ("/", "/mine", "/mine?tab=repro", f"/mine?open={review}", f"/mine?open={at[QA_REVIEW]['id']}", f"/mine?open={failed}", "/reports", "/dashboard", "/triage",
+                 f"/reports/{review}", f"/reports/{failed}", *(f"/reports/{r['id']}?done=qa" for r in at.values())):
+        page = client.get(path)
+        text = re.sub(r"<script.*?</script>", "", page.text.split("</head>")[1], flags=re.S)
+        assert page.status_code == 200 and "8칸" not in text and routing.REASON not in text, path
+        text = re.sub(r"<[^>]*>", " ", re.sub(rf"<small>({names})</small>|\(({names})\)", "", text))
+        assert not re.search(names, text), (path, re.search(rf".{{0,40}}({names}).{{0,40}}", text))
+    assert set(STATUS_STEP) == set(STATUSES) and status_name("Reopened") == "Reopened"                    # 다섯 상태 밖의 이름은 그대로
+
+    head = client.get(f"/reports/{at[CHECK]['id']}").text.split("<h1>")[0]
+    assert len(re.findall(r'<time datetime="[^"]+T[^"]+" title="[^"T]+">\d+/\d+ \d\d:\d\d</time>', head)) == 3      # 동기화·접수·마지막 변경 시각은 짧게
+    page = client.get(f"/mine?tab=repro&open={at[QA_REVIEW]['id']}").text
+    assert 'aria-current="true">재현 필요' in page and ">재현 확인 → 개발 대응</button>" in page and ">보류</button>" in page and "재현 확인하기" in page
+    assert tracker.get(at[IN_DEV]["ticket_key"])["comments"][0].startswith("[트리아지 서비스 · 재현 확인] 3/3")

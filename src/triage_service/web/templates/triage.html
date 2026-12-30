@@ -68,7 +68,7 @@
 <section class="card">{{ chart.columns(m.intake_rows) }}</section>
 <p class="muted">출처: {% for s, n in m.sources.items() %}{{ s }} {{ n }}{% if not loop.last %} · {% endif %}{% else %}없음{% endfor %}</p>
 
-<h2>분포 (등록한 {{ m.registered }}건의 확정 8칸)</h2>
+<h2>분포 (등록한 {{ m.registered }}건에서 확정한 내용)</h2>
 <div class="grid">
   {% for f in ["우선순위", "처리", "분류", "모듈"] %}
   <div class="card"><h2>{{ f }}</h2>{{ bars(m.distribution[f]) }}</div>

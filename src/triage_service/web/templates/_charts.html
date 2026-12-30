@@ -5,11 +5,11 @@
 {% endmacro %}
 {# rows: (이름, 건수, 색 이름) — 한 줄 누적 막대. 범례를 따로 찾아보지 않게 칸 안에 이름과 건수를 적고, BTS 상태는 하는 일(한글)로 부르며
    원래 이름을 아래 작게 둔다(app.py 설계 의도 35). 0건도 자리를 지키고, 폭은 글자가 들어갈 만큼을 뺀 나머지를 건수대로 나눈다 #}
-{% macro stack(rows, empty="데이터 없음") %}
+{% macro stack(rows) %}
 {% if rows | map(attribute=1) | sum %}
 <div class="stack"><ol>{% for name, n, tone in rows %}{% set word = STATUS_STEP.get(name, name).split(" ", 1) %}
   <li{% if not n %} class="zero"{% endif %} style="--n:{{ n }};--c:var(--{{ tone }})" title="{{ name }}{% if name in STATUS_HELP %} — {{ STATUS_HELP[name] }}{% endif %} {{ n }}건"><span><b>{{ word[0] }}{% if word | length > 1 %}<span class="x"> {{ word[1] }}</span>{% endif %}</b> {{ n }}</span>{% if name in STATUS_STEP %}<small>{{ name }}</small>{% endif %}</li>{% endfor %}</ol></div>
-{% else %}<p class="muted">{{ empty }}</p>{% endif %}
+{% else %}<p class="muted">데이터 없음</p>{% endif %}
 {% endmacro %}
 {# rows: (이름, 건수, …) — 세로 막대 #}
 {% macro columns(rows) %}

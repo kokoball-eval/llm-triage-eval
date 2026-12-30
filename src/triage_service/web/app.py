@@ -60,8 +60,9 @@
    품질(/triage)은 모델과 검토 지표(기간별)로 나눈다(S5-5c, metrics 설계 의도 9). 보는 사람과 질문이 다르기 때문이다 — QA 리드는
    "지금 어디서 막혔나", 모델 운영자는 "모델이 얼마나 맞히나"를 본다.
    2026-12-11(검토자 요청): 둘 다 리더가 보는 분석 화면이라 메뉴는 '대시보드' 하나로 합치고, 안에서 탭 두 개(QA 대응 /dashboard,
-   트리아지 품질 /triage)로 나눈다. 주소를 그대로 둬 북마크와 권한 표(auth.LEADER_ONLY)가 바뀌지 않는다. 비율은 도넛, 상태 구성은
-   누적 막대, 일자별 유입은 세로 막대로 그리고(_charts.html), 모두 CSS 만 써서 외부 파일 없이 사내망에서도 같게 보인다.
+   트리아지 품질 /triage)로 나눈다. 주소를 그대로 둬 북마크와 권한 표(auth.LEADER_ONLY)가 바뀌지 않는다. 재오픈률은 도넛, 일자별 유입은
+   세로 막대로 그리고(_charts.html), 모두 CSS 만 써서 외부 파일 없이 사내망에서도 같게 보인다. 단계별 건수는 카드에 한 번만 적는다 — 막대와
+   카드에 같은 건수가 두 번 나와 화면만 길었다. 트리아지 품질의 읽는 법과 분포는 접어 두되 지표는 빼지 않는다.
 18. 검토 화면에서 목표 스프린트(sprint.py)를 고른다. 기본값은 리포트를 받은 날과 우선순위로 정한 규칙의 업데이트이고,
    선택지는 지금 진행 중인 업데이트부터 6주다. 대시보드는 고른 스프린트(기본: 지금 진행 중)의 목표 이슈 완료 현황을 보인다.
    스프린트 표식은 마일스톤 티켓에서 읽으므로 마일스톤이 없는 티켓은 세지 않는다.
@@ -82,11 +83,14 @@
 23. 내 업무의 지금 처리할 일은 할 일 종류별 탭(?tab=, MINE_TABS)으로 나누고 첫 탭은 전체다(2026-12-11 검토자 요청). 줄마다
    <details> 로 접어 두고 펼치면 요약(무슨 일인지) → 네 칸(어떻게 판단했는지) → 원문 앞부분(근거) → BTS 링크 순서로 보여, 상세 화면에
    가기 전에 판단하게 한다. 사람이 확정하기 전 네 칸에는 "모델 작성 · 확인 전"을 붙인다(요약은 원문 제목이라 붙이지 않는다). 처리 버튼은 접힌 줄에서는 오른쪽 끝, 펼치면 내용
-   맨 아래에 하나만 보인다 — 다 읽은 뒤 윗줄로 되돌아가지 않게 한다(2026-12-24). 모두 자바스크립트 없이 동작하고, 모르는 tab 값은 전체로 간다.
+   맨 아래에 하나만 보인다 — 다 읽은 뒤 윗줄로 되돌아가지 않게 한다(2026-12-24). 초록으로 채운 버튼은 사인이 필요하거나 우선순위가
+   Critical 인 건뿐이다(모델이 제안한 Critical 과 실패한 Critical 포함) — 모두 채우면 무엇이 급한지 드러나지 않는다. 모두 자바스크립트 없이 동작하고, 모르는 tab 값은 전체로 간다.
 24. 리포트 목록의 상태는 두 가지다. 등록 전은 이 서비스의 처리 단계(flow.STATES: 접수·트리아지 중·검토 대기·폐기·실패 —
    BTS 에 아직 티켓이 없어 BTS 상태로 말할 수 없다), 등록한 뒤에는 동기화로 읽은 BTS 상태(QA Review 등 다섯 단계)를 보인다.
    '등록 완료'에서 멈춰 보여 티켓이 지금 어디 있는지 알 수 없던 문제(2026-12-11 검토자 지적)를 고친 것이다. 거르기도 두 줄이다.
-   한 리포트에는 둘 중 하나만 뜻이 있어 목록에서는 '상태' 한 칸에 보인다(설계 의도 36).
+   한 리포트에는 둘 중 하나만 뜻이 있어 목록에서는 '상태' 한 칸에 보인다(설계 의도 36). 검색(?q=)은 제목·티켓 번호의 일부나 리포트 번호로
+   찾고, 거르기·정렬·페이지를 옮겨도 남는다. 거르기 옆의 건수도 찾은 것만 센다. 숫자만 넣으면 그 숫자가 든 티켓 번호도 함께 나오므로,
+   리포트 하나만 보려면 #12 처럼 넣는다.
 25. 내가 넘긴 이슈는 "지금 처리할 일" 위에 한 줄로 접어 둔다. 넘긴 뒤 어떻게 되고 있는지가 가장 궁금한데 아래에 두면 할 일이 많을 때
    한참 내려가야 한다(2026-12-24). 접힌 줄에 개발 대응·보류·기준 초과·오늘 바뀜 건수를 적어 펼치지 않고도 알게 하고, 펼치면
    다른 목록처럼 한 건이 한 줄이다. 줄을 누르면 날짜가 있는 진행 과정(sync.steps)과 목표 업데이트·이월 횟수가 나온다.
@@ -479,21 +483,30 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return synced_page(request, "home.html", milestones=milestones, sprint_label=sprint_mod.label, **ctx)
 
     @app.get("/reports", response_class=HTMLResponse)
-    def index(request: Request, state: str | None = None, bts: str = "", sort: str = "", page_: int = Query(1, alias="page")):   # 설계 의도 24·32·36·37
+    def index(request: Request, state: str | None = None, bts: str = "", sort: str = "", page_: int = Query(1, alias="page"),
+              find: str = Query("", alias="q")):   # 설계 의도 24·32·36·37
         if state is not None and state not in flow.STATES:
             state = None
-        registered = store.list(flow.REGISTERED)
+        find = find.strip()
+        everything = [r for r in store.list() if matches(r, find)]   # 거르기 옆의 건수도 찾은 것만 센다
+        registered = [r for r in everything if r["state"] == flow.REGISTERED]
         bts_of = lambda r: (r["bts"] or {}).get("status", "")
         bts_counts = {s: sum(1 for r in registered if bts_of(r) == s) for s in STATUSES}
         if bts in STATUSES:
             state, rows, q = None, [r for r in registered if bts_of(r) == bts], {"bts": bts}
         else:
-            bts, rows, q = "", store.list(state), {"state": state} if state else {}
-        milestones, base = {t["key"]: t["milestone"] for t in store.tickets()}, link("/reports", **q)
+            bts, rows, q = "", [r for r in everything if state in (None, r["state"])], {"state": state} if state else {}
+        milestones, base = {t["key"]: t["milestone"] for t in store.tickets()}, link("/reports", **q, q=find)
         rows, sort = ordered([line(r, milestones) for r in rows], sort, sort_keys("reports"))
         rows, pager = paged(rows, page_, link(base, sort=sort))
-        return page(request, "list.html", reports=rows, pager=pager, state=state, bts_filter=bts, counts=counts(), bts_counts=bts_counts,
-                    sort=sort, base=base)
+        return page(request, "list.html", reports=rows, pager=pager, state=state, bts_filter=bts, find=find, sort=sort, base=base,
+                    counts={s: sum(1 for r in everything if r["state"] == s) for s in flow.STATES}, bts_counts=bts_counts,
+                    keep=lambda **p: link("/reports", **p, q=find, sort=sort), clear=link("/reports", **q, sort=sort))
+
+    def matches(r: dict, find: str) -> bool:
+        """설계 의도 24 — 제목과 티켓 번호는 일부만 맞아도, 리포트 번호는 그 번호와 같을 때만(12 또는 #12) 찾은 것으로 본다."""
+        find = find.casefold()
+        return find in r["report"].title.casefold() or find in (r["ticket_key"] or "").casefold() or find.removeprefix("#") == str(r["id"])
 
     def line(r: dict, milestones: dict | None = None) -> dict:
         """설계 의도 36 — 리포트 한 건을 목록 한 줄로. 마일스톤은 BTS 에서 읽은 값, 아직 읽기 전이면 등록할 때 고른 값."""

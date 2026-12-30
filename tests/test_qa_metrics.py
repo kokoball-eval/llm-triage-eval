@@ -3,6 +3,7 @@
 실제 BTS 는 부르지 않는다. Jira·Redmine 응답은 실제 서버에서 녹화한 것이다(tests/bts_responses/*.json 의 milestone_source).
 """
 
+import re
 import sqlite3
 
 from test_bts import adapter
@@ -120,6 +121,9 @@ def test_web_dashboard_qa_section(store):
     assert "QA팀 대응 분석" in page and "<strong>0.0.1</strong>" in page and "(1 / 3건)" not in page   # 완료율은 홈에
     assert "(1 / 3건 완료)" in client.get("/").text
     assert "대응 흐름" in page and "구성원별 부하" in page and f"<th>{dev['assignment']['team']}</th>" in page
+    flow_ = re.sub(r"<[^>]*>|\s+", " ", page.split("대응 흐름", 1)[1].split("구성원별 부하")[0])
+    assert [int(n) for n in re.findall(r"(\d+) +건 +기준", flow_)] == [0, 2, 0, 0]   # 단계별 건수는 카드에 한 번만 적는다(app 설계 의도 17)
+    assert page.count('<div class="stack">') == 1                           # 남은 막대는 위쪽 마일스톤 줄
     assert "사람이 바꾼 배정" not in page                                  # 모델 품질 지표는 트리아지 품질 화면으로
     assert '사람이 바꾼 배정</span><br><span class="big">33.3%</span> <span class="muted">(1 / 3건)' in client.get("/triage").text
     assert "<strong>0.1.0</strong>" in client.get("/dashboard?milestone=0.1.0").text

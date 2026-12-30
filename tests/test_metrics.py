@@ -1,5 +1,6 @@
 """대시보드 지표(metrics.py)와 상태 이력 시험 — 시각을 정해 둔 가짜 시계로, 손으로 계산할 수 있는 값을 고정한다."""
 
+import re
 from datetime import datetime
 
 import pytest
@@ -173,16 +174,29 @@ def test_refused_transition_leaves_no_history(store, clock):
 
 # ── 화면 ─────────────────────────────────────────────────
 
-def test_dashboard_page(scenario):
+def test_dashboard_page(scenario, clock):
+    """트리아지 품질 화면은 줄여도 지표를 빼지 않는다 — 설명과 분포는 접혀 있을 뿐 모두 있다 (app 설계 의도 17)."""
+    shown = lambda c, period="all": re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", c.get(f"/triage?period={period}").text.split("<main")[1]))
     app = create_app(scenario, tracker=FakeTracker(scenario.path), start_worker=False,
                      allowed_hosts=("testserver",), sources=[])
     with TestClient(app) as c:
         page = c.get("/triage?period=all").text
-        assert "사람 수정 비율" in page and "<strong>50.0%</strong> <span class=\"muted\">(1 / 2건)</span>" in page
-        assert "Critical 로 <strong>올림</strong>: <strong>50.0%</strong>" in page
-        assert 'aria-label="현재 실패 상태 25.0%"' in page and "현재 실패 상태<br><span class=\"muted\">1 / 4건</span>" in page   # 도넛
         assert 'title="11-19 2건 (paste 2)"' in page                          # 일자별 유입(세로 막대)의 출처별 건수
-        assert c.get("/triage?period=7").status_code == 200
+        assert page.count('class="stack"') == 0 and page.count('class="donut"') == 0   # 카드에 적은 값을 그림으로 한 번 더 보이지 않는다
+        text = shown(c)
+        for want in ("접수 4건", "한 칸이라도 고친 건 50.0% (1 / 2건)", "사람이 바꾼 배정 데이터 없음", "접수 → 등록 (중앙값) 12.0 분 (2건)", "지금 실패 상태 25.0% (1 / 4건)",
+                     "접수 0 트리아지 중 0 검토 대기 0 등록 완료 2 폐기 1 실패 1", "우선순위 1 재현 정보 0 발생 빈도 0 처리 1",
+                     "지금 있는 처리 단계 접수 0", "Critical로 올림 50.0% (1 / 2건)", "Critical에서 내림 0.0% (0 / 2건)", "트리아지(모델) 중앙값 6.0초 · p95 8.0초 (3건)",
+                     "검토 대기 중앙값 10.0분 · p95 30.0분 (3건)", "접수 → 등록 중앙값 12.0분 · p95 31.0분 (2건)", "자동 처리율 0.0% (0 / 3건)",
+                     "트리아지 단계 1건 · 등록 단계 0건", "실패 횟수(다시 시도 포함) 2회", "출처: paste 4", "등록한 2건에서 확정한 내용의 분포", "우선순위 Critical 1 Major 1", "처리 긴급 사인 요청 1 등록(재현 대기) 1", "분류 결함 2", "결제·재화 2"):
+            assert want in text, want
+        assert re.search(r"접수 \d+건 \(\d{4}-\d\d-\d\d부터\)", shown(c, "7"))
+        with store_mod.connect(scenario.path) as db:   # 해당하는 건이 있을 때만 붙는 말
+            db.execute("DELETE FROM transitions WHERE report_id = 1 AND src IS NULL")
+            db.execute("UPDATE reports SET failed_step = NULL WHERE state = ?", (flow.FAILED,))
+        through_review(scenario, clock, "2026-11-19", "11:00:00", "11:00:00", 5.0)
+        text = shown(c)
+        assert "지금 기다리는 1건 제외" in text and "옛 리포트 1건은 뺐습니다" in text and "단계 기록 없음 1건" in text
 
 
 def test_dashboard_on_empty_store(store):

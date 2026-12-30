@@ -1,16 +1,21 @@
 {% extends "base.html" %}
 {% block title %}리포트{% endblock %}
 {% block body %}{% from "_status.html" import head, row, pages with context %}
-<h1>리포트</h1>
+<div class="list-head"><h1>리포트</h1>
+<form method="get" action="/reports" class="find" role="search">
+  {% for name, value in [("state", state), ("bts", bts_filter), ("sort", sort)] if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <input type="search" name="q" value="{{ find }}" placeholder="제목, 티켓 번호, #리포트 번호" aria-label="리포트 검색"><button>검색</button>
+</form></div>
+{% if find %}<p><strong>‘{{ find }}’</strong> 검색 결과 {{ pager.total }}건{% if state or bts_filter %} <span class="muted">({{ state or STATUS_STEP[bts_filter] }})</span>{% endif %} <a href="{{ clear }}">검색 지우기</a></p>{% endif %}
 {# 등록 전은 이 서비스의 처리 단계, 등록 뒤는 동기화로 읽은 BTS 상태 (app.py 설계 의도 24) #}
 <nav class="filter">
   <span class="muted">처리 단계</span>
-  {% if state or bts_filter %}<a href="/reports{% if sort %}?sort={{ sort }}{% endif %}">전체</a>{% else %}<strong>전체</strong>{% endif %}
-  {% for s in STATES %}{% if s == state %}<strong>{{ s }} {{ counts[s] }}</strong>{% else %}<a href="/reports?state={{ s | urlencode }}{% if sort %}&amp;sort={{ sort }}{% endif %}">{{ s }} {{ counts[s] }}</a>{% endif %}{% endfor %}
+  {% if state or bts_filter %}<a href="{{ keep() }}">전체</a>{% else %}<strong>전체</strong>{% endif %}
+  {% for s in STATES %}{% if s == state %}<strong>{{ s }} {{ counts[s] }}</strong>{% else %}<a href="{{ keep(state=s) }}">{{ s }} {{ counts[s] }}</a>{% endif %}{% endfor %}
 </nav>
 <nav class="filter">
   <span class="muted">BTS 상태 (등록한 건)</span>
-  {% for s in STATUSES %}{% if s == bts_filter %}<strong>{{ STATUS_STEP[s] }} {{ bts_counts[s] }}</strong>{% else %}<a href="/reports?bts={{ s | urlencode }}{% if sort %}&amp;sort={{ sort }}{% endif %}" title="{{ s }}">{{ STATUS_STEP[s] }} {{ bts_counts[s] }}</a>{% endif %}{% endfor %}
+  {% for s in STATUSES %}{% if s == bts_filter %}<strong>{{ STATUS_STEP[s] }} {{ bts_counts[s] }}</strong>{% else %}<a href="{{ keep(bts=s) }}" title="{{ s }}">{{ STATUS_STEP[s] }} {{ bts_counts[s] }}</a>{% endif %}{% endfor %}
 </nav>
 {% if reports %}
 <table>
@@ -19,6 +24,6 @@
 </table>
 {{ pages(pager) }}
 {% else %}
-<p class="muted">{% if state or bts_filter %}'{{ state or STATUS_STEP[bts_filter] }}' 상태인 리포트가 없습니다.{% else %}아직 리포트가 없습니다. <a href="/new">새 리포트</a>를 넣어 보세요.{% endif %}</p>
+<p class="muted">{% if find %}맞는 리포트가 없습니다. 제목의 일부나 티켓 번호로 찾아보세요.{% elif state or bts_filter %}'{{ state or STATUS_STEP[bts_filter] }}' 상태인 리포트가 없습니다.{% else %}아직 리포트가 없습니다. <a href="/new">새 리포트</a>를 넣어 보세요.{% endif %}</p>
 {% endif %}
 {% endblock %}

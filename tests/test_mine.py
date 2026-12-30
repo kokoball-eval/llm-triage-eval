@@ -7,7 +7,7 @@ from datetime import datetime
 from types import SimpleNamespace
 
 from test_milestone import RULES, fake, register, store, web   # noqa: F401 — store 는 픽스처
-from triage_service import sync
+from triage_service import store as store_mod, sync
 from triage_service.contracts import CHECK, CLOSED, IN_DEV, QA_REVIEW, RESOLVE, Member
 
 ME = Member("u1", "김하루")
@@ -212,6 +212,67 @@ def test_web_lists_are_split_into_numbered_pages(store, monkeypatch):
     part, p = paged(list(range(40)), 10, "/x")
     assert part == [18, 19] and p["show"] == [1, 8, 9, 10, 11, 12, 20] and p["href"][1] == "/x" and p["href"][20] == "/x?page=20"
     assert paged([], 5, "/x")[1]["pages"] == 1
+
+
+def test_web_report_search(store, monkeypatch):
+    """제목·티켓 번호·리포트 번호로 찾고, 거르기·정렬·페이지를 옮겨도 검색어가 남는다 (app 설계 의도 24)."""
+    import html
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import config
+    tracker = fake(store)
+    client = web(store, tracker)
+    key = register(store, tracker)["ticket_key"]                          # 1번: 등록한 건
+    client.post("/qa/sync")
+    for _ in range(11):                                                    # 2~12번
+        triaged(store, DEV_ITEMS[0])
+    monkeypatch.setattr(config, "PAGE_SIZE", 5)
+    with store_mod.connect(store.path) as c:
+        c.execute("UPDATE reports SET report = json_set(report, '$.title', iif(id = 1, 'Shop 50% <b>할인</b> & 환불', '전투 화면'))")
+    get = lambda **q: client.get("/reports", params=q).text.split("<main")[1]
+    rows = lambda **q: [int(n) for n in re.findall(r'<td class="c-title"><[^#]*?href="/reports/(\d+)"', get(**q))]
+    counts = lambda page: re.findall(r"(접수|검토 대기|등록 완료|재현 필요|완료) (\d+)</", page)
+    assert rows(q="shop") == rows(q=" SHOP ") == rows(q="<b>") == rows(q="0% <") == rows(q="& 환") == [1]   # 일부만, 대소문자·앞뒤 빈칸 무시
+    assert rows(q=key) == rows(q=key.lower()) == [1] and len(rows(q="")) == 5
+    assert rows(q="2") == rows(q="#2") == [2] and rows(q="#12") == [12] and 1 in rows(q="1") and 11 not in rows(q="1")   # 번호는 같을 때만
+    page = get(q="<b>")
+    assert "<b>" not in page and 'value="&lt;b&gt;"' in page and "‘&lt;b&gt;’</strong> 검색 결과 1건" in page
+    page = get(q="전투", state="검토 대기", sort="created")
+    assert "검색 결과 11건" in page and dict(counts(page)) == {"접수": "0", "검토 대기": "11", "등록 완료": "0", "재현 필요": "0", "완료": "0"}   # 건수도 찾은 것만
+    links = [html.unescape(a) for a in re.findall(r'href="(/reports\?[^"]*)"', page)]
+    word = "q=%EC%A0%84%ED%88%AC"
+    assert len(links) > 15 and [a for a in links if word not in a] == ["/reports?state=%EA%B2%80%ED%86%A0+%EB%8C%80%EA%B8%B0&sort=created"]   # [검색 지우기]만 검색어를 뺀다
+    assert f"/reports?bts=Closed&{word}&sort=created" in links and f"/reports?{word}&sort=created" in links
+    assert client.get(next(a for a in links if "page=2" in a)).text.count("전체 11건 중 6–10") == 1
+    assert 'name="state" value="검토 대기"' in page and 'name="sort" value="created"' in page and 'name="bts"' not in page   # 다시 찾아도 거르기·정렬이 남는다
+    assert 'name="bts" value="QA Review"' in get(q="shop", bts="QA Review") and rows(q="shop", bts="QA Review") == [1] and rows(q="전투", bts="QA Review") == []
+    assert "맞는 리포트가 없습니다" in get(q="없는 말") and "검색 결과" not in get(q="  ")
+
+
+def test_web_my_work_fills_only_urgent_buttons(store):
+    """초록으로 채운 버튼은 사인이 필요하거나 Critical 인 건뿐이다. 모델이 제안한 Critical 과 실패한 Critical 도 든다 (app 설계 의도 23)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import flow, review
+    tracker = fake(store)
+    client = web(store, tracker)
+    def model(prio, state=flow.REVIEW):
+        rid = triaged(store, DEV_ITEMS[0])
+        with store_mod.connect(store.path) as c:
+            c.execute("UPDATE reports SET model_fields = json_set(model_fields, '$.우선순위', ?) WHERE id = ?", (prio, rid))
+        if state == flow.FAILED:
+            store.move(rid, state, failed_step="등록", error="x", final_fields=store.get(rid)["model_fields"])
+        return rid
+    def mine(todo, prio):   # 등록해서 QA팀장(나)에게 온 건
+        rid = triaged(store, DEV_ITEMS[0])
+        review.register(store, tracker, rid, {**store.get(rid)["model_fields"], "처리": todo, "우선순위": prio}, RULES, milestone="0.0.1", member="QA팀장")
+        return rid
+    plain = {mine("등록(재현 대기)", "Major"), model("Major"), model("Major", flow.FAILED)}
+    urgent = {mine("긴급 사인 요청", "Major"), mine("등록(재현 대기)", "Critical"), model("Critical"), model("Critical", flow.FAILED)}
+    client.post("/qa/sync")
+    page = client.get("/mine").text
+    shown = lambda cls: {int(n) for n in re.findall(rf'<a class="{cls}" href="[^"]*open=(\d+)#drawer"', page)}
+    assert shown("button primary") == urgent and shown("button") == plain
 
 
 def test_web_next_opens_an_item_on_a_later_page(store, monkeypatch):

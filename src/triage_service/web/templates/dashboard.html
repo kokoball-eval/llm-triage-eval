@@ -21,18 +21,16 @@
 </nav>
 
 <h2>대응 흐름 <span class="muted" style="font-weight:400">— 병목(기준 초과) {{ r.flow | map(attribute=2) | sum }}건</span></h2>
-{% set flow_rows = [] %}{% for status, n, late in r.flow %}{% set _ = flow_rows.append((status, n, STATUS_TONES.get(status, "muted"))) %}{% endfor %}
-<section class="card">{{ chart.stack(flow_rows, "미해결 티켓이 없습니다") }}</section>
 <div class="flow">
   {% for status, n, late in r.flow %}
-  <div class="card"><span class="muted">{{ st(status) }}</span><br><span class="big">{{ n }}</span> <span class="muted">건</span>
+  <div class="card tone" style="--c:var(--{{ STATUS_TONES.get(status, "muted") }})"><strong>{{ st(status) }}</strong><br><span class="big">{{ n }}</span> <span class="muted">건</span>
     <br>{% if late %}<span class="late">기준 {{ BOTTLENECK_DAYS[status] }}일 초과 {{ late }}건</span>{% else %}<span class="muted">기준 {{ BOTTLENECK_DAYS[status] }}일 이내</span>{% endif %}</div>
   {% if not loop.last %}<i>→</i>{% endif %}
   {% endfor %}
 </div>
 <p class="muted">재현 필요 → 개발 대응 → 회귀 테스트 순서로 흐르고, 보류는 대응을 멈춘 이슈입니다. 머문 기간은 그 상태로 들어온 것을 동기화가 발견한 때부터 셉니다.{% if ms.other %} 다섯 상태 밖: {% for s, n in ms.other.items() %}{{ s }} {{ n }}건{% if not loop.last %} · {% endif %}{% endfor %}.{% endif %}</p>
 
-<div class="grid" style="margin-top:16px">
+<div class="grid three" style="margin-top:16px">
   <div class="card"><h2>구성원별 부하 <span class="muted">(미해결 · 기준 초과)</span></h2>{{ bars(r.members, True) }}
     <p class="muted">BTS 담당자 기준입니다. 각자 처리할 일은 <a href="/mine" data-go>내 업무</a>에서 봅니다.</p></div>
   <div class="card"><h2>팀별 미해결</h2>{{ bars(q.teams) }}
@@ -59,7 +57,7 @@
 {% endif %}
 <p class="muted">목표 업데이트가 지나도 닫히지 않은 이슈는 동기화가 진행 중인 업데이트로 옮깁니다. 스프린트 완료 현황은 <a href="/" data-go>홈</a>에 있습니다.</p>
 
-<p class="muted">모델이 얼마나 맞혔는지(사람 수정 비율·처리 시간 등)는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
+<p class="muted">모델이 얼마나 맞혔는지(사람이 고친 건·처리 시간 등)는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
 {% else %}
 <p class="muted">마일스톤이 없습니다. 위쪽 연결 표시에서 [지금 동기화]를 누르면 BTS 버전을 읽어 옵니다. 모델 지표는 <a href="/triage" data-go>트리아지 품질</a>에서 봅니다.</p>
 {% endif %}

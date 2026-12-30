@@ -54,7 +54,7 @@ def test_run_writes_log_comparable_with_gate_baseline(run_fake):
     base = json.loads((BASELINE_DIR / "v14_dev_m2_seed1_baseline.json").read_text(encoding="utf-8"))
     base_cfg = base["metadata"]["run_config"]
     for key, _label in g.SAME_DATA + g.CHANGE_NOTES:
-        assert cfg[key] == base_cfg[key], key
+        assert cfg.get(key) == base_cfg.get(key), key   # 게이트와 같은 비교 — 켠 단계만 적히는 칸은 둘 다 없어야 같다
     assert cfg["seeds"] == base_cfg["seeds"] == {"1": 1, "2": 2}
     assert not {"m2", "boundary", "discard_fix_policy"} & set(cfg)   # 설계 의도 13 — 옵션을 주지 않으면 더한 단계가 없다
     assert len(log["results"]) == 126 and all(r["split"] == "dev" for r in log["results"])

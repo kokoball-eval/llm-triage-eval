@@ -8,17 +8,24 @@
 기준 값은 합격 기준 파일(config.GATE_CRITERIA)에 있다.
 
 [설계 의도]
-1. seed 하나로는 효과와 우연을 구분할 수 없어서 seed 3개(각 63문항 × 2회 = 126응답)가 모두 통과해야 PASS다.
+1. seed 하나로는 효과와 우연을 구분할 수 없어서 seed 3개가 모두 통과해야 PASS다(seed당 응답은 v1.5 기준 63문항 × 2회 = 126,
+   v16 은 200문항 × 2회 = 400).
 2. 기준은 세 종류다. 절대 기준(호출 성공률, 날조 0, 출력 언어·허용 값 위반 0, 평균 지연 상한)은 후보 단독으로 지킨다.
    기준선 대비 기준(X-2·X-3 누락이 늘지 않음)은 기준선도 0건이 아니어서 "늘지 않을 것"으로 본다.
    회귀 기준(X-1 증가 0, 과잉 상신·형식·칸 정답 하락 허용폭, 문항 단위로 새로 틀린 응답 수)은 같은 seed 기준선과 비교한다.
 3. 칸 정답 수가 같아도 문항이 바뀌어 맞고 틀릴 수 있다. 그래서 칸마다 "기준선 정답 → 후보 오답" 응답을 따로 센다.
-4. 비교할 수 없는 실행은 판정하지 않는다(종료 코드 2): 평가셋 지문·문항·생성 옵션·반복 횟수·모델 digest가 기준선과 다르거나,
-   seed 구성이 기준 파일과 다르거나, 실행 도중 모델이 다시 로드된 응답(로드 1초 초과)이 있으면 그 뒤 응답은 같은 seed로
-   재현되지 않으므로 측정 환경 오염으로 본다. 판정하려는 변경(프롬프트·방법·안전장치·정책)은 막지 않고 알려만 준다.
+4. 비교할 수 없는 실행은 판정하지 않는다(종료 코드 2): 평가셋 지문·문항·생성 옵션·반복 횟수·모델 digest·Ollama 버전(OBS-008)이
+   기준선과 다르거나, seed 구성이 기준 파일과 다르거나, 실행 도중 모델이 다시 로드된 응답(로드 1초 초과)이 있으면 그 뒤 응답은
+   같은 seed로 재현되지 않으므로 측정 환경 오염으로 본다. 로드 시간이 비어 있으면 재적재를 확인할 수 없어 똑같이 본다(ISSUE-018).
+   문항별 로드 시간은 첫 호출만 보므로, 확인 단계의 호출은 실행기의 호출 집계(subcall_audit)로 본다. 집계가 있는
+   기록은 호출 실패나 생각 출력이 1건만 있어도 판정하지 않으므로, 생각을 켠 후보(--think)는 이 게이트로 잴 수 없다. 옛 기준선
+   (v1.5)에는 Ollama 버전과 호출 집계가 없어, 기준선에 있을 때만 후보에도 요구한다. 판정하려는 변경(프롬프트·방법·안전장치·
+   정책)은 막지 않고 알려만 준다.
 5. 기준 파일에 모르는 키가 있거나 필요한 키가 빠지면 판정하지 않는다. 오타 난 기준이 조용히 빠진 채 PASS 되는 일을 막는다.
 6. 정답표가 기준 파일이 정한 판(meta.labels)인지 확인하고, 결과에 정답표의 판·지문을 남긴다. 실행 입력은 같고 라벨만 다른
    옛 판 정답표로 채점하는 실수는 판정 결과만 봐서는 드러나지 않기 때문이다.
+7. (v2.3.0 A-0) 실행 입력과 정답표 파일은 기준 파일의 meta.dataset·labels 짝으로 고른다(FILES). 기준 파일에 경로를 적으면 봉인
+   세트까지 가리킬 수 있어, 개발용 짝만 코드에 적고 나머지는 거절한다.
 """
 
 import argparse
@@ -30,7 +37,7 @@ from datetime import datetime
 from pathlib import Path
 from statistics import mean
 
-from triage_eval.config import DEV_INPUTS, DEV_LABELS, GATE_CRITERIA, GATE_DIR, ROOT, rel
+from triage_eval.config import DEV_INPUTS, DEV_LABELS, GATE_CRITERIA, GATE_DIR, ROOT, V16_DEV, rel
 from triage_eval.evaluation.score import JUDGED, score_one
 
 FIELD_KEYS = JUDGED + ["6칸 정답"]
@@ -47,10 +54,13 @@ SAME_DATA = (("dataset_sha256", "평가셋"), ("item_ids", "문항 구성"), ("o
 CHANGE_NOTES = (("prompt_version", "프롬프트 버전"), ("system_prompt_sha256", "프롬프트"), ("method", "방법"),
                 ("method_assets_sha256", "방법 구성(체크리스트 질문)"), ("guardrail_version", "후처리 안전장치"),
                 ("retry_policy", "형식 재요청 정책"), ("discard_check_policy", "폐기 확인 정책"),
-                ("critical_check_policy", "Critical 체크리스트 정책"), ("think", "생각 끄기 설정"))
+                ("critical_check_policy", "Critical 체크리스트 정책"), ("think", "생각 끄기 설정"),
+                ("m2", "M2 판"), ("boundary", "경계 질문"), ("discard_fix_policy", "폐기 교정 정책(0-a2)"),
+                ("first_schema_sha256", "첫 생성 JSON 스키마"), ("first_think", "첫 생성 생각 켜기"), ("cases", "사례 주입"))
 
 
-LABEL_VERSION = {"v15": "v1.5"}   # 기준 파일 meta.labels → 정답표 파일의 version (설계 의도 6)
+LABEL_VERSION = {"v15": "v1.5", "v16": "v1.6"}   # 기준 파일 meta.labels → 정답표 파일의 version (설계 의도 6)
+FILES = {("v14", "v15"): (DEV_INPUTS, DEV_LABELS), ("v16", "v16"): (V16_DEV, V16_DEV)}   # meta (dataset, labels) → (입력, 정답표) (설계 의도 7)
 
 
 class GateError(Exception):
@@ -119,11 +129,15 @@ def by_seed(logs: list[tuple[Path, dict]], name: str, crit: dict, inputs_sha: st
             problems.append(f"{name} {rel(path)} 에 {meta['target_model']} 결과가 없습니다")
         if md["run_config"].get("repeat_count") != meta["repeat"]:
             problems.append(f"{name} {rel(path)} 의 반복 횟수가 기준 파일({meta['repeat']})과 다릅니다")
-        reloads = [r for r in log["results"]
-                   if r["model"] == meta["target_model"] and (r.get("load_duration_sec") or 0) > RELOAD_SEC]
+        reloads = [(r, sec) for r in log["results"] if r["model"] == meta["target_model"]
+                   and ((sec := r.get("load_duration_sec")) is None or sec > RELOAD_SEC)]
         if reloads:
-            where = ", ".join(f"{r['run_index']}회차 {r['item_id']}(로드 {r['load_duration_sec']}초)" for r in reloads)
+            where = ", ".join(f"{r['run_index']}회차 {r['item_id']}(로드 {'시간 없음' if sec is None else f'{sec}초'})" for r, sec in reloads)
             dirty.append(f"{rel(path)} [{where}]")
+        audit = md.get("subcall_audit")
+        if "subcall_audit" in md and (not isinstance(audit, dict)
+                                      or any(audit.get(k) != 0 for k in ("failed", "reloaded", "load_none", "thinking"))):
+            dirty.append(f"{rel(path)} [호출 집계 {audit}]")
         seed = seed_of(log)
         if seed is None:
             problems.append(f"{name} {rel(path)} 이 seed 고정 모드가 아닙니다")
@@ -132,8 +146,8 @@ def by_seed(logs: list[tuple[Path, dict]], name: str, crit: dict, inputs_sha: st
         else:
             out[seed] = (path, log)
     if dirty:
-        raise GateError(f"측정 환경 오염 → {name} 실행 도중 모델이 다시 로드됨: " + "; ".join(dirty)
-                        + ". 그 뒤 응답은 같은 seed로 재현되지 않습니다. 다른 Ollama 사용을 끄고 다시 실행하세요.")
+        raise GateError(f"측정 환경 오염 → {name} 실행 도중 모델이 다시 로드됐거나 호출 기록이 정상이 아님: " + "; ".join(dirty)
+                        + ". 재적재 뒤 응답은 같은 seed로 재현되지 않습니다. 원인을 없애고(다른 Ollama 사용 등) 다시 실행하세요.")
     missing = [s for s in meta["seeds"] if s not in out]
     extra = [s for s in out if s not in meta["seeds"]]
     if missing or extra:
@@ -158,6 +172,11 @@ def check_comparable(base: dict, cand: dict, crit: dict) -> list[str]:
                 problems.append(f"seed {seed}: {label}이(가) 기준선과 다릅니다")
         if b["model_digests"].get(model) != c["model_digests"].get(model):
             problems.append(f"seed {seed}: {model} 모델 digest가 기준선과 다릅니다 (재pull 등)")
+        b_ver, c_ver = ((cfg.get("environment") or {}).get("ollama_version") for cfg in (b, c))
+        if b_ver and c_ver != b_ver:
+            problems.append(f"seed {seed}: Ollama 버전이 기준선과 다릅니다 ({b_ver} → {c_ver})")
+        if "subcall_audit" in b_log["metadata"] and "subcall_audit" not in cand[seed][1]["metadata"]:
+            problems.append(f"seed {seed}: 기준선에 있는 호출 집계(subcall_audit)가 후보에 없습니다")
     if problems:
         raise GateError("비교 조건 불일치 → " + "; ".join(dict.fromkeys(problems)))
     b0 = next(iter(base.values()))[1]["metadata"]["run_config"]
@@ -265,8 +284,12 @@ def compare_seed(base_log: dict, cand_log: dict, model: str, items: dict, crit: 
 
 
 def evaluate(cand_paths: list[Path], crit: dict, base_paths: list[Path] | None = None,
-             inputs_path: Path = DEV_INPUTS, labels_path: Path = DEV_LABELS) -> dict:
-    """판정 결과(dict). 판정할 수 없으면 GateError."""
+             inputs_path: Path | None = None, labels_path: Path | None = None) -> dict:
+    """판정 결과(dict). 판정할 수 없으면 GateError. 파일을 주지 않으면 기준 파일의 평가셋 짝으로 고른다(설계 의도 7)."""
+    pair = crit["meta"]["dataset"], crit["meta"]["labels"]
+    if pair not in FILES:
+        raise GateError(f"게이트가 지원하지 않는 평가셋·정답표 짝입니다: {pair} (지원: {', '.join(map(str, FILES))})")
+    inputs_path, labels_path = inputs_path or FILES[pair][0], labels_path or FILES[pair][1]
     inputs, labels = load_json(inputs_path), load_json(labels_path)
     check_labels(inputs, labels, crit)
     sha = dataset_sha256(inputs)

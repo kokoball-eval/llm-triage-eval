@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from triage_eval.config import GATE_CRITERIA, LOGS, REFERENCE_DIR, ROOT
+from triage_eval.config import GATE_CRITERIA, LOGS, REFERENCE_DIR, ROOT, V16_BASELINE_DIR, V16_DEV
 from triage_eval.evaluation import gate as g
+from triage_eval.triage.pipeline import PROMPTS, run_config
 
 COMMITTED = json.loads((REFERENCE_DIR / "게이트_판정_v15.json").read_text(encoding="utf-8"))
 # 커밋된 판정에는 구조 정리 전 경로가 적혀 있다 — 같은 파일을 새 위치에서 이름으로 찾는다(판정 파일은 고치지 않는다).
@@ -101,6 +102,72 @@ def test_model_reload_during_run_is_refused(crit, baselines, tmp_path):
         g.evaluate(_changed(tmp_path, baselines, edit), crit)
 
 
+def test_unknown_load_time_is_refused(crit, baselines, tmp_path):
+    """ISSUE-018 — 로드 시간이 비었거나 칸이 없으면 재적재를 확인할 수 없다. 0초(재적재 없음)로 읽지 않는다."""
+    def edit(seed, log):
+        if seed == 11:
+            log["results"][40]["load_duration_sec"] = None
+        if seed == 21:
+            del log["results"][41]["load_duration_sec"]
+    with pytest.raises(g.GateError, match="측정 환경 오염.*seed11.*시간 없음.*seed21.*시간 없음"):
+        g.evaluate(_changed(tmp_path, baselines, edit), crit)
+
+
+CLEAN = {"calls": 130, "failed": 0, "reloaded": 0, "load_none": 0, "thinking": 0}   # runner.CallAudit 가 남기는 모양
+
+
+@pytest.mark.parametrize("audit", [None, {}, [], "정상", *({**CLEAN, k: 1} for k in ("failed", "reloaded", "load_none", "thinking")),
+                                   *({k: v for k, v in CLEAN.items() if k != gone} for gone in ("failed", "reloaded", "load_none", "thinking"))])
+def test_bad_subcall_audit_is_refused(crit, baselines, tmp_path, audit):
+    """문항별 로드 시간에는 확인 단계의 호출이 없다. 집계가 비정상이거나 모양이 다르면 기준선이든 후보든 판정하지 않는다."""
+    bad = _changed(tmp_path, baselines, lambda seed, log: log["metadata"].update(subcall_audit=audit if seed == 11 else CLEAN))
+    with pytest.raises(g.GateError, match="측정 환경 오염 → 후보.*호출 집계"):
+        g.evaluate(bad, crit)
+    with pytest.raises(g.GateError, match="측정 환경 오염 → 기준선.*호출 집계"):
+        g.evaluate(baselines, crit, base_paths=bad)
+
+
+def test_subcall_audit_is_required_only_when_the_baseline_has_it(crit, baselines, tmp_path):
+    audited = _changed(tmp_path, baselines, lambda seed, log: log["metadata"].update(subcall_audit=CLEAN))
+    assert g.evaluate(audited, crit)["verdict"] == "PASS"   # 옛 기준선에는 없다
+    assert g.evaluate(audited, crit, base_paths=audited)["verdict"] == "PASS"
+    with pytest.raises(g.GateError, match="호출 집계.*후보에 없습니다"):
+        g.evaluate(baselines, crit, base_paths=audited)
+
+
+def _on_ollama(tmp_path, baselines, name, environment) -> list[Path]:
+    (tmp_path / name).mkdir()
+    return _changed(tmp_path / name, baselines, lambda seed, log: log["metadata"]["run_config"].update(environment=environment))
+
+
+def test_other_ollama_version_is_refused(crit, baselines, tmp_path):
+    """OBS-008 — 실행 도중 자동 업데이트로 버전이 바뀐 실행을 비교하지 않는다. 버전이 없는 옛 기준선(v1.5)은 그대로 받는다."""
+    v21 = _on_ollama(tmp_path, baselines, "v21", {"ollama_version": "0.40.21"})
+    assert g.evaluate(v21, crit, base_paths=v21)["verdict"] == g.evaluate(v21, crit)["verdict"] == "PASS"
+    for n, environment in enumerate(({"ollama_version": "0.40.22"}, {"ollama_version": None}, {}, None)):
+        with pytest.raises(g.GateError, match="Ollama 버전이 기준선과 다릅니다"):
+            g.evaluate(_on_ollama(tmp_path, baselines, f"후보{n}", environment), crit, base_paths=v21)
+
+
+@pytest.mark.parametrize("key, label", [
+    ("m2", "M2 판"), ("boundary", "경계 질문"), ("discard_fix_policy", "폐기 교정 정책(0-a2)"),
+    ("first_schema_sha256", "첫 생성 JSON 스키마"), ("first_think", "첫 생성 생각 켜기"), ("cases", "사례 주입"),
+])
+def test_missing_or_added_stage_is_reported(crit, baselines, tmp_path, key, label):
+    """확인 단계를 켜거나(기준선에 없음) 빠뜨린(후보에 없음) 실행을 알려 준다. 세 실행이 서로 다르면 판정하지 않는다."""
+    staged = _changed(tmp_path, baselines, lambda seed, log: log["metadata"]["run_config"].update({key: "바뀐 값"}))
+    note = [f"{label} 변경됨 (이 게이트가 판정하려는 변경)"]
+    assert g.evaluate(staged, crit)["notes"] == g.evaluate(baselines, crit, base_paths=staged)["notes"] == note
+    with pytest.raises(g.GateError, match="후보 실행끼리"):
+        g.evaluate([staged[0], *baselines[1:]], crit)
+
+
+def test_every_pipeline_stage_is_watched():
+    """처리 구성에 새 단계의 지문이 생겼는데 게이트가 모르면, 그 단계를 빠뜨린 후보를 알려 주지 못한다."""
+    recorded = {k for p in PROMPTS for k in run_config(p, m2="v4", boundary=True, fix={"켬": 1})}
+    assert {"m2", "boundary", "discard_fix_policy", "first_schema_sha256"} <= recorded <= {k for k, _ in g.CHANGE_NOTES}
+
+
 def test_missing_seed_is_refused(crit, baselines):
     with pytest.raises(g.GateError, match="seed 구성"):
         g.evaluate(baselines[:2], crit)
@@ -138,6 +205,43 @@ def test_result_records_labels_fingerprint(crit):
     result = g.evaluate(CANDIDATES, crit)
     assert result["labels"]["version"] == COMMITTED["labels"]["version"] == "v1.5"
     assert result["labels"]["sha256"] == COMMITTED["labels"]["sha256"]
+
+
+@pytest.fixture(scope="module")
+def crit16(crit):
+    """v16 개발용 200건 기준 — 기준 파일은 새 기준선 뒤에 쓰므로, 커밋된 v1.6 기준선(qwen2.5:7b)으로 파일 짝만 시험한다."""
+    logs = sorted(V16_BASELINE_DIR.glob("run_dev_*.json"))
+    assert len(logs) == 3
+    return {**crit, "meta": {**crit["meta"], "dataset": "v16", "labels": "v16", "baseline": [str(p) for p in logs]}}
+
+
+def test_v16_criteria_pick_the_v16_set(crit16):
+    """설계 의도 7 — 경로를 주지 않아도 기준 파일의 짝으로 고른다. 정답이 든 파일 하나가 입력도 겸한다."""
+    assert json.loads(V16_DEV.read_text(encoding="utf-8"))["version"] == g.LABEL_VERSION["v16"] == "v1.6"
+    result = g.evaluate([Path(p) for p in crit16["meta"]["baseline"]], crit16)
+    assert result["labels"]["path"] == g.rel(V16_DEV) and result["labels"]["version"] == "v1.6"
+    assert [r["candidate"]["n"] for r in result["per_seed"]] == [400] * 3
+    assert result["notes"] == [] and all(not t["regressed"] and not t["fixed"] for t in result["item_change_totals"].values())
+
+
+@pytest.mark.parametrize("dataset, labels", [("v14", "v16"), ("v16", "v15"), ("v18", "v18"), ("v16_final", "v16")])
+def test_unsupported_dataset_pair_is_refused(crit, dataset, labels):
+    """짝이 맞지 않으면 파일을 직접 줘도 판정하지 않는다."""
+    other = {**crit, "meta": {**crit["meta"], "dataset": dataset, "labels": labels}}
+    for paths in ({}, {"inputs_path": g.DEV_INPUTS, "labels_path": g.DEV_LABELS}):
+        with pytest.raises(g.GateError, match="지원하지 않는 평가셋"):
+            g.evaluate(CANDIDATES, other, **paths)
+
+
+def test_each_path_falls_back_on_its_own(crit, tmp_path):
+    """한쪽만 줘도 그 파일을 쓰고, 나머지는 기준 파일의 짝으로 고른다."""
+    labels = _write(tmp_path, "labels.json", g.DEV_LABELS.read_text(encoding="utf-8"))
+    assert g.evaluate(CANDIDATES, crit, labels_path=labels)["labels"]["path"] == g.rel(labels)
+    inputs = json.loads(g.DEV_INPUTS.read_text(encoding="utf-8"))
+    assert g.evaluate(CANDIDATES, crit, inputs_path=_write(tmp_path, "inputs.json", inputs))["labels"]["path"] == g.rel(g.DEV_LABELS)
+    inputs["items"][0]["input"]["body"] += " (수정)"
+    with pytest.raises(g.GateError, match="정답표가 실행 입력과 맞지 않음"):
+        g.evaluate(CANDIDATES, crit, inputs_path=_write(tmp_path, "changed.json", inputs))
 
 
 def test_real_method_change_fails_and_is_reported(crit):

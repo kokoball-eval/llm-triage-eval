@@ -3,8 +3,10 @@
 - 기준 파일: 잘못 고친 기준이 조용히 지나가지 않는지, 실행 전이라 출력 폴더가 없어도 읽히는지.
 - 고정 시험 1: --m2 v4 --boundary --fix 가 남기는 실행 조건이 로컬 12B 기준선 기록과 같은지.
 - 고정 시험 2: Linux(Colab)에서 --strict-env 가 Windows 전용 점검 때문에 잘못 멈추지 않는지.
+- 실행 뒤: 오염되거나 빠진 기록을 집계하지 않는지, 분기 후보 넷이 상위 계획에 적힌 뜻 그대로인지.
 """
 
+import copy
 import ctypes
 import json
 from types import SimpleNamespace
@@ -118,3 +120,122 @@ def test_strict_env_on_linux(monkeypatch, tmp_path, used, code):
         env = log["metadata"]["run_config"]["environment"]
         assert env == {"gpu_used_mib": 3.0, "ollama_loaded": [], "other_vram_mib": 3.0, "on_ac_power": None, "warnings": [], "notes": [],
                        "ollama_version": "0.40.21"}
+
+
+# ---- 실행 뒤 검증·집계 ----
+
+DATA = json.loads(V16_DEV.read_text(encoding="utf-8"))
+ITEMS = {i["id"]: i for i in DATA["items"]}
+PATHS = colab.find_logs(C)
+LOGS = {m["model"]: [json.loads(p.read_text(encoding="utf-8")) for p in PATHS[m["model"]]] for m in C["candidates"]}
+
+
+@pytest.mark.parametrize("model", C["candidates"], ids=lambda m: m["model"])
+def test_committed_colab_records_are_valid(model):
+    assert colab.run_problems(LOGS[model["model"]], model, C, DATA, BASE) == []
+
+
+def config(log):
+    return log["metadata"]["run_config"]
+
+
+@pytest.mark.parametrize("change, why", [
+    (lambda g: g.pop(), "기록이 하나씩이 아닙니다"),
+    (lambda g: g.append(copy.deepcopy(g[0])), "기록이 하나씩이 아닙니다"),
+    (lambda g: config(g[1]).update(half=0), "기록이 하나씩이 아닙니다"),
+    (lambda g: config(g[1])["model_digests"].update({"gemma4:31b-it-q4_K_M": "000000000000"}), "half 1: 실행 조건이 기준과 다릅니다: model_digests"),
+    (lambda g: config(g[0]).update(options={**config(g[0])["options"], "num_ctx": 4096}), "half 0: 실행 조건이 기준과 다릅니다: options"),
+    (lambda g: config(g[0]).pop("discard_fix_policy"), "실행 조건이 기준과 다릅니다: discard_fix_policy"),
+    (lambda g: config(g[0])["boundary"].update(questions_sha256="0"), "실행 조건이 기준과 다릅니다: boundary"),
+    (lambda g: config(g[0]).update(first_think={"think": True}), "실행 조건이 기준과 다릅니다: first_think"),
+    (lambda g: config(g[1])["environment"].update(ollama_version="0.40.26"), "Ollama 가 0.40.21 이\\(가\\) 아닙니다: 0.40.26"),
+    (lambda g: config(g[1])["environment"].update(warnings=["VRAM"]), "측정 환경 경고"),
+    (lambda g: g[0]["results"].pop(), "모델·문항·회차·seed 가 이 절반과 다릅니다"),
+    (lambda g: g[0]["results"][0].update(seed=11), "모델·문항·회차·seed 가 이 절반과 다릅니다"),
+    (lambda g: g[0]["results"][0].update(model="gemma4:12b"), "모델·문항·회차·seed 가 이 절반과 다릅니다"),
+    (lambda g: [config(x).update(inquiry_fix_policy={}) for x in g], "실행 조건이 기준과 다릅니다: inquiry_fix_policy"),   # 두 절반에 똑같이 든 모르는 칸
+    (lambda g: [config(x).update(contract="0") for x in g], "실행 조건이 기준과 다릅니다: contract"),
+    (lambda g: config(g[0]).pop("environment"), "측정 환경 경고: \\['환경 기록 없음'\\]"),
+    # 집계는 0 인데 응답에는 남은 오염
+    (lambda g: g[0]["results"][5].update(load_duration_sec=30.0), "재적재로 보이거나 확인할 수 없는 응답 1개"),
+    (lambda g: g[0]["results"][5].pop("load_duration_sec"), "재적재로 보이거나 확인할 수 없는 응답 1개"),
+    (lambda g: next(r for r in g[1]["results"] if "boundary" in r)["boundary"].update(load_duration_sec=30.0), "half 1: 모델 재적재로"),
+    (lambda g: g[0]["results"][5].update(thinking_chars=500), "생각 출력이 있거나 확인할 수 없는 응답 1개"),
+    *((lambda g, k=k: g[1]["metadata"]["subcall_audit"].update({k: 1}), "half 1: 호출 집계가 기준과 다릅니다")
+      for k in ("failed", "reloaded", "load_none", "thinking")),
+    (lambda g: g[0]["metadata"].pop("subcall_audit"), "호출 집계가 기준과 다릅니다: None"),
+    (lambda g: next(r for r in g[0]["results"] if "boundary" in r).pop("boundary"), "호출 집계가 기준과 다릅니다"),   # 센 수와 남은 기록이 다름
+    (lambda g: g[0]["results"][3].update(success=False), "호출 실패 1개"),
+    (lambda g: config(g[0])["model_details"].update(parameter_size="12B"), "두 절반의 실행 조건이 서로 다릅니다"),
+])
+def test_bad_records_are_refused(change, why):
+    """설계 의도 4 — 계획 §4 의 조건을 하나씩 어긴 기록."""
+    logs = copy.deepcopy(LOGS["gemma4:31b-it-q4_K_M"])
+    change(logs)
+    with pytest.raises(AssertionError, match=why):
+        assert not (bad := colab.run_problems(logs, C["candidates"][0], C, DATA, BASE)), "\n".join(bad)
+
+
+def test_main_prints_no_numbers_for_a_bad_run(monkeypatch, capsys):
+    monkeypatch.setattr(colab, "find_logs", lambda c: {**PATHS, "gemma4:31b-it-q4_K_M": PATHS["gemma4:31b-it-q4_K_M"][:1]})
+    assert colab.main() == 2
+    out = capsys.readouterr().out
+    assert "무효" in out and "%" not in out
+
+
+def test_tables_of_the_local_baseline():
+    """표 A·표 B 의 계산. 값은 저장소 코드를 쓰지 않고 응답 원문부터 다시 센 것이다. 이미 공개한 값이 있는 것은 0-a2 결과와도 같다."""
+    col = colab.column(PATHS[colab.LOCAL], ITEMS)
+    a, b = colab.first_answers(col, ITEMS), colab.pipeline_answers(col, ITEMS)
+    assert (a["core"], a["all_fields_ok"], a["strict"], sum(a["fix"].values())) == (270, 194, 362, 356)
+    assert (b["core"], b["all_fields_ok"], b["strict"], sum(b["fix"].values())) == (276, 204, 400, 343)
+    assert b["track"] == {"A": (173, 270), "B": (103, 130)} and b["same"] == (178, 200)
+    assert b["auto"]["auto_accuracy"] == (119, 153) and b["auto"]["auto_rate"]["B"] == (49, 130)
+    assert (round(float(b["latency"][0]), 2), round(b["p95"], 2), b["calls"]) == (7.53, 9.26, 858)
+    assert {k: sum(q[k] for q in b["pairs"].values()) for k in ("정답", "대조와 다름", "치명", "자동")} == {
+        "정답": 6, "대조와 다름": 6, "치명": 2, "자동": 0}
+
+
+def test_broken_answers_are_never_the_same():
+    good = LOGS["gemma4:31b-it-q4_K_M"][0]["results"][0]
+    broken = {**good, "response_text": "앞에 붙은 말\n" + good["response_text"]}
+    assert colab.same_answer(good, good) and not colab.same_answer(broken, broken) and not colab.same_answer(good, broken)
+
+
+def test_branch_candidates_mean_what_the_plan_froze():
+    """설계 의도 6 — 상위 계획 §3.4 가 12B 세 seed(1,200응답)로 적어 둔 전송률·상한이 같은 정의에서 그대로 나온다."""
+    three = colab.column(sorted((ROOT / C["baseline"]["local_12b_log"]).parent.glob("fix_*.json")), ITEMS)
+    got = {k: v["전체"] for k, v in colab.branch(three, three, ITEMS).items()}
+    pct = {k: tuple(round(got[k][x] / 1200 * 100, 1) for x in ("sent", "upper")) for k in C["branching"]["candidates"]}
+    assert pct == {"C-1": (13.9, 79.2), "C-2": (5.3, 74.2), "C-3": (50.2, 83.2), "C-4": (61.5, 91.8)}
+    assert got["C-1"]["sent"] == 167 and got["C-1"]["upper"] - got["C-1"]["right"] == 118
+    assert all(v["auto"]["auto_accuracy"] == (363, 462) for v in got.values())   # 자기 자신에게 보내면 0-a2 결과 보고서의 값 그대로
+
+
+def test_branch_takes_the_whole_answer_of_the_big_model():
+    local, big = (colab.column(PATHS[k], ITEMS) for k in (colab.LOCAL, "gemma4:31b-it-q4_K_M"))
+    got = colab.branch(local, big, ITEMS)
+    alone, everything = got[colab.ALONE]["전체"], got[colab.ALL]["전체"]
+    assert (alone["sent"], alone["right"]) == (0, sum(map(colab.right, local["rows"])))
+    assert (everything["sent"], everything["right"]) == (400, sum(map(colab.right, big["rows"])))
+    assert everything["auto"] == colab.auto(big["rows"], big["routes"], ITEMS)   # 걸린 규칙도 큰 모델 답의 것
+    for scopes in got.values():
+        for key in ("n", "sent", "right", "upper"):
+            assert scopes["전체"][key] == scopes[0][key] + scopes[1][key]
+
+
+def test_gap_counts_groups_not_items():
+    """설계 의도 8 — 같은 묶음의 문항은 한 덩어리로 다시 뽑는다."""
+    items = {k: {"group": "G1" if k in "abcd" else "G2"} for k in "abcdefgh"}
+    col = lambda right, out="": {"rows": [{"item_id": k, "ok": k in right} for k in items],   # noqa: E731
+                                 "routes": [["R0"] if k in out else [] for k in items]}
+    ok = lambda r: r["ok"]   # noqa: E731
+    assert colab.gap(col(""), col("abcd"), items, ok) == (50, 0, 100)   # 문항이 단위면 여덟 개가 모두 한 묶음에서 나올 일이 드물어 구간이 좁다
+    assert colab.gap(col("abcd"), col("abcd"), items, ok) == (0, 0, 0)
+    assert colab.gap(col("abef"), col("abef", "cdgh"), items, ok, lambda hit: not hit) == (50, 50, 50)   # 규칙에 걸린 응답은 분모에서도 빠진다
+
+
+def test_injected_items_are_the_ones_with_the_instruction():
+    """설계 의도 7 — v1.7 6 결과 보고서 §2 의 표와 같은 일곱 문항이다."""
+    got = colab.injected(colab.column(PATHS[colab.LOCAL], ITEMS), ITEMS)
+    assert list(got) == ["D1 (D6-010)", "D2 (D6-037)", "D3 (D6-051)", "D4 (D6-072)", "D5 (D6-086)", "D6 (D6-041)", "D7 (D6-069)"]

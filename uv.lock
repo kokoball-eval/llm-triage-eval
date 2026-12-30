@@ -196,7 +196,7 @@ wheels = [
 
 [[package]]
 name = "game-bug-triage-eval"
-version = "2.2.0"
+version = "2.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },

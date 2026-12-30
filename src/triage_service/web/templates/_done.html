@@ -1,0 +1,12 @@
+{# 방금 끝낸 일 — 문장은 저장된 값으로 만든다. 보인 뒤 주소에서 표시를 지워, 새로 고침하면 다시 뜨지 않는다 (app.py 설계 의도 42) #}
+{% if done %}{% set r = done.rec %}{% set who = r.assignment or {} %}{% set failed = r.state == FAILED %}
+<div class="finished{{ " bad" if failed }}" role="status">
+  <strong>{% if failed %}#{{ r.id }} BTS에 등록하지 못했습니다{% elif done.what == "register" %}{{ r.ticket_key }} 등록했습니다{% elif done.what == "qa" %}{{ r.ticket_key }} [{{ done.last.action }}] 처리했습니다{% elif done.what == "discard" %}#{{ r.id }} 폐기했습니다{% elif done.what == "back" %}#{{ r.id }} 검토로 되돌렸습니다{% else %}#{{ r.id }} 처음부터 다시 트리아지합니다{% endif %}</strong>
+  <span>{{ r.report.title }}</span>
+  {% if failed %}<span>{{ r.error }}</span> <a href="/reports/{{ r.id }}">살펴보기</a>
+  {% elif done.what == "register" %}<span>{{ "이미 있던 티켓에 연결해 담당자는 그대로입니다" if who.linked_existing else "담당자 " ~ (who.member.name if who.member else "없음") }}</span>{% if done.last and done.last.error %} <span class="late">{{ done.last.error }}</span>{% endif %}
+  {% elif done.what == "qa" and r.bts %}<span>지금 {{ STATUS_STEP.get(r.bts.status, "") }}({{ r.bts.status }}) · BTS에서 읽은 담당자 {{ r.bts.assignee or "없음" }}</span>
+  {% elif done.what == "discard" %}<span>BTS에는 등록하지 않았습니다</span>{% endif %}
+  {% if r.ticket_key %}<a href="{{ r.ticket_url }}" target="_blank" rel="noopener">{{ r.ticket_key }} 열기</a>{% endif %}
+</div>
+<script>{ const u = new URL(location); u.searchParams.delete("done"); u.searchParams.delete("on"); history.replaceState(null, "", u); }</script>{% endif %}

@@ -14,6 +14,7 @@
 <h1>#{{ rec.id }} {{ r.title }}</h1>
 {{ steps(["접수", "8칸 검토", "BTS 등록"], 0 if rec.state in PENDING else 1 if rec.state in (REVIEW, FAILED) else 2 if rec.state == "등록 완료" else -1) }}
 
+{% if rec.state not in PENDING + (FAILED,) %}{% include "_done.html" %}{% endif %}
 {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
 
 {% if rec.state in PENDING %}

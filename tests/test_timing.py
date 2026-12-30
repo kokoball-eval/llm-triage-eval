@@ -139,7 +139,20 @@ def test_clock_is_tied_to_this_database_and_fixed_before_the_question(store):
     assert "{ add(); input = last; }" in script and 'on = !sent && document.visibilityState === "visible"' in script
     fixing = script[script.index('form.addEventListener("click"'):script.index('form.addEventListener("submit"')]
     assert "box.value = Math.max(1, Math.round(ms / 1000))" in fixing and fixing.rstrip().endswith("}, true);")
-    assert html.index("<script>\n    (() => {") < html.index("return confirm(")
+    button = re.search(r"<button[^>]*/discard[^>]*>", html)[0]
+    assert "data-ask=" in button and "onclick" not in button and "confirm(" not in html   # 창은 보내기(submit) 때 뜨므로 누를 때(click) 정한 시간이 먼저다
+    assert html.index('<dialog id="ask"') < html.index("</dialog>") < html.index("<main")   # 창의 버튼은 검토 폼 밖이라 시간을 다시 정하지 않는다
+
+
+def test_question_window_stops_first_and_repeats_only_on_yes(store):
+    """되묻는 창은 보내기를 먼저 막고 뜨며, 확인을 눌러야 막아 둔 동작을 다시 한다(app 설계 의도 33). 여기서는 글자만 보고, 누르는 것은 브라우저에서 직접 확인했다."""
+    with TestClient(app(store, idle=30), **LOCAL) as c:
+        html = c.get("/reports/2").text
+    assert "<button type=\"button\" autofocus>취소</button>" in html
+    script = html[html.index('const box = document.getElementById("ask")'):]
+    order = [script.index(x) for x in ("e.preventDefault(); e.stopImmediatePropagation();", "box.showModal();", 'no.addEventListener("click", () => box.close());',
+                                       'yes.addEventListener("click", () => { box.close(); sure = true; again(); sure = false; });', "() => a.click())", "() => e.target.requestSubmit(e.submitter))")]
+    assert order == sorted(order) and script.count("if (!sure && ") == 2
 
 
 # ── 배정 ────────────────────────────────────────────────

@@ -6,9 +6,9 @@
 {% elif not actions %}<p class="muted">BTS 상태 {{ now_status }} 에서는 서비스에서 할 동작이 없습니다.</p>
 {% else %}
 {# 코멘트 없이 한 번에 끝나고 이 서비스에서 되돌릴 수 없는 동작만 되묻는다 (app.py 설계 의도 33) #}
-{% set ask = {"sign": rec.ticket_key ~ " 이슈를 개발팀에 넘깁니다. 이 서비스에서는 되돌릴 수 없습니다. 넘길까요?", "pass": rec.ticket_key ~ " 이슈를 Closed로 닫습니다. 이 서비스에서는 되돌릴 수 없습니다. 닫을까요?"} %}
+{% set ask = {"sign": rec.ticket_key ~ " 이슈를 개발팀에 넘깁니다. 이 서비스에서는 되돌릴 수 없습니다.", "pass": rec.ticket_key ~ " 이슈를 Closed로 닫습니다. 이 서비스에서는 되돌릴 수 없습니다."} %}
 <form method="post" action="/reports/{{ rec.id }}/qa" class="box"{% if comment %} data-keep{% endif %}>{% include "_back.html" %}
-  <label for="comment">코멘트 <span class="muted">(회귀 테스트 통과 외에는 필수 · BTS 에 "[트리아지 서비스 · 동작]"을 붙여 남깁니다)</span></label>
+  <label for="comment">코멘트 <span class="muted">({% for a in actions if not ACTIONS[a][3] %}{{ ACTIONS[a][0] }} 말고는 {% endfor %}꼭 적어 주세요 · BTS 에 "[트리아지 서비스 · 동작]"을 붙여 남깁니다)</span></label>
   <textarea id="comment" name="comment" rows="3">{{ comment or "" }}</textarea>
   {% if ("repro" in actions or "sign" in actions) and teams %}
   <label for="qa-team">{{ "사인 후" if urgent else "재현 확인 시" }} 넘길 팀 <span class="muted">(그 팀 그룹에서 미해결이 가장 적은 사람에게 배정)</span></label>

@@ -3,6 +3,7 @@
 {% block body %}{% from "_status.html" import st, clock, line, line_head, pages with context %}
 <div class="work{% if drawer %} has-drawer{% if not new %} on-item{% endif %}{% endif %}">
 <div class="work-list">
+{% if not drawer %}{% include "_done.html" %}{% endif %}
 <div class="row" style="margin-top:0;align-items:center;justify-content:space-between">
   {# 내가 누구인지는 머리 오른쪽에 보인다. 제목에는 리더가 팀원의 일을 볼 때만 그 사람 이름 (2026-12-11 검토자 요청) #}
   <h1 style="margin:8px 0">내 업무{% if m and other %} <span class="muted" style="font-size:15px;font-weight:400">— {{ m.me }} 님의 업무</span>{% endif %}</h1>
@@ -84,6 +85,7 @@
       <h2>#{{ rec.id }} {{ rec.report.title }}</h2></div>
     <div class="row" style="margin:0;flex-wrap:nowrap"><a class="button" href="/reports/{{ rec.id }}" data-go>상세 화면</a><a class="button" href="{{ back }}" data-close aria-label="처리 패널 닫기">닫기 ✕</a></div>
   </div>
+  {% if not (done and rec.state == FAILED and done.rec.id == rec.id) %}{% include "_done.html" %}{% endif %}
   {% if problems %}<div class="box error"><strong>처리할 수 없습니다</strong><ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
   {% if rec.state == FAILED %}{% include "_failed_box.html" %}{% endif %}
   {% if rec.state == FAILED %}{{ original(rec.report) }}

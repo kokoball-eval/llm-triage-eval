@@ -96,6 +96,7 @@
    모델 입력(paste.from_form 검사)이 그대로다. 폼은 back(돌아갈 내 업무 주소)을 함께 보내고, 서버는 /mine 으로 시작하는 주소만
    받는다(화면 입력은 신뢰 경계 — 열린 리다이렉트 방지). 끝나면 back?next=1 로 돌아가 그 탭의 첫 건(방금 처리한 건은 빠졌으니
    다음 건)을 열고, 오류면 패널에 오류와 쓴 값을 다시 그린다. 레일의 내 업무 배지는 지금 처리할 일 수(todo_count)다.
+   무엇을 끝냈는지는 그 위에 알린다(설계 의도 42).
    스크립트 없이 주소와 CSS 만으로 동작한다(HTMX 미사용 결정 유지). 팝업(모달)은 주소가 남지 않고 휴대폰에서 다루기 어려워 쓰지 않았다.
    패널을 연 동안에는 자동 새로 고침을 끄고(쓰던 코멘트·8칸 보호), 되돌린 건의 사람이 고른 팀·담당자는 상세 화면과 같이 보인다(saved_choice).
 27. 기다림 표시(2026-12-11 검토자 승인): 트리아지 중은 위쪽 흐르는 막대 + 접수 뒤 지난 초(모델 응답 시간은 미리 알 수 없어 퍼센트는
@@ -118,6 +119,8 @@
 33. 지워지거나 되돌릴 수 없을 때만 되묻는다. 어느 화면에서든 [지금 동기화]·메뉴를 누를 수 있어 쓰던 코멘트가 사라질 수 있기 때문이다.
    묻는 곳은 넷이다: 폼에 쓰던 내용이 있는데 다른 곳으로 갈 때(base.html 의 스크립트), 코멘트 없이 한 번에 끝나는 [사인 후 개발 전달]·
    [회귀 테스트 통과], [폐기], 확정한 8칸을 지우는 다시 시도. 자주 물으면 읽지 않고 누르게 되므로 사유를 적어야 하는 동작에는 묻지 않는다.
+   묻는 창은 base.html 의 dialog 하나이고 문장은 버튼의 data-ask 에 적는다. 처음 초점은 [취소]에 있고, 취소하면 보내기를 막은 채로 끝나 보내기
+   잠금(설계 의도 27)도 시작되지 않는다. 새로 고침과 창 닫기는 브라우저가 정한 창으로만 물을 수 있다.
    검토 폼은 요약 칸에서 Enter 를 눌러도 등록되지 않는다.
 34. 우선순위는 화살표가 위로 많을수록 급한 아이콘과 글자로 보인다(PRIO). 모양과 글자가 있어 색을 구분하지 못해도 읽히고, 모델이 채운 뒤
    사람이 확인하기 전 값은 흐리게·점선 밑줄로 그려 확정한 값과 섞이지 않게 한다.
@@ -136,8 +139,8 @@
    화면이 보낸 값도 버린다. 시계는 탭이 보이고 마지막 입력에서 그 초가 지나지 않은 동안만 더한다. 화면은 늘 그 건의 누적을 보내고
    서버는 덮어쓴다(review 설계 의도 16). 입력 오류로 다시 그릴 때는 받은 값을 돌려주고, 등록에 실패하면 저장한 값에서 잇는다. 새로 고침이나
    탭을 닫은 경우를 위해 브라우저에도 남기되, 두 값은 더하지 않고 셀 때마다 큰 쪽을 쓴다. 이름에 DB 고유값·번호·마지막 변경 시각을 넣어 다른 DB 나
-   [다시 시도] 앞의 시간이 섞이지 않는다. 버튼을 누르는 순간 값을 정한다. [폐기]의 되묻기(confirm)보다 먼저라, 폐기를 확정하면 창에
-   머문 시간이 들어가지 않는다(취소하면 계속 검토한 것으로 보고 센다). 0.5초 만에 버린 글이 빈 값이 되지 않게 가장 작은 값은 1초다.
+   [다시 시도] 앞의 시간이 섞이지 않는다. 버튼을 누르는 순간 값을 정한다. [폐기]의 되묻는 창보다 먼저이고 창의 버튼은
+   검토 폼 밖에 있어, 폐기를 확정하면 창에 머문 시간이 들어가지 않는다(취소하면 계속 검토한 것으로 보고 센다). 0.5초 만에 버린 글이 빈 값이 되지 않게 가장 작은 값은 1초다.
 40. 작업자가 AI 모델을 기다리는 동안(worker 설계 의도 12) 모든 화면 위에 안내를 붙인다. 화면은 Ollama 에 묻지 않고 작업자가 마지막으로 본
    상태(worker.model)만 읽는다. 작업자를 켜지 않는 측정 화면(timing.py)은 상태가 없어 안내도 없다. [모델 받기]는 서버를 켠 PC 에서만
    나오고, 사람별 로그인이면 그 PC 의 리더만 누른다(may_pull). 몇 GB 를 받는 일이라 다른 기기에서 시작하지 못하게 했다. 버튼만 숨기면
@@ -147,6 +150,11 @@
    required 가 보내기 전에 막는다. 스크립트로 막지 않으므로 보내기 잠금(설계 의도 27)과 시계(39)가 시작되지 않는다. 모듈·허용 값·공백처럼
    서버만 아는 오류는 422 로 다시 그리면서 "[칸 이름] 할 일"의 이름을 보고 그 칸을 붉게 표시하고 할 일을 칸 아래에 적는다. 접힌 배정·일정
    칸에는 required 를 붙이지 않고(가려진 칸으로는 옮겨 가지 못해 버튼이 먹통처럼 보인다), 오류가 있으면 펴서 보인다.
+42. 등록·폐기·QA 동작·검토로 되돌리기·다시 시도를 마치면 무엇이 끝났는지 알린다(_done.html). 내 업무의 처리 패널은 끝나자마자 다음 건을 열어,
+   방금 한 일이 됐는지 알 수 없었고 BTS 등록에 실패해도 지나치기 쉬웠다. 주소에는 동작 이름과 번호(?done=, ?on=)만 받고 문장은 저장된 값으로
+   만든다. 저장된 상태가 그 동작과 맞지 않으면 보이지 않는다(되돌리기와 다시 시도는 지금 상태만 보므로 주소를 고치면 보일 수 있다). 한 번
+   보이면 주소에서 지우고, 안내가 있는 화면은 1초마다 다시 읽지 않는다(읽기 전에 사라진다). 상세 화면의 트리아지 중·실패와, 실패한 건이 그대로
+   다시 열린 패널에는 같은 내용이 이미 크게 보여 붙이지 않는다. QA 동작 뒤 담당자는 다시 읽지 못하면 앞서 읽은 값이라 "BTS에서 읽은"이라고 적는다.
 """
 
 import re
@@ -301,9 +309,10 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
 
     def page(request: Request, name: str, status_code: int = 200, **ctx) -> HTMLResponse:
         turn = [] if ctx.get("guest") else my_turn(request)
+        here = request.url.remove_query_params(["done", "on"])   # 동기화하고 돌아왔을 때 끝낸 일 안내가 다시 뜨지 않게(설계 의도 42)
         return templates.TemplateResponse(request, name, {"now_ms": None if ctx.get("guest") else metrics.milestone_summary(store, sync.current(store.milestones())),   # 설계 의도 30
                                                           "bts": syncer.status(), "sync_result": syncer.last and syncer.last["result"],
-                                                          "sync_back": request.url.path + ("?" + request.url.query if request.url.query else "") if request.method == "GET" else "", "lan": bool(lan_urls), "user": getattr(request.state, "user", None),
+                                                          "sync_back": here.path + ("?" + here.query if here.query else "") if request.method == "GET" else "", "lan": bool(lan_urls), "user": getattr(request.state, "user", None),
                                                           "todo_count": 0 if ctx.get("guest") else len(turn) + (n := counts())[flow.REVIEW] + n[flow.FAILED],   # 설계 의도 26
                                                           "me_name": "" if ctx.get("guest") or not syncer.me else syncer.me.name,
                                                           "my_name": "" if ctx.get("guest") or not (me := person(request)) else me.name, "my_keys": {t["key"] for t in turn},   # 설계 의도 31
@@ -341,7 +350,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         c = work_ctx(request, rec, values, problems, team, repro, milestone, member, sprint_, **ctx)
         if back:   # 설계 의도 26 — 내 업무 처리 패널에서 보낸 것이면 오류도 패널에 다시 그린다(쓴 값 그대로)
             q = parse_qs(urlsplit(back).query)
-            return mine_page(request, q.get("who", [""])[0], q.get("tab", [""])[0], rec["id"], drawer=c, status_code=status_code, sort=q.get("sort", [""])[0])
+            return mine_page(request, q.get("who", [""])[0], q.get("tab", [""])[0], rec["id"], drawer=c, status_code=status_code, sort=q.get("sort", [""])[0], menu="/mine")
         return page(request, "detail.html", status_code=status_code, judged=review.judged(rec["result"]), **c)
 
     def work_ctx(request: Request, rec: dict, values: dict, problems: list, team: str = assign.AUTO, repro: str = assign.AUTO,
@@ -382,8 +391,18 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             raise HTTPException(404, "리포트가 없습니다")
         return rec
 
-    def go(rid: int, back: str = "") -> RedirectResponse:   # 설계 의도 26 — 내 업무에서 처리했으면 그 탭의 다음 건을 연다
-        return RedirectResponse(f"{back}{'&' if '?' in back else '?'}next=1#drawer" if back else f"/reports/{rid}", status_code=303)
+    def go(rid: int, back: str = "", done: str = "") -> RedirectResponse:   # 설계 의도 26·42 — 내 업무에서 처리했으면 그 탭의 다음 건을 연다
+        return RedirectResponse(link(back, next=1, done=done, on=rid) + "#drawer" if back else link(f"/reports/{rid}", done=done), status_code=303)
+
+    def finished(what: str, rid: int) -> dict | None:
+        """설계 의도 42 — 방금 끝낸 일 안내의 값. 저장된 상태가 그 동작과 맞지 않으면 None."""
+        rec = store.get(rid) if what else None
+        if rec is None:
+            return None
+        last = store.qa_log(rid).get(rid, [None])[-1]
+        true = {"register": rec["state"] == flow.REGISTERED or rec["failed_step"] == "등록", "qa": last and not last["error"],
+                "discard": rec["state"] == flow.DISCARDED, "back": rec["state"] == flow.REVIEW, "retry": rec["state"] in flow.PENDING}
+        return {"what": what, "rec": rec, "last": last} if true.get(what) else None
 
     def counts() -> dict:
         return {s: 0 for s in flow.STATES} | store.counts()
@@ -494,8 +513,9 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return RedirectResponse("/", status_code=303)
 
     @app.get("/mine", response_class=HTMLResponse)
-    def mine(request: Request, who: str = "", tab: str = "", open: int = 0, next: int = 0, sort: str = "", page: int = 0, handed: int = 0):   # 설계 의도 20·22·23·26·32·37
-        return mine_page(request, who, tab, open, bool(next), sort=sort, page_=page, handed_=handed)
+    def mine(request: Request, who: str = "", tab: str = "", open: int = 0, next: int = 0, sort: str = "", page: int = 0, handed: int = 0,
+             done: str = "", on: int = 0):   # 설계 의도 20·22·23·26·32·37·42
+        return mine_page(request, who, tab, open, bool(next), sort=sort, page_=page, handed_=handed, done=finished(done, on))
 
     def mine_page(request: Request, who: str, tab: str, open_: int = 0, next_: bool = False, drawer: dict | None = None,
                   status_code: int = 200, new: dict | None = None, sort: str = "", page_: int = 0, handed_: int = 0, **extra) -> HTMLResponse:
@@ -534,7 +554,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         ctx = dict(drawer or {}, m=m, rules=bool(assign_rules), synced=syncer.last is not None, me_error=syncer.me_error,
                    rows=rows, pager=pager, handed=handed, handed_pager=handed_pager, handed_open=bool(handed_), sprint_label=sprint_mod.label, counts=counts_, sort=sort, base=base, people=people, viewing=viewing, tab=tab, tabs=MINE_TABS,
                    recs=recs, drawer=bool(drawer or new), open=open_ if drawer else 0, back=back, other=other, new=bool(new), **(new or {}), **extra)
-        if status_code != 200 or drawer or new:   # 패널을 열었으면 자동 새로 고침을 끈다 — 쓰던 코멘트·8칸이 지워지지 않게
+        if status_code != 200 or drawer or new or extra.get("done"):   # 패널을 열었거나 안내가 있으면 자동 새로 고침을 끈다 — 쓰던 코멘트·8칸이 지워지지 않게
             return page(request, "mine.html", status_code=status_code, **ctx)
         return synced_page(request, "mine.html", **ctx)
 
@@ -634,9 +654,9 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
         return go(rid)
 
     @app.get("/reports/{rid}", response_class=HTMLResponse)
-    def detail(request: Request, rid: int):
+    def detail(request: Request, rid: int, done: str = ""):
         rec = get_or_404(rid)
-        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], **saved_choice(rec))
+        return detail_page(request, rec, rec["final_fields"] or rec["model_fields"] or {}, [], done=finished(done, rid), **saved_choice(rec))
 
     def saved_choice(rec: dict) -> dict:
         """등록 실패 후 검토로 되돌린 건은 사람이 고른 팀과 담당자를 그대로 보인다 (review 설계 의도 7) — 상세 화면과 처리 패널이 같이 쓴다."""
@@ -668,7 +688,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
                                            back_of(form))
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back_of(form))
-        return go(rid, back_of(form))
+        return go(rid, back_of(form), "register")
 
     def refused(request: Request, rid: int, e: Exception, back: str = "") -> HTMLResponse:
         rec = store.get(rid)
@@ -695,7 +715,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             return await run_in_threadpool(qa_refused, request, rid, [str(e)], 409, comment, team, back_of(form))
         if not result["ok"]:
             return await run_in_threadpool(qa_refused, request, rid, [result["error"]], 502, comment, team, back_of(form))
-        return go(rid, back_of(form))
+        return go(rid, back_of(form), "qa")
 
     def qa_refused(request: Request, rid: int, problems: list, status_code: int, comment: str, team: str, back: str = "") -> HTMLResponse:
         rec = store.get(rid)   # 쓴 코멘트와 고른 팀을 그대로 돌려준다
@@ -710,7 +730,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             await run_in_threadpool(review.discard, store, rid, spent(form))
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back)
-        return go(rid, back)
+        return go(rid, back, "discard")
 
     @app.post("/reports/{rid}/back-to-review")
     async def back_to_review(request: Request, rid: int):   # 설계 의도 26 — 내 업무 처리 패널에서 보냈으면 그리로 돌아간다
@@ -720,7 +740,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             await run_in_threadpool(review.back_to_review, store, rid)
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back)
-        return go(rid, back)
+        return go(rid, back, "back")
 
     @app.get("/reports/{rid}/bts-status", response_class=HTMLResponse)
     def bts_status(request: Request, rid: int):
@@ -741,7 +761,7 @@ def create_app(store: Store | None = None, worker: Worker | None = None, tracker
             await run_in_threadpool(review.retry, store, worker, rid)
         except flow.FlowError as e:
             return await run_in_threadpool(refused, request, rid, e, back)
-        return go(rid, back)
+        return go(rid, back, "retry")
 
     @app.get("/fake-bts/{key}", response_class=HTMLResponse)
     def fake_ticket(request: Request, key: str):

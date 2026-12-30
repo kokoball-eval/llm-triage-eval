@@ -116,6 +116,8 @@
     .box { border:1px solid var(--line); border-radius:var(--radius); padding:14px 18px; margin:12px 0; background:var(--soft); }
     .error { border-color:var(--bad); color:var(--bad); background:var(--surface); }
     .muted { color:var(--muted); font-size:13px; }
+    .finished { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin:12px 0; padding:8px 14px; border:1px solid var(--ok); border-left-width:4px; border-radius:var(--radius); background:var(--surface); }   /* 방금 끝낸 일 (_done.html) */
+    .finished strong { color:var(--ok); } .finished.bad { border-color:var(--bad); } .finished.bad strong { color:var(--bad); }
     pre { white-space:pre-wrap; word-break:break-word; margin:0; font:inherit; }
     label { display:block; font-weight:600; margin:12px 0 4px; }
     input[type=text], input[type=password], textarea, select { width:100%; padding:8px 10px; font:inherit; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--fg); }
@@ -451,6 +453,9 @@
     @media (max-width:820px) { .split.read { grid-template-columns:1fr; gap:8px; } .src { position:static; } .split.read > .src > .box { max-height:30vh; } }
     @media (max-width:520px) { .judged > div:not(.wide) { grid-column:span 3; } .judged > div:nth-child(5) { grid-column:1 / -1; } .on-item .drawer-head { align-items:flex-start; gap:8px; } }
     button.quiet { color:var(--muted); }
+    dialog#ask { width:min(420px, calc(100vw - 32px)); padding:22px 24px; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); color:var(--fg); }   /* 되묻는 창 */
+    dialog#ask::backdrop { background:rgb(0 0 0 / .4); } dialog#ask p { margin:0; font-size:15px; white-space:pre-line; } dialog#ask .row { justify-content:flex-end; }
+    button.danger { background:var(--bad); border-color:var(--bad); color:var(--surface); font-weight:600; } button.danger:hover { background:var(--bad); border-color:var(--fg); color:var(--surface); }
     .qr svg { background:#fff; padding:8px; border-radius:8px; }   /* QR 은 다크 모드에서도 흰 바탕이어야 휴대폰 카메라가 읽는다 */
     details.log { margin-top:16px; }
     details.log summary { cursor:pointer; font-weight:600; font-size:18px; }
@@ -485,6 +490,7 @@
   {% set rows = [] %}{% for s in STATUSES %}{% set _ = rows.append((s, now_ms.closed if s == "Closed" else now_ms.left[s], STATUS_TONES[s])) %}{% endfor %}{{ chart.stack(rows) }}
   {% else %}<span class="muted">아직 등록한 티켓이 없습니다</span>{% endif %}</a>{% endif %}{% endblock %}
   <div class="loadbar" id="loadbar" aria-hidden="true"><span></span></div>
+  <dialog id="ask" aria-labelledby="ask-text"><p id="ask-text"></p><div class="row"><button type="button" autofocus>취소</button><button type="button" class="danger"></button></div></dialog>
   <script>
     // 보내기 잠금(app.py 설계 의도 27): POST 폼을 보내면 누른 버튼에 스피너를 띄우고 그 폼의 버튼을 모두 잠가 두 번 보내지 않게 한다.
     // 잠그면 누른 버튼의 name·value 가 빠지므로 숨은 칸으로 옮겨 담는다. 뒤로 가기로 돌아온 화면은 다시 읽어 잠금을 푼다
@@ -506,24 +512,32 @@
   <script>
     // 되묻기(app.py 설계 의도 33): 본문 폼에 쓰던 내용이 있는데 링크를 누르거나 다른 폼을 보내면 지워지기 전에 묻는다. 새로 고침·창 닫기는
     // 브라우저가 정한 문구로 묻는다. data-keep 은 서버가 다시 그려 준 "아직 보내지 않은 내용", data-ask 는 되돌릴 수 없는 버튼의 물음이다.
-    // 잡는 단계(capture)에서 먼저 돌아, 취소하면 보내기 잠금·패널 접기가 시작되지 않는다
+    // 잡는 단계(capture)에서 먼저 막고 창(#ask)으로 물은 뒤, 확인을 누르면 막아 둔 동작을 그대로 다시 한다. 취소하면 보내기 잠금·패널 접기가
+    // 시작되지 않는다. 창은 본문 폼 밖에 있어 그 버튼은 검토 시계(_review_form.html)를 건드리지 않는다
     (() => {
       const edited = e => e.type === "checkbox" || e.type === "radio" ? e.checked !== e.defaultChecked
         : e.tagName === "SELECT" ? e.selectedIndex !== Math.max(0, [...e.options].findIndex(o => o.defaultSelected))
         : (e.tagName === "TEXTAREA" || e.type === "text") && e.value !== e.defaultValue;
       const unsent = except => [...document.querySelectorAll('main form[method="post"]')].some(f => f !== except && ("keep" in f.dataset || [...f.elements].some(edited)));
-      const stay = (e, question) => { if (confirm(question)) return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
-      const LOSE = "쓰던 내용이 지워집니다. 계속할까요?";
-      let leaving = false;
+      const box = document.getElementById("ask"), [no, yes] = box.querySelectorAll("button");
+      const LOSE = "쓰던 내용이 지워집니다.";
+      let leaving = false, sure = false, again;
+      const ask = (e, questions, label, redo) => {
+        e.preventDefault(); e.stopImmediatePropagation();
+        box.querySelector("p").textContent = questions.join("\n"); yes.textContent = label; again = redo;
+        box.showModal();
+      };
+      no.addEventListener("click", () => box.close());
+      yes.addEventListener("click", () => { box.close(); sure = true; again(); sure = false; });
       addEventListener("click", e => {
         const a = e.target.closest?.("a[href]");
         if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target || a.getAttribute("href").startsWith("#")) return;
-        if (unsent() && stay(e, LOSE)) return;
+        if (!sure && unsent()) return ask(e, [LOSE], "지우고 이동", () => a.click());
         leaving = true;
       }, true);
       addEventListener("submit", e => {
-        const ask = e.submitter?.dataset.ask;
-        if ((unsent(e.target) && stay(e, LOSE)) || (ask && stay(e, ask))) return;
+        const questions = [unsent(e.target) && LOSE, e.submitter?.dataset.ask].filter(Boolean);
+        if (!sure && questions.length) return ask(e, questions, e.submitter?.textContent ?? "계속", () => e.target.requestSubmit(e.submitter));
         leaving = true;
       }, true);
       addEventListener("beforeunload", e => { if (!leaving && unsent()) e.preventDefault(); });

@@ -129,11 +129,14 @@ def test_web_asks_before_irreversible_buttons_and_enter_never_registers(store):
     asks = lambda page: {m[1]: "data-ask" in m[0] for m in re.finditer(r'<button[^>]*name="action" value="(\w+)"[^>]*>', page)}
     normal, sign = register(store, tracker), register(store, tracker, 처리="긴급 사인 요청")
     client.post("/qa/sync")
-    assert asks(client.get(f"/reports/{sign['id']}").text) == {"sign": True, "hold": False, "comment": False}
+    page = client.get(f"/reports/{sign['id']}").text
+    assert asks(page) == {"sign": True, "hold": False, "comment": False} and "(사인 후 개발 전달 말고는 꼭 적어 주세요 ·" in page
+    assert "(꼭 적어 주세요 ·" in client.get(f"/reports/{normal['id']}").text              # 재현 확인·보류·코멘트는 모두 필수다(qa 설계 의도 4)
     tracker.set_status(normal["ticket_key"], RESOLVE)
     client.post("/qa/sync")
     page = client.get(f"/reports/{normal['id']}").text
     assert asks(page) == {"pass": True, "fail": False, "hold": False, "comment": False} and f'{normal["ticket_key"]} 이슈를 Closed로 닫습니다' in page
+    assert "(회귀 테스트 통과 말고는 꼭 적어 주세요 ·" in page
     assert " data-keep" not in page.split("<main")[1]
     kept = client.post(f"/reports/{normal['id']}/qa", data={"action": "repro", "comment": "쓰던 말"}).text
     assert " data-keep" in kept.split("<main")[1] and "쓰던 말" in kept          # 거절돼 다시 그린 코멘트도 아직 보내지 않은 내용이다
@@ -384,11 +387,51 @@ def test_web_mine_drawer_processes_in_place_and_opens_next(store):
     assert 'http-equiv="refresh"' not in page                          # 패널을 연 동안은 자동 새로 고침 없음(쓰던 값 보호)
     bad = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "", "back": "/mine?tab=repro"})
     assert bad.status_code == 422 and '<aside class="drawer" id="drawer"' in bad.text and "처리할 수 없습니다" in bad.text   # 코멘트 빠짐 → 패널에 다시
+    assert bad.text.count('aria-current="page">') == 1 and "<span>내 업무</span>" in bad.text.split('aria-current="page">')[1].split("</a>")[0]   # 메뉴도 내 업무 그대로
     done = client.post(f"/reports/{rid}/qa", data={"action": "repro", "comment": "재현 3/3", "back": "/mine?tab=repro"}, follow_redirects=False)
-    assert done.headers["location"] == "/mine?tab=repro&next=1#drawer"
+    assert done.headers["location"] == f"/mine?tab=repro&next=1&done=qa&on={rid}#drawer"
     form = {k: v for k, v in store.get(a)["model_fields"].items() if k != "모듈"} | {"back": "/mine?tab=review"}
     gone = client.post(f"/reports/{a}/discard", data=form, follow_redirects=False)
-    assert gone.headers["location"] == "/mine?tab=review&next=1#drawer"
+    assert gone.headers["location"] == f"/mine?tab=review&next=1&done=discard&on={a}#drawer"
     assert f'action="/reports/{b}/register"' in client.get(gone.headers["location"]).text   # 다음 검토 대기 건이 열린다
     evil = client.post(f"/reports/{b}/discard", data={"back": "https://evil.example/mine"}, follow_redirects=False)
-    assert evil.headers["location"] == f"/reports/{b}"                 # 내 업무 밖 주소는 받지 않는다
+    assert evil.headers["location"] == f"/reports/{b}?done=discard"    # 내 업무 밖 주소는 받지 않는다
+
+
+def test_web_tells_what_was_just_finished(store, monkeypatch):
+    """처리를 마치면 티켓 번호와 담당자를 알린다. 문장은 저장된 값으로 만들고, 저장된 상태가 그 동작과 맞지 않으면 보이지 않는다 (app 설계 의도 42)."""
+    import re
+    from test_service import DEV_ITEMS, triaged
+    from triage_service import flow
+    tracker = fake(store)
+    client = web(store, tracker)
+    notice = lambda page: " ".join(re.sub(r"<[^>]+>", " ", m[1]).split()) if (m := re.search(r'<div class="finished[^>]*>(.*?)</div>', page, re.S)) else ""
+    send = lambda rid, what, **data: client.post(f"/reports/{rid}/{what}", data=data).text   # 돌아간 화면까지 따라간다
+    confirmed = lambda rid: {**store.get(rid)["model_fields"], "처리": "등록(재현 대기)", "milestone": "0.0.1"}
+    a, b, c = (triaged(store, DEV_ITEMS[i]) for i in range(3))
+
+    page = send(a, "register", **confirmed(a), back="/mine?tab=review")
+    key, who = store.get(a)["ticket_key"], store.get(a)["assignment"]["member"]["name"]
+    assert notice(page).startswith(f"{key} 등록했습니다 {store.get(a)['report'].title}") and f"담당자 {who} {key} 열기" in notice(page)
+    assert f'action="/reports/{c}/register"' in page.split('id="drawer"')[1] and 'class="finished' in page.split('id="drawer"')[1]   # 다음 건이 열린 패널 안에 있다
+    page = send(a, "qa", action="repro", comment="재현 3/3")
+    assert notice(page).startswith(f"{key} [재현 확인] 처리했습니다") and f"지금 개발 대응(In Dev) · BTS에서 읽은 담당자 {tracker.snapshot([key])[key].assignee} {key} 열기" in notice(page)
+
+    monkeypatch.setattr(tracker, "create", lambda issue: (_ for _ in ()).throw(RuntimeError("BTS 꺼짐")))
+    page = send(b, "register", **confirmed(b), back="/mine?tab=review")
+    assert f"#{b} BTS에 등록하지 못했습니다" in notice(page) and "BTS 꺼짐" in notice(page) and 'class="finished bad"' in page   # 다음 건이 열려도 실패를 지나치지 않는다
+    assert notice(client.get(f"/reports/{b}?done=register").text) == ""                            # 상세 화면은 실패 상자가 이미 알린다
+    again = client.get(f"/mine?open={b}&done=register&on={b}").text                                  # 그 건이 그대로 다시 열려도 같다
+    assert "BTS 꺼짐" in again.split('id="drawer"')[1] and notice(again) == ""
+    assert f"#{b} 검토로 되돌렸습니다" in notice(send(b, "back-to-review", back="/mine?tab=failed"))
+    store.move(b, flow.FAILED, error="x", failed_step="트리아지")
+    assert f"#{b} 처음부터 다시 트리아지합니다" in notice(send(b, "retry", back="/mine?tab=failed"))
+
+    page = send(c, "discard", back="/mine?tab=review")
+    assert f"#{c} 폐기했습니다" in notice(page) and "BTS에는 등록하지 않았습니다" in notice(page) and 'id="drawer"' not in page   # 남은 건이 없으면 목록 위에
+    assert 'searchParams.delete("done")' in page and "history.replaceState(" in page                  # 새로 고침하면 다시 뜨지 않는다
+    assert 'name="back" value="/mine?tab=review&amp;next=1"' in page                               # 동기화하고 돌아와도 다시 뜨지 않는다
+    with client.app.state.syncer.lock:                                                              # 동기화가 도는 동안
+        assert 'http-equiv="refresh"' in client.get("/mine").text and 'http-equiv="refresh"' not in client.get(f"/mine?done=discard&on={c}").text   # 읽기 전에 사라지지 않는다
+    for path in (f"/mine?done=register&on={c}", f"/mine?done=qa&on={c}", f"/mine?done=discard&on={a}", "/mine?done=register&on=999", f"/mine?done=x&on={a}", f"/reports/{a}?done=back"):
+        assert notice(client.get(path).text) == "", path

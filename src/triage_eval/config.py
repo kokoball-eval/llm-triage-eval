@@ -139,6 +139,7 @@ V18_1AB2_CRITERIA = ROOT / "기준" / "v1.8_1-ab2_기준.toml"    # v1.8 1-ab②
 V18_1AB2_GUIDE = ROOT / "기준" / "v1.8_1-ab2_모듈설명.toml"    # v1.8 1-ab② 모듈 설명·포함/제외 기준 11개 (계획 §4.3)
 V18_1C_CRITERIA = ROOT / "기준" / "v1.8_1-c_기준.toml"        # v1.8 1-c 학습(SFT) 세 조건의 관문·채택 기준 (보고서/v1.8_1-c_계획.md)
 V220_SWAP_CRITERIA = ROOT / "기준" / "v2.2.0_교체_기준.toml"   # 2.2.0 서비스 모델 교체·절약 시간 실측 기준 (보고서/v2.2.0_계획.md)
+V230_COLAB_CRITERIA = ROOT / "기준" / "v2.3.0_colab_기준.toml"   # v2.3.0 Colab L4 참고선 측정 기준 (보고서/v2.3.0/v2.3.0_colab_계획.md)
 TRAIN_DIR = DATA / "학습"
 V17_TRAIN = TRAIN_DIR / "v17_학습_300건.json"                 # v1.7 4 학습 묶음 (고치지 않음)
 V18_TRAIN_CLEAN = TRAIN_DIR / "v18_학습_정제300건.json"       # v1.8 1-c 정제 300건

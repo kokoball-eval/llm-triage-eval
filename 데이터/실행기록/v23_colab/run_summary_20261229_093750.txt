@@ -1,0 +1,16 @@
+[09:39:02] Ollama 0.40.21 준비 완료: {"version":"0.40.21"}
+[10:16:49] ✅ [gemma4:31b-it-q4_K_M half=0 시도 1] 유효 완료: run_dev_20261229_101649.json | audit={'calls': 416, 'failed': 0, 'reloaded': 0, 'load_none': 0, 'thinking': 0}
+[10:46:17] ✅ [gemma4:31b-it-q4_K_M half=1 시도 1] 유효 완료: run_dev_20261229_104617.json | audit={'calls': 415, 'failed': 0, 'reloaded': 0, 'load_none': 0, 'thinking': 0}
+[10:46:17] 🎉 [gemma4:31b-it-q4_K_M] half 0·1 (400응답) 모두 유효 완료!
+[11:39:55] ✅ [qwen3.6:27b-q4_K_M half=0 시도 1] 유효 완료: run_dev_20261229_113955.json | audit={'calls': 452, 'failed': 0, 'reloaded': 0, 'load_none': 0, 'thinking': 0}
+[12:32:34] ✅ [qwen3.6:27b-q4_K_M half=1 시도 1] 유효 완료: run_dev_20261229_123234.json | audit={'calls': 443, 'failed': 0, 'reloaded': 0, 'load_none': 0, 'thinking': 0}
+[12:32:34] 🎉 [qwen3.6:27b-q4_K_M] half 0·1 (400응답) 모두 유효 완료!
+[12:32:34] === Google Drive 최종 저장 파일 목록 ===
+[12:32:34]   gemma4_31b/run_dev_20261229_101649.json (591,219 bytes)
+[12:32:34]   gemma4_31b/run_dev_20261229_104617.json (589,184 bytes)
+[12:32:34]   qwen3.6_27b/run_dev_20261229_113955.json (672,646 bytes)
+[12:32:34]   qwen3.6_27b/run_dev_20261229_123234.json (668,919 bytes)
+[12:32:34]   run_summary_20261229_092513.txt (184 bytes)
+[12:32:34]   run_summary_20261229_093750.txt (1,338 bytes)
+[12:32:34]   vram_log_20261229_094257.csv (128,257 bytes)
+[12:32:34] 본 측정 종료 → 런타임을 자동 해제합니다(runtime.unassign)...

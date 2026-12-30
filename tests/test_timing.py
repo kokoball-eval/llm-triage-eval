@@ -296,7 +296,7 @@ def test_one_item_at_a_time(folder, store):
         assert store.get(2)["state"] == flow.REVIEW == store.get(1)["state"]
         assert c.post("/reports/1/discard", data={"review_sec": "41"}).headers["location"] == "/measure"
         page = c.get("/measure").text
-        assert "끊겼나요" in page and "41" not in page and f"k.startsWith('clock-{store.instance}-')) localStorage.removeItem(k)" in page
+        assert "끊겼나요" in page and "41" not in page.replace(store.instance, "") and f"k.startsWith('clock-{store.instance}-')) localStorage.removeItem(k)" in page
         assert to("/reports/1") == to("/reports/2") == "/measure"   # 답하기 전에는 아무 글도 열리지 않는다
         c.post("/measure", data={"cut": "1", "rid": "2"})
         assert T.load(folder)[1]["marks"] == {}

@@ -1,7 +1,7 @@
 """평가셋 실행 — 평가셋의 문항을 트리아지 파이프라인에 넣고 응답을 실행 기록으로 저장한다.
 
 사용법:
-    uv run triage-run --seed 1 --strict-env                  # 개발용 63건 × 2회 (회귀 게이트 후보)
+    uv run triage-run --seed 1 --strict-env                  # 이전 구성(qwen2.5:7b), 개발용 63건 × 2회. 회귀 게이트 후보의 명령은 gate.py 사용법
     uv run triage-run --seed 1 --dataset <평가셋.json> --split final --final   # 최종 평가용 — 한 번만
 
 출력: config.RUNS_DIR/run_<분할>_<시각>.json (항상 새 파일). 채점은 triage-eval, 회귀 판정은 triage-gate.

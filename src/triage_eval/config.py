@@ -18,8 +18,9 @@
    sampling 은 공통 OPTIONS 에 없는 값만 적는다. 이 서버는 요청에 없는 값을 모델 카드 기본값으로 채우는데, 그중
    presence_penalty 1.5 는 이미 쓴 낱말을 피하게 해 정해진 칸 이름을 쓰는 출력에 맞지 않아 0 으로 명시한다(0-0 계획 §5.3).
    model_file 은 서버가 다른 모델을 올린 채 측정하는 것을 막는 데 쓴다.
-8. (2.2.0-C) 서비스가 쓰는 구성(SERVICE)은 MODEL 과 따로 둔다. 회귀 게이트는 MODEL 의 기록만 판정하므로, 서비스 모델을 바꾸려고 MODEL 을
-   고치면 게이트가 멈춘다. 키는 triage() 와 run_config() 의 인자 이름 그대로다. 규칙 파일을 읽어야 하는 경계 질문(boundary)과
+8. (2.2.0-C) 서비스가 쓰는 구성(SERVICE)은 MODEL 과 따로 둔다. MODEL 은 이전 구성으로 실행할 때의 기본값이고 2.2.0 교체 기준
+   검사(swap.py)와 시험이 이 값에 기댄다. 그래서 서비스 모델을 바꿔도 MODEL 은 고치지 않는다. 게이트는 둘 다 읽지 않고 기준 파일의
+   target_model 을 본다. 키는 triage() 와 run_config() 의 인자 이름 그대로다. 규칙 파일을 읽어야 하는 경계 질문(boundary)과
    폐기 확인 교정(fix)은 서비스 작업자가 더한다(triage_service/worker.py 설계 의도 2). 그래서 이전 모델로 되돌릴 때는 교체한 커밋을 통째로
    되돌린다. 이 값만 되돌리면 옛 모델에 두 단계가 붙은, 재지 않은 구성이 된다.
 """
@@ -29,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # ── 모델 ──────────────────────────────────────────────
-MODEL = "qwen2.5:7b"        # 평가 실행기(triage-run)의 기본값이자 회귀 게이트 기준선의 모델
+MODEL = "qwen2.5:7b"        # 평가 실행기(triage-run)의 기본값. 이전 회귀 게이트(GATE_CRITERIA) 기준선의 모델과 같다
 SERVICE = {"model": "gemma4:12b", "m2": "v4"}   # 설계 의도 8 — 서비스가 쓰는 처리 구성
 MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 있는 이름만 받는다
     "qwen2.5:7b": {"think": False, "license": "Apache-2.0", "commercial": True, "card": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
@@ -114,7 +115,7 @@ DEV_INPUTS = SETS / "개발용_63건_입력.json"      # 개발용 63건 + v1.4 
 DEV_LABELS = SETS / "개발용_63건_정답표.json"    # 같은 88건의 정답표 (기준서 v1.5)
 FINAL_SET = SETS / "최종용_60건.json"            # 최종 평가용 60건 — 이미 한 번 사용함, 성능표 근거로만 쓴다
 TEST_V13 = SETS / "시험용_v13.json"              # v1.3 평가셋 — 안전장치·형식 규칙 시험만 읽는다
-GATE_CRITERIA = ROOT / "기준" / "회귀_게이트_기준.toml"
+GATE_CRITERIA = ROOT / "기준" / "회귀_게이트_기준.toml"   # 이전 구성(qwen2.5:7b, 63건)의 게이트 기준
 # v1.6 — 정답이 든 평가셋 파일 하나가 실행 입력도 겸한다(모델은 input 칸만 본다). 기준선(A5)부터 쓴다
 V16_DEV = SETS / "개발용_200건_v16.json"         # 개발용 200건 (기존 63 + 새 137)
 V16_FINAL = SETS / "최종용_100건_v16.json"       # 최종용 100건 — 봉인, D단계에서 한 번만 (--final)
@@ -140,7 +141,7 @@ V18_1AB2_GUIDE = ROOT / "기준" / "v1.8_1-ab2_모듈설명.toml"    # v1.8 1-ab
 V18_1C_CRITERIA = ROOT / "기준" / "v1.8_1-c_기준.toml"        # v1.8 1-c 학습(SFT) 세 조건의 관문·채택 기준 (보고서/v1.8_1-c_계획.md)
 V220_SWAP_CRITERIA = ROOT / "기준" / "v2.2.0_교체_기준.toml"   # 2.2.0 서비스 모델 교체·절약 시간 실측 기준 (보고서/v2.2.0_계획.md)
 V230_COLAB_CRITERIA = ROOT / "기준" / "v2.3.0_colab_기준.toml"   # v2.3.0 Colab L4 참고선 측정 기준 (보고서/v2.3.0/v2.3.0_colab_계획.md)
-V23_GATE_CRITERIA = ROOT / "기준" / "v2.3.0_회귀_게이트_기준.toml"   # v2.3.0 A-0 서비스 구성 회귀 게이트 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.1, 새 기준선 뒤에 작성)
+V23_GATE_CRITERIA = ROOT / "기준" / "v2.3.0_회귀_게이트_기준.toml"   # v2.3.0 A-0 서비스 구성 회귀 게이트 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.1) — triage-gate 의 기본값
 TRAIN_DIR = DATA / "학습"
 V17_TRAIN = TRAIN_DIR / "v17_학습_300건.json"                 # v1.7 4 학습 묶음 (고치지 않음)
 V18_TRAIN_CLEAN = TRAIN_DIR / "v18_학습_정제300건.json"       # v1.8 1-c 정제 300건
@@ -171,7 +172,7 @@ V17_3_CASES = DATA / "사례" / "v17_사례_48건.json"           # v1.7 3 사�
 V17_3_RETRIEVAL = ROOT / "기준" / "v1.7_3_사례검색.toml"      # v1.7 3 사례 검색·주입 설정
 
 LOGS = DATA / "실행기록"
-BASELINE_DIR = LOGS / "기준선"                   # 게이트 기준선 (seed 1·11·21)
+BASELINE_DIR = LOGS / "기준선"                   # 이전 구성의 게이트 기준선 (seed 1·11·21)
 B1_DIR = LOGS / "b1_점검"                        # v1.6 B1 후보 실행 점검 기록 (triage-b1)
 V18_00_DIR = LOGS / "v18_0-0"                    # v1.8 0-0 점검 기록 (triage-engine-check)
 V18_1AB1_DIR = LOGS / "v18_1-ab1"                # v1.8 1-ab① 후보 선택·예측·판정 (triage-classifier)

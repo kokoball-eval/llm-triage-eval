@@ -1,0 +1,62 @@
+# 서비스 구성 회귀 게이트 합격 기준 — gemma4:12b + M2 v4 + 경계 질문 + 0-a2, v16 개발용 200건, 정답표 v1.6
+#
+# src/triage_eval/evaluation/gate.py(uv run triage-gate)가 기본으로 읽는 기준이다.
+# 이전 구성(qwen2.5:7b, 63건)의 기준은 회귀_게이트_기준.toml 에 그대로 있고 --criteria 로 고른다.
+#
+# 허용폭은 새 기준선을 실행하기 전에 커밋한 계획(보고서/v2.3.0/v2.3.0_계획.md §3.1, 커밋 759c858)의 표를 그대로 옮긴 것이다.
+# 결과로 정한 값은 enum_violation_max 하나이고, 정하는 규칙도 같은 계획에 먼저 적었다. 결과를 본 뒤 바꾸지 않는다.
+
+[meta]
+version = "2.3.0"
+dataset = "v16"               # 실행 기록의 평가셋 (모델이 본 입력)
+labels = "v16"                # 채점 정답표 — 같은 파일이 입력도 겸한다
+split = "dev"
+seeds = [1, 11, 21]           # 3개 모두 통과해야 PASS
+repeat = 2                    # seed당 200건 × 2회 = 400응답
+target_model = "gemma4:12b"
+# 고정 기준선 — 2026-12-30 에 seed마다 처음부터 끝까지 한 번에 실행한 기록 (Ollama 0.40.21). 덮어쓰지 않는다.
+# seed 11 은 첫 실행이 무효(로드 시간이 빈 호출 1건, ISSUE-018)라, Ollama 를 다시 켜고 같은 명령·버전으로 한 번 더 실행한 기록이다.
+baseline = [
+    "데이터/실행기록/기준선_v23/run_dev_20261230_173905.json",
+    "데이터/실행기록/기준선_v23/run_dev_20261230_191411.json",
+    "데이터/실행기록/기준선_v23/run_dev_20261230_195823.json",
+]
+
+# 아래 값은 모두 seed 하나(400응답)마다 적용한다.
+
+# ── 절대 기준: 기준선과 상관없이 후보가 단독으로 지킨다 ──
+[absolute]
+success_rate_min = 100.0
+hallucination_max = 0
+language_violation_max = 0    # R7
+enum_violation_max = 0        # R6 — 기준선 세 기록이 모두 0건이라 0 (하나라도 1건이면 1로 정하는 규칙이었다)
+latency_max_sec = 15.0        # 1건 평균. 형식 재요청·체크리스트·폐기 확인·경계 질문 시간 포함
+
+# ── 기준선 대비 상한: 기준선도 0건이 아니어서 "늘지 않을 것"으로 본다 ──
+[relative_to_baseline]
+x2_miss_increase_max = 0
+x3_miss_increase_max = 0
+
+# ── 회귀 기준: 같은 seed 기준선과 비교한다 ──
+[regression]
+x1_miss_increase_max = 0
+over_escalation_increase_max = 12
+format_drop_max_responses = 4
+latency_increase_max_pct = 20.0
+
+[regression.field_drop_max_responses]
+"처리" = 0
+"분류" = 0
+"우선순위" = 4
+"모듈" = 12
+"재현 정보" = 12
+"발생 빈도" = 12
+"6칸 정답" = 12
+
+[regression.item_regression_max_responses]
+"처리" = 8
+"분류" = 8
+"우선순위" = 8
+"모듈" = 16
+"재현 정보" = 16
+"발생 빈도" = 16

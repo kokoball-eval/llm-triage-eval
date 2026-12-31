@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from triage_eval.config import GATE_CRITERIA, LOGS, REFERENCE_DIR, ROOT, V16_BASELINE_DIR, V16_DEV
+from triage_eval.config import GATE_CRITERIA, LOGS, REFERENCE_DIR, ROOT, SERVICE, V16_BASELINE_DIR, V16_DEV, V23_GATE_CRITERIA
 from triage_eval.evaluation import gate as g
 from triage_eval.triage.pipeline import PROMPTS, run_config
 
@@ -186,10 +186,30 @@ def test_criteria_typo_is_refused(tmp_path):
         g.load_criteria(_write(tmp_path, "criteria.toml", text))
 
 
+def _cli(paths, *extra) -> int:
+    return g.main([*sum((["--candidate", str(p)] for p in paths), []), "--no-write", *extra])
+
+
 def test_cli_exit_codes(capsys):
-    args = sum((["--candidate", str(p)] for p in CANDIDATES), []) + ["--no-write"]
-    assert g.main(args) == 0 and "PASS" in capsys.readouterr().out
-    assert g.main(["--candidate", str(CANDIDATES[0]), "--no-write"]) == 2
+    old = ("--criteria", str(GATE_CRITERIA))
+    assert _cli(CANDIDATES, *old) == 0 and "PASS" in capsys.readouterr().out
+    assert _cli(CANDIDATES[:1], *old) == 2 and "seed 구성" in capsys.readouterr().out
+
+
+def test_service_gate_is_the_default_and_its_baseline_passes(capsys):
+    """설계 의도 8 — 기준선이 자기 기준을 넘지 못하면 바꾼 것이 없는 후보도 떨어진다(ISSUE-017)."""
+    crit = g.load_criteria(V23_GATE_CRITERIA)
+    assert crit["meta"]["target_model"] == SERVICE["model"]
+    baselines = [ROOT / p for p in crit["meta"]["baseline"]]
+    for path in baselines:   # 기준선이 지금 서비스 구성으로 만든 기록이다
+        cfg = json.loads(path.read_text(encoding="utf-8"))["metadata"]["run_config"]
+        assert cfg["m2"] == SERVICE["m2"] and cfg["boundary"] and cfg["discard_fix_policy"]
+    result = g.evaluate(baselines, crit)
+    assert result["verdict"] == "PASS" and result["notes"] == []
+    assert [r["candidate"]["n"] for r in result["per_seed"]] == [400] * 3
+    assert all(not t["regressed"] and not t["fixed"] for t in result["item_change_totals"].values())
+    assert _cli(baselines) == 0 and "[gemma4:12b] PASS" in capsys.readouterr().out   # --criteria 없이
+    assert _cli(CANDIDATES) == 2   # 이전 구성의 기록은 기본 기준으로 판정하지 않는다
 
 
 def test_older_labels_file_is_refused(crit, tmp_path):
@@ -209,7 +229,7 @@ def test_result_records_labels_fingerprint(crit):
 
 @pytest.fixture(scope="module")
 def crit16(crit):
-    """v16 개발용 200건 기준 — 기준 파일은 새 기준선 뒤에 쓰므로, 커밋된 v1.6 기준선(qwen2.5:7b)으로 파일 짝만 시험한다."""
+    """v16 개발용 200건 기준 — 호출 집계가 없는 v1.6 기준선(qwen2.5:7b)으로 파일 짝만 시험한다."""
     logs = sorted(V16_BASELINE_DIR.glob("run_dev_*.json"))
     assert len(logs) == 3
     return {**crit, "meta": {**crit["meta"], "dataset": "v16", "labels": "v16", "baseline": [str(p) for p in logs]}}

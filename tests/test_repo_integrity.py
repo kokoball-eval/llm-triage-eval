@@ -62,7 +62,7 @@ def loaders():
             "v1.8_1-0b_기준.toml": fix_b.load_criteria, "v1.8_1-0b2_기준.toml": fix_b2.load_criteria,
             "v1.8_1-ab2_기준.toml": requery_ab2.load_criteria, "v1.8_1-c_기준.toml": sft_criteria.load_criteria,
             "v1.8_1-ab2_모듈설명.toml": requery.load_module_guide, "v2.2.0_교체_기준.toml": swap.load_criteria,
-            "v2.3.0_colab_기준.toml": colab.load_criteria}
+            "v2.3.0_colab_기준.toml": colab.load_criteria, "v2.3.0_회귀_게이트_기준.toml": gate.load_criteria}
 
 
 def test_every_criteria_file_has_a_loader():
@@ -79,10 +79,11 @@ def test_every_criteria_file_passes_its_loader(name):
 
 def test_criteria_baselines_exist():
     """기준 파일이 가리키는 기준선 실행 기록이 실제로 있다 — 폴더를 옮긴 뒤 경로가 끊기지 않게."""
-    crit = tomllib.loads((CRITERIA_DIR / "회귀_게이트_기준.toml").read_text(encoding="utf-8"))
-    from triage_eval.config import BASELINE_DIR
-    paths = [ROOT / p for p in crit["meta"]["baseline"]]
-    assert all(p.is_file() and p.parent == BASELINE_DIR for p in paths)
+    from triage_eval.config import BASELINE_DIR, V23_BASELINE_DIR
+    for name, folder in (("회귀_게이트_기준.toml", BASELINE_DIR), ("v2.3.0_회귀_게이트_기준.toml", V23_BASELINE_DIR)):
+        crit = tomllib.loads((CRITERIA_DIR / name).read_text(encoding="utf-8"))
+        paths = [ROOT / p for p in crit["meta"]["baseline"]]
+        assert len(set(paths)) == 3 and all(p.is_file() and p.parent == folder for p in paths), name
 
 
 # 구조 정리(B3) 전의 폴더 이름 — 코드·시험·기준 파일이 이 경로를 다시 가리키면 파일을 못 찾는다.

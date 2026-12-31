@@ -1,11 +1,12 @@
 """회귀 게이트 — 프롬프트·규칙·모델을 바꾼 후보가 채택 구성(기준선)보다 나빠졌는지 seed 3개로 판정한다.
 
 사용법:
-    uv run triage-run --seed 1 --strict-env      # seed 11, 21 도 같은 방법으로
+    # seed 11, 21 도 같은 방법으로. triage-run 의 기본값은 이전 구성(63건, qwen2.5:7b)이라 인자를 모두 적는다
+    uv run triage-run --dataset 데이터/평가셋/개발용_200건_v16.json --model gemma4:12b --m2 v4 --boundary --fix --seed 1 --strict-env
     uv run triage-gate --candidate <seed1 기록> --candidate <seed11 기록> --candidate <seed21 기록>
 
 판정: seed 3개 모두 통과해야 PASS(종료 코드 0), 하나라도 기준을 넘으면 FAIL(1), 판정할 수 없으면 2.
-기준 값은 합격 기준 파일(config.GATE_CRITERIA)에 있다.
+기준 값은 합격 기준 파일(기본 config.V23_GATE_CRITERIA, 이전 구성은 --criteria 로 config.GATE_CRITERIA)에 있다.
 
 [설계 의도]
 1. seed 하나로는 효과와 우연을 구분할 수 없어서 seed 3개가 모두 통과해야 PASS다(seed당 응답은 v1.5 기준 63문항 × 2회 = 126,
@@ -26,6 +27,8 @@
    옛 판 정답표로 채점하는 실수는 판정 결과만 봐서는 드러나지 않기 때문이다.
 7. (v2.3.0 A-0) 실행 입력과 정답표 파일은 기준 파일의 meta.dataset·labels 짝으로 고른다(FILES). 기준 파일에 경로를 적으면 봉인
    세트까지 가리킬 수 있어, 개발용 짝만 코드에 적고 나머지는 거절한다.
+8. (v2.3.0 A-0) 명령의 기본 기준은 지금 서비스 구성(gemma4:12b, v16 200건)이다. 기본값이 이전 구성이면 서비스가 쓰지 않는 구성을 지키게
+   된다. 이전 구성(v1.5)의 판정은 --criteria 로 기준 파일을 주면 그대로 재현된다.
 """
 
 import argparse
@@ -37,7 +40,7 @@ from datetime import datetime
 from pathlib import Path
 from statistics import mean
 
-from triage_eval.config import DEV_INPUTS, DEV_LABELS, GATE_CRITERIA, GATE_DIR, ROOT, V16_DEV, rel
+from triage_eval.config import DEV_INPUTS, DEV_LABELS, GATE_CRITERIA, GATE_DIR, ROOT, V16_DEV, V23_GATE_CRITERIA, rel
 from triage_eval.evaluation.score import JUDGED, score_one
 
 FIELD_KEYS = JUDGED + ["6칸 정답"]
@@ -324,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     p = argparse.ArgumentParser(description="회귀 게이트 — 후보 실행 3건(seed 1·11·21)을 기준선과 비교")
     p.add_argument("--candidate", type=Path, action="append", required=True, help="후보 실행 기록 (seed마다 1개)")
-    p.add_argument("--criteria", type=Path, default=GATE_CRITERIA)
+    p.add_argument("--criteria", type=Path, default=V23_GATE_CRITERIA, help="합격 기준 파일 (기본: 지금 서비스 구성)")
     p.add_argument("--no-write", action="store_true", help="판정 결과 파일을 쓰지 않음")
     args = p.parse_args(argv)
     try:

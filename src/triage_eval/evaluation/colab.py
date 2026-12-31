@@ -166,10 +166,10 @@ def find_logs(c: dict) -> dict[str, list[Path]]:
     return cols | {PREV: [ROOT / c["baseline"]["prev_7b_log"]]}
 
 
-def column(paths: list[Path], items: dict) -> dict:
+def column(paths: list[Path], items: dict, labels: Path = V16_DEV) -> dict:
     """기록(절반이면 둘을 합침) → 채점 행·걸린 규칙·원 기록. 셋은 같은 순서다."""
     t = fix_tables()
-    parts = [scored(p, items, t["rules"], t["injection"], t["conflict"]) for p in paths]
+    parts = [scored(p, items, t["rules"], t["injection"], t["conflict"], labels) for p in paths]
     rows, routes = ([x for s in parts for x in s[k]] for k in ("rows", "routes"))
     return {"rows": rows, "routes": routes, "recs": [s["recs"][r["eval_id"]] for s in parts for r in s["rows"]]}
 

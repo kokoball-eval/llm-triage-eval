@@ -163,6 +163,7 @@ V220_SWAP_CRITERIA = ROOT / "기준" / "v2.2.0_교체_기준.toml"   # 2.2.0 서
 V230_COLAB_CRITERIA = ROOT / "기준" / "v2.3.0_colab_기준.toml"   # v2.3.0 Colab L4 참고선 측정 기준 (보고서/v2.3.0/v2.3.0_colab_계획.md)
 V23_GATE_CRITERIA = ROOT / "기준" / "v2.3.0_회귀_게이트_기준.toml"   # v2.3.0 A-0 서비스 구성 회귀 게이트 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.1) — triage-gate 의 기본값
 V23_COMPARE_CRITERIA = ROOT / "기준" / "v2.3.0_비교_기준.toml"   # v2.3.0 A-2 상용 비교와 게이트 G-1~G-3 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.3·§4.1)
+V23_PROBES_CRITERIA = ROOT / "기준" / "v2.3.0_probes_기준.toml"   # v2.3.0 탐색 사례(Probes) 3단 확장 기준 (보고서/v2.3.0/v2.3.0_probes_계획.md)
 V23_G2_SHEET = ROOT / "보고서" / "v2.3.0" / "v2.3.0_G2_시트.json"   # v2.3.0 A-2 오류 귀인 시트 — 분류를 적는 파일(읽기용 .md 는 옆에). 이미 있으면 덮어쓰지 않는다
 TRAIN_DIR = DATA / "학습"
 V17_TRAIN = TRAIN_DIR / "v17_학습_300건.json"                 # v1.7 4 학습 묶음 (고치지 않음)

@@ -13,7 +13,7 @@ import pytest
 
 from conftest import FakeClient
 from triage_eval import llm
-from triage_eval.config import ALLOWED_REMOTE_SHAS, MODEL_PROFILES, OPTIONS, V16_DEV
+from triage_eval.config import ALLOWED_REMOTE_SHAS, MODEL_PROFILES, OPTIONS, V16_DEV, V23_PROBES
 from triage_eval.contracts import parse_response
 from triage_eval.evaluation import environment, openai_probe as probe, runner
 from triage_eval.evaluation.gate import dataset_sha256
@@ -22,6 +22,7 @@ from triage_eval.triage.pipeline import retry_schema
 M = "gpt-6-luna"
 KEY = "sk-test-0123456789"
 SHA = "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702"
+PROBES_SHA = "95cbf042ec0ee09f8fadd172dfa5cc9ac320445488b5836c97043523a3faa6d3"
 OPT = {**OPTIONS, "seed": 1}
 USAGE = {"prompt_tokens": 2000, "completion_tokens": 100, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
          "completion_tokens_details": {"reasoning_tokens": 0}}
@@ -110,8 +111,15 @@ def test_proxy_environment_is_ignored(make, monkeypatch):
 
 # ── 보내도 되는가 (설계 의도 12) ──
 
-def test_allowed_hash_is_the_dev_set_content():
-    assert ALLOWED_REMOTE_SHAS == {SHA} == {dataset_sha256(json.loads(V16_DEV.read_text(encoding="utf-8")))}
+def test_allowed_hashes_are_the_dev_set_and_probes_content():
+    assert ALLOWED_REMOTE_SHAS == {SHA, PROBES_SHA}
+    assert [dataset_sha256(json.loads(p.read_text(encoding="utf-8"))) for p in (V16_DEV, V23_PROBES)] == [SHA, PROBES_SHA]
+
+
+def test_probes_can_be_sent(make):
+    s = Server()
+    assert llm.generate(make(s, sha=PROBES_SHA), M, "질문", OPT)["success"]
+    assert len(s.requests) == 1 and rows(make)[0]["dataset_sha256"] == PROBES_SHA
 
 
 @pytest.mark.parametrize("sha", [None, "", "0" * 64, "66c5d943"])

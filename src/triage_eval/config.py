@@ -109,7 +109,9 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
     "gpt-6-luna": {
         "think": False, "license": "Proprietary (OpenAI API)", "commercial": True,
         "card": "https://openai.com/index/introducing-gpt-6-sol-and-luna/", "engine": "openai", "reasoning_effort": "none",
-        "snapshot_id": None,   # 더미 프로브(2026-12-31)와 공식 모델 문서 모두 날짜 없는 이름만 준다. 무엇으로 고정할지 정할 때까지 비워 본 실행을 막는다
+        # 날짜 고정 스냅샷과 system_fingerprint 를 주지 않아(더미 프로브 2026-12-31, 공식 모델 문서) 이름으로 고정한다. 제공자가 같은 이름의
+        # 모델을 바꿔도 기록으로 알 수 없으므로 half 0 → half 1 → Probes 를 정한 시간 안에 이어서 실행한다(계획 §3.2). 비우면 본 실행이 막힌다
+        "snapshot_id": "gpt-6-luna",
         "token_limit_param": "max_completion_tokens", "send_temperature": True, "send_seed": True,   # 더미 프로브(2026-12-31)에서 받아들인 값
         "pricing_per_1m": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "output": 0.50}, "pricing_checked_at": "2026-12-30"},
 }
@@ -133,7 +135,9 @@ GATE_CRITERIA = ROOT / "기준" / "회귀_게이트_기준.toml"   # 이전 구�
 # v1.6 — 정답이 든 평가셋 파일 하나가 실행 입력도 겸한다(모델은 input 칸만 본다). 기준선(A5)부터 쓴다
 V16_DEV = SETS / "개발용_200건_v16.json"         # 개발용 200건 (기존 63 + 새 137)
 ALLOWED_REMOTE_SHAS = frozenset({   # 설계 의도 9 — 외부 API 로 보내도 되는 평가셋의 내용 해시(gate.dataset_sha256)
-    "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702"})   # V16_DEV
+    "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702",     # V16_DEV
+    "95cbf042ec0ee09f8fadd172dfa5cc9ac320445488b5836c97043523a3faa6d3"})   # V23_PROBES
+V23_PROBES = SETS / "v2.3.0_탐색사례_probes.json"   # v2.3.0 A-2 가상 탐색 사례 16건 — 진단용, 게이트 판정에 넣지 않는다 (보고서/v2.3.0/v2.3.0_계획.md §3.2)
 V16_FINAL = SETS / "최종용_100건_v16.json"       # 최종용 100건 — 봉인, D단계에서 한 번만 (--final)
 V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 V17_1A_RULES = ROOT / "기준" / "v1.7_1a_규칙.toml"   # v1.7 1-a 경로 규칙 낱말 목록 (보고서/v1.7_1a_계획.md)
@@ -158,6 +162,7 @@ V18_1C_CRITERIA = ROOT / "기준" / "v1.8_1-c_기준.toml"        # v1.8 1-c 학
 V220_SWAP_CRITERIA = ROOT / "기준" / "v2.2.0_교체_기준.toml"   # 2.2.0 서비스 모델 교체·절약 시간 실측 기준 (보고서/v2.2.0_계획.md)
 V230_COLAB_CRITERIA = ROOT / "기준" / "v2.3.0_colab_기준.toml"   # v2.3.0 Colab L4 참고선 측정 기준 (보고서/v2.3.0/v2.3.0_colab_계획.md)
 V23_GATE_CRITERIA = ROOT / "기준" / "v2.3.0_회귀_게이트_기준.toml"   # v2.3.0 A-0 서비스 구성 회귀 게이트 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.1) — triage-gate 의 기본값
+V23_COMPARE_CRITERIA = ROOT / "기준" / "v2.3.0_비교_기준.toml"   # v2.3.0 A-2 상용 비교와 게이트 G-1~G-3 기준 (보고서/v2.3.0/v2.3.0_계획.md §3.3·§4.1)
 TRAIN_DIR = DATA / "학습"
 V17_TRAIN = TRAIN_DIR / "v17_학습_300건.json"                 # v1.7 4 학습 묶음 (고치지 않음)
 V18_TRAIN_CLEAN = TRAIN_DIR / "v18_학습_정제300건.json"       # v1.8 1-c 정제 300건

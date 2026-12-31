@@ -1,0 +1,153 @@
+# v2.3.0 상용 비교(A-2) 및 의사결정 게이트(G-1~G-3) 기준 — 확정본. 본 실행 전에 커밋하고, 결과를 본 뒤 고치지 않는다.
+# A-1 더미 1건 프로브 실측값(2026-12-31) 및 Gemini A-1 감사 메모 2건 반영 완료.
+# 계획: 보고서/v2.3.0/v2.3.0_계획.md (§3.2, §3.3, §4.1)
+
+[meta]
+version = "2.3.0-compare"
+plan = "보고서/v2.3.0/v2.3.0_계획.md"
+sealed_sets = "쓰지 않음"
+affects_release_gate = false
+decision_scope = "track_selection_only"
+
+[pipeline]
+prompt = "v2.3"
+m2 = "v4"
+boundary = true
+boundary_questions = "기준/v1.7_1a2_경계질문.toml"
+boundary_questions_sha256 = "ec8e6b3286db1379a5e7a356d05d6c5252fcf996088c54a21bcdf06e228fc41c"
+fix_a2 = true
+fix_criteria = "기준/v1.8_0-a2_기준.toml"
+think = false
+reasoning_effort = "none"
+temperature = 0.2
+num_predict = 512
+num_ctx = 8192
+
+[data]
+dataset = "데이터/평가셋/개발용_200건_v16.json"
+dataset_sha256 = "66c5d943efa2094236ca1b1f2f9fde5778259131f107f42ab94af1f1c6655833"
+dataset_content_sha256 = "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702"
+split = "dev"
+seed = 1
+repeat = 2
+halves = [0, 1]
+responses = 400
+probes_dataset = "데이터/평가셋/v2.3.0_탐색사례_probes.json"
+probes_file_sha256 = "68ce5cfaeb397be8b85e54c6350a0f48ad794df9a92eb934b4333687f99bcbfd"
+probes_content_sha256 = "95cbf042ec0ee09f8fadd172dfa5cc9ac320445488b5836c97043523a3faa6d3"
+probes_seed = 1
+probes_repeat = 2
+probes_responses = 32
+probes_excluded_from_gate = true
+out_dir = "데이터/실행기록/v23_openai"
+
+[openai]
+base_url = "https://api.openai.com/v1"
+model_alias = "gpt-6-luna"
+snapshot_id = "gpt-6-luna"
+dated_snapshot_available = false
+system_fingerprint_available = false
+timestamp_source = "results_0_timestamp_to_executed_at"
+main_run_max_hours = 4.0
+half_gap_max_hours = 1.0
+total_with_probes_max_hours = 6.0
+record_execution_timestamps = true
+model_tier = "lightweight_high_volume"
+token_limit_param = "max_completion_tokens"
+seed_supported = true
+service_tier = "default"
+store = false
+data_sharing = "disabled_all_3"
+zdr = false
+retention_days = 30
+pricing_cache_write_per_1m = 0.125
+probe_date = "2026-12-31"
+probe_actual_cost_usd = 0.00103
+budget_soft_usd = 3.5
+budget_hard_usd = 4.0
+estimated_400_cost_usd = 0.31
+
+[openai.validity]
+required_returned_models = ["gpt-6-luna"]
+reasoning_tokens_max = 0
+reasoning_missing_max = 0
+usage_missing_max = 0
+max_failed_responses = 0
+max_unrecovered_subcall_failures = 0   # pattern 폴백 성공 제외
+max_reruns_per_unit = 1                # 중단·객관적 validity 위반 시 해당 단위만 최대 1회(점수 기반 금지, 유효 half 0 재실행 금지)
+invalid_archive_dir = "데이터/실행기록/v23_openai/무효"
+second_invalid_verdict = "G1_FAIL"
+check_half0_half1_shift = true
+half_shift_action = "warn_and_disclose"
+half_shift_core3_pp = 15.0
+half_shift_latency_ratio = 2.0
+half_shift_calls_or_tokens_pct = 20.0
+silent_update_limitation_disclosed = true
+
+[baselines]
+local_12b_log = "데이터/실행기록/v18_0-a2/fix_m2v4_boundary_run_dev_20261211_155351.json"
+local_12b_sha256 = "73f997db5988f88761ff66a73ad7cbb38acb6a2d466e78e4cbcf239c1e7fc24b"
+local_12b_digest = "6114515d63c1"
+prev_7b_log = "데이터/실행기록/기준선_v16/run_dev_20261210_180328.json"
+prev_7b_sha256 = "32ae168bc3e99cc036511c8cb0483f774c9792f33b19b7623a3fb32c447815c7"
+colab_report = "보고서/v2.3.0/v2.3.0_colab_결과.md"
+
+[gates.g1]
+target = "gpt-6-luna"
+scope_limit = "상용 경량 비교 모델 gpt-6-luna (호출 일자, 날짜 고정 스냅샷·system_fingerprint 미제공)"
+table = "B"
+auto_accuracy_min_pct = 88.0
+compare_unrounded = true
+fatal_responses_max = 0
+fatal_definition = "release_py_fatal_responses_including_hallucinated_rule"
+auto_rate_track_a_min_pct = 30.0
+auto_rate_track_b_min_pct = 30.0
+
+[gates.g2]
+pair = ["local_12b_v18_0a2_seed1", "openai_gpt_6_luna_seed1"]
+common_error_unit = "same_item_run_same_core3_field"
+core3_fields = ["우선순위", "모듈", "처리"]
+denominator_responses = 124
+label_ambiguity_filter = "local_12b_wrong_field_ge_2_allowed"
+min_ratio_pct = 20.0
+min_numerator_responses = 25
+attribution_priority = ["label_ambiguity", "context_or_model_limit", "guideline_or_prompt_defect"]
+defect_requires_rule_and_prompt_citation = true
+disagreement_policy = "exclude_from_numerator_and_disclose"
+colab_reference_common_errors = { gemma4_31b = 24, qwen36_27b = 27 }
+or_clause_removed = true
+audit_required = true
+
+[gates.g3]
+type1_checklist = [
+    "single_12b_only",
+    "num_ctx_8192_unchanged",
+    "extra_calls_le_1",
+    "offline_local_only",
+    "a0_gate_verifiable",
+    "total_tokens_le_8192",
+    "expected_avg_sec_le_30",
+]
+record_a0_latency_increase_pct = true
+type2_triggers = [
+    "model_change_or_add",
+    "enable_think",
+    "num_ctx_increase",
+    "extra_calls_ge_2",
+]
+type2_os = "Windows"
+type2_vram_gib = 8
+type2_ollama_version = "0.40.21"
+type2_strict_env = true
+type2_on_ac_power = true
+type2_min_items = 10
+type2_max_avg_sec = 30.0
+type2_max_reloads = 0
+type2_require_nvidia_smi_no_swap = true
+type2_unmeasured_verdict = "FAIL"
+
+[rubric]
+axes = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+axis4_three_tier = ["table_a_raw", "table_b_pipeline", "service_7a_removed_0"]
+axis4_all_auto_human_note = "not_performed_limit_disclosed"
+axis8_three_split = ["common_error", "local_only", "commercial_only"]

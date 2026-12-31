@@ -20,6 +20,7 @@ dependencies = [
 triage-user = "triage_service.auth:main"                 # 사용자 파일의 비밀번호 해시 만들기
 triage-run = "triage_eval.evaluation.runner:main"         # 평가셋 실행 → 실행 기록
 triage-eval = "triage_eval.evaluation.performance:main"   # 실행 기록 채점 → 성능표
+triage-openai-probe = "triage_eval.evaluation.openai_probe:main"   # (v2.3.0 A-1) OpenAI API 호출 조건·비용 확인(더미 글 1건)
 triage-b1 = "triage_eval.evaluation.b1:main"              # 후보 모델 실행 점검(v1.6 B1)
 triage-engine-check = "triage_eval.evaluation.engine_check:main"   # (v1.8 0-0) 새 엔진 점검과 교체 판정
 triage-classifier = "triage_eval.evaluation.classifier:main"     # (v1.8 1-ab①) 경량 분류기 후보 선택·예측·판정

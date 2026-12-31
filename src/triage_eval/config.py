@@ -23,6 +23,11 @@
    target_model 을 본다. 키는 triage() 와 run_config() 의 인자 이름 그대로다. 규칙 파일을 읽어야 하는 경계 질문(boundary)과
    폐기 확인 교정(fix)은 서비스 작업자가 더한다(triage_service/worker.py 설계 의도 2). 그래서 이전 모델로 되돌릴 때는 교체한 커밋을 통째로
    되돌린다. 이 값만 되돌리면 옛 모델에 두 단계가 붙은, 재지 않은 구성이 된다.
+9. (v2.3.0 A-1) engine 이 "openai" 인 프로필은 OpenAI API 로 부르는 비교용 모델이다(llm.OpenAIClient). 서비스에는 쓰지 않는다.
+   pricing_per_1m 은 100만 토큰당 달러(표준 등급)다. 이 API 는 캐시에 처음 쓰는 입력을 일반 입력보다 비싸게(1.25배) 받으므로 cache_write 를
+   함께 적는다. 빠뜨리면 호출 전에 계산하는 최대 비용이 실제보다 작아진다.
+   외부로 보내도 되는 평가셋은 ALLOWED_REMOTE_SHAS 에 내용 해시로 적은 것뿐이다. 파일 해시는 줄바꿈만 달라도 바뀌어 쓰지 않는다.
+   비용 장부는 *.local/ 폴더에 두어 저장소에 올라가지 않는다.
 """
 
 from pathlib import Path
@@ -100,9 +105,18 @@ MODEL_PROFILES = {          # 설계 의도 5 — triage-run --model 은 여기 
         "sampling": {"top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0, "repetition_penalty": 1.0}}
        for q, sha in (("UD-Q4_K_XL", "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6"),
                       ("UD-IQ2_XXS", "a3279790ac5ed52479275f9d7877f473f98261620541184d51a46d4414e2cc3b"))},
+    # v2.3.0 A-1 (설계 의도 9) — 상용 경량 비교 모델. 측정 비교에만 쓴다
+    "gpt-6-luna": {
+        "think": False, "license": "Proprietary (OpenAI API)", "commercial": True,
+        "card": "https://openai.com/index/introducing-gpt-6-sol-and-luna/", "engine": "openai", "reasoning_effort": "none",
+        "snapshot_id": None,   # 더미 프로브(2026-12-31)와 공식 모델 문서 모두 날짜 없는 이름만 준다. 무엇으로 고정할지 정할 때까지 비워 본 실행을 막는다
+        "token_limit_param": "max_completion_tokens", "send_temperature": True, "send_seed": True,   # 더미 프로브(2026-12-31)에서 받아들인 값
+        "pricing_per_1m": {"input": 0.10, "cached_input": 0.01, "cache_write": 0.125, "output": 0.50}, "pricing_checked_at": "2026-12-30"},
 }
 THINK = MODEL_PROFILES[MODEL]["think"]
 POLYSTRATA_URL = "http://127.0.0.1:8080"   # 설계 의도 7 — 이 PC 안에서만
+OPENAI_URL = "https://api.openai.com/v1"   # 설계 의도 9 — 공식 주소만
+OPENAI_BUDGET_USD, OPENAI_WARN_USD = 4.00, 3.50   # 더미 프로브·본 실행·재시도를 모두 합친 상한과 알림
 OPTIONS = {"temperature": 0.2, "num_predict": 512, "num_ctx": 8192}
 THINK_NUM_PREDICT = 2048    # 설계 의도 6 — 생각을 켠 첫 생성에만 (triage-run --think)
 OUTPUT_LANG = "ko"          # 응답 언어 — BTS를 쓰는 팀이 읽는 언어 (contracts.py R7)
@@ -118,6 +132,8 @@ TEST_V13 = SETS / "시험용_v13.json"              # v1.3 평가셋 — 안전�
 GATE_CRITERIA = ROOT / "기준" / "회귀_게이트_기준.toml"   # 이전 구성(qwen2.5:7b, 63건)의 게이트 기준
 # v1.6 — 정답이 든 평가셋 파일 하나가 실행 입력도 겸한다(모델은 input 칸만 본다). 기준선(A5)부터 쓴다
 V16_DEV = SETS / "개발용_200건_v16.json"         # 개발용 200건 (기존 63 + 새 137)
+ALLOWED_REMOTE_SHAS = frozenset({   # 설계 의도 9 — 외부 API 로 보내도 되는 평가셋의 내용 해시(gate.dataset_sha256)
+    "74141c34e71a0801f72c1a2cbb4e1a6a9192e576fa3030d0032ea6cd61186702"})   # V16_DEV
 V16_FINAL = SETS / "최종용_100건_v16.json"       # 최종용 100건 — 봉인, D단계에서 한 번만 (--final)
 V16_CRITERIA = ROOT / "기준" / "v1.6_기준.toml"
 V17_1A_RULES = ROOT / "기준" / "v1.7_1a_규칙.toml"   # v1.7 1-a 경로 규칙 낱말 목록 (보고서/v1.7_1a_계획.md)
@@ -177,6 +193,8 @@ B1_DIR = LOGS / "b1_점검"                        # v1.6 B1 후보 실행 점�
 V18_00_DIR = LOGS / "v18_0-0"                    # v1.8 0-0 점검 기록 (triage-engine-check)
 V18_1AB1_DIR = LOGS / "v18_1-ab1"                # v1.8 1-ab① 후보 선택·예측·판정 (triage-classifier)
 V16_BASELINE_DIR = LOGS / "기준선_v16"          # v1.6 기준선 (A5, 개발용 200건 × seed 1·11·21, Ollama 0.40.21) — B2 비교 기준
+OPENAI_DIR = LOGS / "v23_openai.local"           # v2.3.0 A-1 비용 장부와 더미 프로브 결과 — git 제외(*.local/)
+OPENAI_LEDGER = OPENAI_DIR / "비용장부.jsonl"
 V23_BASELINE_DIR = LOGS / "기준선_v23"          # v2.3.0 A-0 새 일괄 기준선 (gemma4:12b, 개발용 200건 × seed 1·11·21, Ollama 0.40.21)
 FINAL_RUNS_DIR = LOGS / "최종용"                 # 최종 평가용 세트 실행 360응답
 REFERENCE_DIR = DATA / "기준결과"                # 구조 정리 전 도구가 낸 판정·채점 (재현 시험의 정답)

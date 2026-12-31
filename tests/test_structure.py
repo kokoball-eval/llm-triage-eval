@@ -78,3 +78,13 @@ def test_contracts_is_the_bottom_layer():
 def test_real_http_is_refused_in_tests(mod):
     with pytest.raises(RuntimeError, match="시험 중 실제 HTTP 금지"):
         mod.Client().get("http://127.0.0.1:3000/issues.json")
+
+
+def test_openai_adapter_cannot_reach_the_network_in_tests(monkeypatch, tmp_path):
+    """(v2.3.0 A-1) 키가 있는 PC 에서 시험을 돌려도 OpenAI 로 요청이 나가지 않는다."""
+    from triage_eval import llm
+    from triage_eval.evaluation.openai_probe import BASE
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    client = llm.OpenAIClient("gpt-6-luna", allow_dummy=True, ledger=llm.BudgetLedger(tmp_path / "장부.jsonl"))
+    with pytest.raises(RuntimeError, match="시험 중 실제 HTTP 금지: POST https://api.openai.com/v1/chat/completions"):
+        client.generate("gpt-6-luna", BASE, {"temperature": 0.2, "num_predict": 8})

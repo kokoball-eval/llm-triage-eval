@@ -36,6 +36,8 @@
 14. (v2.3.0) 본 루프의 모든 모델 호출을 세어 metadata 의 subcall_audit 에 남긴다. 문항별 기록에는 재요청의 로드 시간과 첫 생성 말고
    다른 호출의 생각 글자 수가 없어, 재적재(OBS-005)와 생각 누수가 0건이었는지 나중에 확인할 수 없다. pipeline 의 기록 모양은 서비스도
    쓰므로 바꾸지 않고, 호출을 그대로 넘기는 클라이언트(CallAudit)로 센다. 워밍업은 모델을 올리는 호출이라 세지 않는다.
+15. (v2.3.0 A-1) 외부 API 클라이언트(is_remote)면 모델을 부르기 전에 평가셋의 내용 해시를 알려, 허용한 평가셋이 아니면 여기서 멈추게 한다
+   (llm 설계 의도 12). 올릴 모델이 없으므로 워밍업은 하지 않고 warmup_runs 를 0 으로 남긴다. 로컬 모델의 실행과 기록은 그대로다.
 """
 
 import argparse
@@ -104,6 +106,11 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
         prompt: str = PROMPT_VERSION, half: int | None = None, think: bool = False, cases_k: int = 0,
         boundary: bool = False, m2: str = "v1", fix: dict | None = None) -> dict:
     """문항 × 반복 횟수만큼 처리하고 실행 기록(dict)을 돌려준다."""
+    remote = getattr(client, "is_remote", False)   # 설계 의도 15
+    if remote:
+        if cases_k:   # 사례 묶음은 평가셋 밖의 글이라 내용 해시로 확인되지 않는다
+            raise llm.FatalClientError("외부 API 실행에는 사례(--cases)를 붙일 수 없습니다")
+        client.set_dataset_sha256(dataset_sha256(dataset))
     items = select_items(dataset, split, half)
     first_cap = THINK_NUM_PREDICT if think else OPTIONS["num_predict"]   # 설계 의도 9
     config = {
@@ -119,9 +126,12 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     }
     cases = {"index": case_q.build_index(case_q.load_cases()), "k": cases_k} if cases_k else None   # 설계 의도 10
     bq = {"rules": route.load_rules(), "qs": boundary_q.load_questions()} if boundary else None
+    warmups = []
     llm.unload(client, model)   # 설계 의도 2
-    warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
-    print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
+    if not remote:
+        warmup = llm.generate(client, model, PROMPTS[prompt] + "\n[리포트]\n워밍업 입력", options_for(seed, 1))
+        print(f"[{model}] 워밍업 {warmup['elapsed_sec']}s (로드 {warmup['load_duration_sec']}s)")
+        warmups.append({"model": model, "is_warmup": True, **warmup})
     results, audit = [], CallAudit(client)   # 설계 의도 14
     for run_idx in range(1, repeat + 1):
         opts = options_for(seed, run_idx)
@@ -143,9 +153,9 @@ def run(client, dataset: dict, split: str, seed: int | None, repeat: int, enviro
     return {
         "metadata": {"project": dataset["name"], "dataset_version": dataset["version"],
                      "executed_at": datetime.now().isoformat(), "models": [model],
-                     "total_formal_runs": len(results), "warmup_runs": 1, "run_config": config,
+                     "total_formal_runs": len(results), "warmup_runs": len(warmups), "run_config": config,
                      "subcall_audit": audit.counts, **engine},
-        "warmup_runs": [{"model": model, "is_warmup": True, **warmup}],
+        "warmup_runs": warmups,
         "results": results,
     }
 

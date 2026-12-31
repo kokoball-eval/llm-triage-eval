@@ -16,6 +16,8 @@
 3. VRAM 경고가 났는데 Ollama 에 남은 모델이 있으면, 모델 크기가 실제보다 작게 보고된 탓일 수 있다는 안내를 덧붙인다.
 4. memory_status 는 실제 메모리와 커밋 메모리를 함께 돌려준다. 페이징 판단은 쓰는 쪽이 정한다(v1.6 B1 은 남은 실제 메모리만
    판정에 쓰고 커밋은 기록만 한다 — 커밋은 페이지 파일에 예약만 된 양까지 세어 실제 페이징이 없어도 실제 메모리를 넘는다).
+5. (v2.3.0 A-1) 외부 API(client.is_remote)로 실행하면 이 PC 의 GPU·배터리 상태가 지연에 영향을 주지 않으므로 경고를 만들지 않는다
+   (--strict-env 가 실행을 막지 않게). 측정값은 그대로 기록하고, Ollama 를 쓰지 않으므로 버전은 None 이다.
 """
 
 import ctypes
@@ -138,4 +140,7 @@ def ollama_version() -> str | None:
 
 def snapshot(client) -> dict:
     """실행 전 환경을 한 번에 측정하고 판정한다."""
-    return {**evaluate(gpu_used_mib(), ollama_loaded(client), on_ac_power()), "ollama_version": ollama_version()}
+    checked = evaluate(gpu_used_mib(), ollama_loaded(client), on_ac_power())
+    if getattr(client, "is_remote", False):   # 설계 의도 5
+        return {**checked, "warnings": [], "ollama_version": None}
+    return {**checked, "ollama_version": ollama_version()}
